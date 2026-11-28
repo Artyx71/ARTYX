@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "project": "ARTYX",
+  "release": "PENDING",
+  "currentPhase": "P00",
+  "baseCommit": null,
+  "lastVerifiedCommit": null,
+  "rollbackReference": null,
+  "nextAction": "Проверить среду, команды и документы",
+  "externalBlockers": [],
+  "phases": {
+    "P00": { "state": "PENDING", "commit": null, "evidence": null },
+    "P01": { "state": "PENDING", "commit": null, "evidence": null },
+    "P02": { "state": "PENDING", "commit": null, "evidence": null },
+    "P03": { "state": "PENDING", "commit": null, "evidence": null },
+    "P04": { "state": "PENDING", "commit": null, "evidence": null },
+    "P05": { "state": "PENDING", "commit": null, "evidence": null },
+    "P06": { "state": "PENDING", "commit": null, "evidence": null },
+    "P07": { "state": "PENDING", "commit": null, "evidence": null },
+    "P08": { "state": "PENDING", "commit": null, "evidence": null }
+  }
+}

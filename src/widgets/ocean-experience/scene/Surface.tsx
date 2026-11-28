@@ -1,0 +1,118 @@
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import {
+	EquirectangularReflectionMapping, FogExp2, Group, LinearMipmapLinearFilter, Matrix4, PerspectiveCamera, RepeatWrapping,
+	Texture, TextureLoader, UniformsLib, UniformsUtils, Vector3, WebGLRenderTarget,
+} from "three";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+import { Buoy } from "./buoy/Buoy";
+import { buoyCamera } from "./buoy/pose";
+import { PolarSky } from "./environment/Environment";
+import { makeNoise } from "./environment/optics";
+import Water from "./water/Water";
+
+export type SurfaceState = {
+	uniforms: {time:{value:number};grain:{value:Texture};clouds:{value:Texture};iceReflection:{value:Texture};reflectionVP:{value:Matrix4}};
+	reflection: WebGLRenderTarget;
+	turn:RefObject<number>;
+	water:RefObject<Group|null>;
+	worldMounted:RefObject<boolean>;
+	drawBuoy:()=>void;
+};
+
+type Props={
+	introVideo:RefObject<HTMLVideoElement|null>;balanced:boolean;skyPath:string;lightPath:string;startLoading:()=>void;onFailure:()=>void;
+	children:(surface:SurfaceState)=>ReactNode;
+};
+
+export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFailure,children}:Props){
+	const {gl,scene,size}=useThree();
+	const clouds=useLoader(TextureLoader,skyPath), env=useLoader(HDRLoader,lightPath);
+	const time=useMemo(()=>({value:0}),[]);
+	const turn=useRef(0), worldMounted=useRef(false), water=useRef<Group>(null), actors=useRef<Group>(null);
+	const noise=useMemo(makeNoise,[]);
+	const preview=useMemo(()=>new PerspectiveCamera(43,1,.045,510),[]);
+	const target=useMemo(()=>new Vector3(),[]);
+	const fog=useMemo(()=>new FogExp2("#a5bcc4",.005),[]);
+	const [started,setStarted]=useState(false);
+	const fixture=useMemo(()=>{
+		if(process.env.NEXT_PUBLIC_SCENE_TEST!=="1")return null;
+		const t=new URLSearchParams(location.search).get("time");
+		return t!==null && Number.isFinite(Number(t)) ? Math.max(0,Number(t)) : null;
+	},[]);
+	const reflection=useMemo(()=>new WebGLRenderTarget(Math.min(2048,Math.ceil(size.width*.65)),Math.min(1536,Math.ceil(size.height*.65)),
+		{generateMipmaps:true,minFilter:LinearMipmapLinearFilter}),[size.height,size.width]);
+	const uniforms=useMemo(()=>{
+		clouds.wrapS=RepeatWrapping;
+		return {...UniformsUtils.clone(UniformsLib.fog),time,grain:{value:noise},clouds:{value:clouds},
+			iceReflection:{value:reflection.texture},reflectionVP:{value:new Matrix4()}};
+	},[clouds,time,noise,reflection]);
+	useLayoutEffect(()=>{
+		actors.current?.traverse(node=>node.layers.enable(1));
+		preview.layers.set(1);
+		env.mapping=EquirectangularReflectionMapping;
+		scene.environment=env;
+		scene.environmentRotation.y=-.8;
+		return ()=>{scene.environment=null;};
+	},[scene,env,preview]);
+	useEffect(()=>()=>noise.dispose(),[noise]);
+	useEffect(()=>()=>reflection.dispose(),[reflection]);
+	const drawBuoy=useCallback(()=>{
+		const surface=water.current;
+		if(!surface) return;
+		preview.aspect=size.width/size.height;
+		preview.fov=buoyCamera(0,preview.aspect,preview.position,target);
+		preview.lookAt(target);
+		preview.updateProjectionMatrix();
+		const oldWater=surface.visible,oldFog=scene.fog,oldAmbient=scene.environmentIntensity;
+		surface.visible=true;
+		scene.fog=fog;
+		scene.environmentIntensity=.31;
+		try{gl.render(scene,preview);}finally{
+			surface.visible=oldWater;
+			scene.fog=oldFog;
+			scene.environmentIntensity=oldAmbient;
+		}
+		gl.domElement.dataset.buoyReady="true";
+	},[preview,target,scene,fog,gl,size.height,size.width]);
+	const active=useRef(true);
+	useEffect(()=>{
+		active.current=true;
+		return ()=>{active.current=false;};
+	},[]);
+	useFrame((_,dt)=>{
+		if(document.hidden) return;
+		// До поворота часы воды совпадают с фазой кадра, выведенного видеокомпозитором.
+		const film=introVideo.current;
+		const filmTime=turn.current===0 && film && !film.paused && film.readyState>=2
+			? .45 + film.currentTime : null;
+		time.value=fixture ?? filmTime ?? time.value + Math.min(.055,dt);
+	},-3);
+	const firstPaint=useRef(false);
+	useFrame(()=>{
+		if(worldMounted.current)return;
+		try{
+			drawBuoy();
+			if(firstPaint.current)return;
+			firstPaint.current=true;
+			// Сначала браузер показывает морскую поверхность. Построение мешей начинается в следующем кадре.
+			requestAnimationFrame(()=>{
+				if(!active.current)return;
+				startLoading();
+				setStarted(true);
+			});
+		}catch{onFailure();}
+	},1);
+	const state=useMemo(()=>({uniforms,reflection,turn,water,worldMounted,drawBuoy}),[uniforms,reflection,drawBuoy]);
+	return <>
+		<group ref={actors}>
+			<PolarSky uniforms={uniforms}/>
+			<group ref={water}><Water uniforms={uniforms} balanced={balanced}/></group>
+			<Buoy time={time} turn={turn}/>
+		</group>
+		<hemisphereLight layers-mask={2} color="#d5f4fd" groundColor="#274654" intensity={1.27}/>
+		<directionalLight layers-mask={2} position={[-14,26,16]} color="#f2f9ff" intensity={2.1}/>
+		<directionalLight layers-mask={2} position={[4,7,-18]} color="#a8edff" intensity={1.36}/>
+		{started && <Suspense fallback={null}>{children(state)}</Suspense>}
+	</>;
+}

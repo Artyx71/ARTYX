@@ -1,0 +1,346 @@
+"use client";
+import { assetPath } from "../../shared/asset";
+
+import { Component, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import {
+	Color,
+	FogExp2,
+	MathUtils,
+	Object3D,
+	TextureLoader,
+	RepeatWrapping,
+	PCFShadowMap,
+	Texture, Mesh, Vector4,
+	type DirectionalLight,
+	PerspectiveCamera,
+	Vector3,
+} from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+import { prepareAudio } from "./audio/assets";
+import { buoyModelPath } from "./scene/buoy/Buoy";
+import { buoyCamera } from "./scene/buoy/pose";
+import { ascentChapter, ascentPose, type AscentOrigin } from "./scene/camera/ascent";
+import { compileVisible, drawWarmFrame, finishUploads, warmShots } from "./scene/warmup";
+import { cameraPose } from "./scene/camera/route";
+import { Surface, type SurfaceState } from "./scene/Surface";
+import { UnderIceShafts } from "./scene/environment/underIce";
+import { Rift } from "./scene/environment/Rift";
+import { Environment } from "./scene/environment/Environment";
+import { Krill } from "./scene/environment/Krill";
+import { DriftIce } from "./scene/environment/DriftIce";
+import Benthos from "./scene/environment/Benthos";
+import { CoastalShelf } from "./scene/environment/CoastalShelf";
+import CabinCurrent from "./scene/environment/CabinCurrent";
+import { surfaceGust } from "./scene/water/wind";
+import Creatures from "./scene/creatures/Creatures";
+import Wreck from "./scene/wreck/Wreck";
+
+const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
+const lightMapPath = assetPath("/textures/overcast-light.hdr");
+const models = ["iceberg","coastal-shelf","wreck-exterior","wreck-interior","rift"].map(name=>assetPath("/models/"+name+".glb")).concat(buoyModelPath);
+const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.webp" : "/textures/polar-sky.webp");
+
+function fetchAssets(small:boolean) {
+	useLoader.preload(TextureLoader,terrainMaps);
+	useLoader.preload(TextureLoader,skyTexture(small));
+	useLoader.preload(HDRLoader,lightMapPath);
+	for(const path of models) useLoader.preload(GLTFLoader,path);
+}
+function clearAssets(){
+	useLoader.clear(TextureLoader,terrainMaps);
+	useLoader.clear(TextureLoader,skyTexture(true));
+	useLoader.clear(TextureLoader,skyTexture(false));
+	useLoader.clear(HDRLoader,lightMapPath);
+	for(const path of models) useLoader.clear(GLTFLoader,path);
+}
+type Ref<T>={readonly current:T};
+type Props = {
+	position:number; nativeProgress:Ref<number>; bridge:boolean; onFailure:()=>void;
+	onBootStage:(stage:"materials"|"turn"|"ready")=>void;
+	introVideo:Ref<HTMLVideoElement|null>; ascent:Ref<number|null>; ascentOrigin:Ref<AscentOrigin>;
+};
+function Failure({ report }: { report: () => void }) {
+	useEffect(() => {
+		report();
+	}, [report]);
+	return null;
+}
+class Boundary extends Component<{ children: ReactNode; report: () => void }, { failed: boolean }> {
+	state = { failed: false };
+	static getDerivedStateFromError() {
+		return { failed: true };
+	}
+	render() {
+		return this.state.failed ? <Failure report={this.props.report} /> : this.props.children;
+	}
+}
+
+function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, ascent, ascentOrigin, surface, balanced }: Props & {surface:SurfaceState;balanced:boolean}) {
+	const { gl, scene, size } = useThree();
+	const {reflection, turn, water, worldMounted, drawBuoy}=surface;
+	const time=surface.uniforms.time;
+	const [shot,setShot]=useState(0);
+	const warming=shot<warmShots.length;
+	const [risingPosition,setRisingPosition]=useState<number|null>(null);
+	const warmRise=warming ? warmShots[shot][2] : undefined;
+	const warmOrigin=warming && warmShots[shot][1] ? "terminal" : "rift";
+	const warmEye=useMemo(()=>new Vector3(),[]), warmTarget=useMemo(()=>new Vector3(),[]);
+	if(warmRise!==undefined)ascentPose(warmRise,warmOrigin,size.width/size.height,warmEye,warmTarget);
+	const position=warmRise!==undefined ? ascentChapter(warmRise,warmOrigin,Math.max(0,-warmEye.y))
+		: warming ? warmShots[shot][0] : risingPosition ?? livePosition;
+	const bridge=warming ? warmShots[shot][1] : risingPosition===null ? liveBridge : ascentOrigin.current==="terminal";
+	const turnStart=useRef<number|null>(null);
+	const launched=useRef(false);
+	const controls=useRef({onFailure,onBootStage});
+	controls.current={onFailure,onBootStage};
+	const work=useMemo(()=>({compiled:new Set<string>(),uploaded:new WeakSet<Object3D>(),started:-1,settled:-1,finished:false}),[]);
+	const owner=useRef<AbortController|null>(null);
+	const previousViewport=useMemo(()=>new Vector4(),[]);
+	const target = useMemo(() => new Vector3(), []);
+	const shipCenter = useMemo(() => {
+		const anchor = new Object3D();
+		anchor.position.set(0, -48, -6);
+		return anchor;
+	}, []);
+	const shelfTarget = useMemo(() => {
+		const anchor = new Object3D();
+		anchor.position.set(0,-9,-4);
+		return anchor;
+	}, []);
+	const shelfSun = useRef<DirectionalLight>(null);
+	useEffect(() => {
+		if (shelfSun.current) shelfSun.current.shadow.needsUpdate = true;
+		gl.shadowMap.needsUpdate = true;
+	}, [gl, balanced]);
+	const underwater = MathUtils.smoothstep(position, .80, 1.50);
+	const shallows = underwater * (1 - MathUtils.smoothstep(position, 3.3, 4.0));
+	const attenuation = MathUtils.smoothstep(position, 0.8, 5);
+	const cabin = bridge ? MathUtils.smoothstep(position, 6, 7.5) : 0;
+	const [firn,cleavage,shingle]=useLoader(TextureLoader,terrainMaps);
+	const uniforms=useMemo(()=>{
+		for(const scan of [firn,cleavage,shingle]){
+			scan.wrapS=scan.wrapT=RepeatWrapping;
+			scan.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());
+		}
+		return {...surface.uniforms,firn:{value:firn},cleavage:{value:cleavage},shingle:{value:shingle}};
+	},[surface.uniforms,firn,cleavage,shingle,gl]);
+	const fog = useMemo(() => new FogExp2("#0b2934", 0.018), []);
+	const air = useMemo(() => new Color("#a5bcc4"), []);
+	const shallow = useMemo(() => new Color("#144151"), []);
+	const canyon = useMemo(() => new Color("#09232d"), []);
+	const abyss = useMemo(() => new Color("#112b35"), []);
+	const lastWind = useRef(-1);
+	useLayoutEffect(()=>{
+		const life=new AbortController();
+		owner.current=life;
+		worldMounted.current=true;
+		// Все карты GLB, включая те, что встречаются только за створкой люка, сразу загружаются в GPU.
+		const atlas=new Set<Texture>();
+		scene.traverse(node=>{
+			const mat=(node as Mesh).material;
+			if(!mat) return;
+			for(const material of Array.isArray(mat)?mat:[mat]){
+				for(const entry of Object.values(material)) if(entry instanceof Texture) atlas.add(entry);
+			}
+		});
+		for(const texture of atlas) gl.initTexture(texture);
+		controls.current.onBootStage("materials");
+		return ()=>{life.abort();worldMounted.current=false;};
+	},[scene,gl,worldMounted]);
+	const audioReady=useRef(false);
+	useEffect(()=>{
+		let alive=true;
+		prepareAudio().then(()=>{if(alive)audioReady.current=true;},()=>{if(alive)controls.current.onFailure();});
+		return ()=>{alive=false;};
+	},[]);
+	useEffect(()=>{
+		scene.fog=fog;
+		return ()=>{scene.fog=null;};
+	},[scene,fog]);
+	useFrame(({ camera }) => {
+		if(water.current)water.current.visible=position<3.5;
+		if (!(camera instanceof PerspectiveCamera)) return;
+		const cameraPosition = warming ? position : nativeProgress.current;
+		let nextFov:number;
+		if(!warming && turn.current<1){
+			if(turnStart.current===null) {
+				turnStart.current=performance.now();
+				controls.current.onBootStage("turn");
+			}
+			const skipIntro = nativeProgress.current>.04 || (location.hash.length>1 && location.hash!=="#surface");
+			turn.current=skipIntro ? 1 : Math.min(1,(performance.now()-turnStart.current)/2400);
+		}
+		const rise=warming ? warmRise ?? null : ascent.current;
+		if(rise!==null){
+			const origin=warming ? warmOrigin : ascentOrigin.current;
+			nextFov=ascentPose(rise,origin,camera.aspect,camera.position,target);
+			const depth=Math.max(0,-camera.position.y);
+			if(!warming){
+				gl.domElement.dataset.ascentDepth=String(Math.round(depth));
+				const stepped=ascentChapter(rise,origin,depth);
+				if(risingPosition!==stepped) setRisingPosition(stepped);
+			}
+		}else{
+			if(risingPosition!==null) setRisingPosition(null);
+			if(gl.domElement.dataset.ascentDepth!==undefined) delete gl.domElement.dataset.ascentDepth;
+			nextFov=(!warming && turn.current<1) || (warming && shot===0)
+				? buoyCamera(turn.current,camera.aspect,camera.position,target)
+				: cameraPose(cameraPosition,bridge,camera.aspect,camera.position,target);
+		}
+		camera.lookAt(target);
+		if (Math.abs(camera.fov - nextFov) > 0.005) {
+			camera.fov = nextFov;
+			camera.updateProjectionMatrix();
+		}
+		scene.environmentIntensity = .31 - .19 * attenuation - .085 * cabin;
+		const depth = Math.max(0, -camera.position.y);
+		const deepRift = bridge ? 0 : MathUtils.smoothstep(depth,60,112);
+		fog.color
+			.copy(shallow)
+			.lerp(abyss, MathUtils.smoothstep(depth, 2, 42))
+			.lerp(canyon,deepRift)
+			.lerp(air, MathUtils.smoothstep(camera.position.y, -1, 1.4));
+		// У нижнего края айсберга боковой свет отделяет грани от синей глубины.
+		const passage = MathUtils.smoothstep(depth, 18, 30) * (1 - MathUtils.smoothstep(depth, 49, 55));
+		const seaDensity = .025 + .008 * MathUtils.smoothstep(depth, 3, 36) - .012*passage - .009*deepRift;
+		fog.density = MathUtils.lerp(.005, seaDensity, 1 - MathUtils.smoothstep(camera.position.y, -.7, 1.25));
+		if (!warming && position < 1.35 && uniforms.time.value-lastWind.current >= .4) {
+			lastWind.current=uniforms.time.value;
+			window.dispatchEvent(new CustomEvent("artyx:wind",{detail:surfaceGust(uniforms.time.value)}));
+		}
+		if(!warming && turn.current===1 && !launched.current){
+			launched.current=true;
+			gl.domElement.dataset.sceneReady="true";
+			controls.current.onBootStage("ready");
+		}
+		const key = cameraPosition.toFixed(3) + (bridge ? "b" : "e");
+		if (gl.domElement.dataset.pose !== key) gl.domElement.dataset.pose = key;
+	}, -2);
+	useFrame(({camera})=>{
+		if(!(camera instanceof PerspectiveCamera)) return;
+		if(!warming){
+			gl.render(scene,camera);
+			return;
+		}
+		const signal=owner.current?.signal;
+		if(!signal || signal.aborted) return;
+		try{
+			if(work.started!==shot){
+				work.started=shot;
+				compileVisible(gl,scene,camera,work.compiled).then(()=>{
+					if(!signal.aborted)work.settled=shot;
+				},()=>{if(!signal.aborted)controls.current.onFailure();});
+			}
+			if(work.settled===shot && !work.finished){
+				// Настоящий draw подготавливает VAO, текстуры morph targets и глубину теней.
+				// Малый viewport оставляет неизменным цветовой профиль основного framebuffer.
+				gl.getViewport(previousViewport);
+				gl.setViewport(0,0,112,72);
+				if(position===0 || position===3 || (bridge && position===6))gl.shadowMap.needsUpdate=true;
+				try{drawWarmFrame(gl,scene,camera,work.uploaded);}finally{gl.setViewport(previousViewport);}
+				work.settled=-1;
+				gl.domElement.dataset.warmShots=String(shot+1);
+				if(shot===warmShots.length-1){
+					work.finished=true;
+					finishUploads(gl,signal).then(()=>{
+						if(!signal.aborted)work.settled=warmShots.length;
+					},()=>{if(!signal.aborted)controls.current.onFailure();});
+				}else setShot(shot+1);
+			}
+			if(work.finished && work.settled===warmShots.length && audioReady.current) setShot(warmShots.length);
+			// Во время пробных кадров видны только вода, небо, фонарь и его рабочее отражение.
+			// Камера буя использует тот же canvas, тот же материал воды и те же часы.
+			drawBuoy();
+		}catch{controls.current.onFailure();}
+	},1);
+	return (
+		<>
+			<hemisphereLight
+				color="#d5f4fd"
+				groundColor="#274654"
+				intensity={1.27 - attenuation * .46 - cabin * .49 - .66 * shallows}
+			/>
+			<primitive object={shelfTarget} />
+			<directionalLight ref={shelfSun} target={shelfTarget} position={[33,29,-42]}
+				color="#b4e9f1" intensity={2.65*shallows} castShadow
+				shadow-mapSize={balanced ? [1024,1024] : [2048,2048]}
+				shadow-camera-left={-35} shadow-camera-right={35}
+				shadow-camera-top={32} shadow-camera-bottom={-32}
+				shadow-camera-near={1} shadow-camera-far={118} shadow-normalBias={.045} shadow-bias={-.00018}
+			/>
+			<primitive object={shipCenter} />
+			<directionalLight
+				target={shipCenter}
+				position={[-14, -24, 4]}
+				color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
+				intensity={2.1 - attenuation * .65 - 1.15 * shallows}
+				castShadow={position > 2.65}
+				shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
+				shadow-camera-left={-17}
+				shadow-camera-right={17}
+				shadow-camera-top={14}
+				shadow-camera-bottom={-14}
+				shadow-camera-far={55}
+				shadow-normalBias={0.024}
+				shadow-bias={-0.0003}
+			/>
+			<directionalLight
+				position={[4, 7, -18]}
+				color="#a8edff"
+				intensity={1.36 + attenuation * .37 - cabin * 1.5 - .78 * shallows}
+			/>
+			<Environment uniforms={uniforms} balanced={balanced} reflection={reflection} />
+			<group visible={position<2.5}><DriftIce uniforms={uniforms} /></group>
+			<group visible={position>2.6}><CoastalShelf /></group>
+			<group visible={position>3.15 && position<5.75}><UnderIceShafts time={time} /></group>
+			<group visible={position>.65 && position<5.75}><Krill balanced={balanced} time={time} /></group>
+			<Rift position={position} bridge={bridge} time={uniforms.time} balanced={balanced} />
+			<Benthos balanced={balanced} time={time} position={position} />
+			<Creatures position={position} bridge={bridge} clock={uniforms.time} balanced={balanced} warming={warming || risingPosition!==null}/>
+			<Wreck position={position} bridge={bridge} time={uniforms.time} warming={warming || risingPosition!==null}/>
+			<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
+		</>
+	);
+}
+
+function Voyage(props:Props & {balanced:boolean}){
+	const gl=useThree(s=>s.gl);
+	const small=props.balanced || gl.capabilities.maxTextureSize<8192;
+	const start=useCallback(()=>fetchAssets(small),[small]);
+	useEffect(()=>{
+		const canvas=gl.domElement;
+		const lost=(event:Event)=>{event.preventDefault();props.onFailure();};
+		canvas.addEventListener("webglcontextlost",lost);
+		return ()=>canvas.removeEventListener("webglcontextlost",lost);
+	},[gl,props.onFailure]);
+	return <Surface introVideo={props.introVideo} balanced={props.balanced} skyPath={skyTexture(small)} lightPath={lightMapPath} startLoading={start} onFailure={props.onFailure}>
+		{surface=><World {...props} surface={surface}/>}
+	</Surface>;
+}
+
+export default function Ocean(props: Props) {
+	const [balanced]=useState(()=>window.innerWidth<760);
+	const failure=useMemo(()=>()=>{clearAssets();props.onFailure();},[props.onFailure]);
+	return (
+		<Boundary report={failure}>
+			<Canvas
+				shadows={{ type: PCFShadowMap, autoUpdate: false }}
+				camera={{ near: 0.045, far: 510, position: [0, 2, 18], fov: 48 }}
+				dpr={balanced ? [1,1.5] : [1,2]}
+				onCreated={({gl})=>{
+					useLoader.preload(GLTFLoader,buoyModelPath);
+					useLoader.preload(HDRLoader,lightMapPath);
+					useLoader.preload(TextureLoader,skyTexture(balanced || gl.capabilities.maxTextureSize<8192));
+					gl.debug.onShaderError=()=>failure();
+				}}
+				gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+			>
+				<Suspense fallback={null}>
+					<Voyage {...props} balanced={balanced} onFailure={failure} />
+				</Suspense>
+			</Canvas>
+		</Boundary>
+	);
+}

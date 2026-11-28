@@ -1,0 +1,31 @@
+{
+  "name": "artyx",
+  "version": "1.0.0",
+  "description": "Иммерсивное портфолио Андрея Габараева. Маршрут ведёт от поверхности полярного океана к затонувшему исследовательскому судну и контактному терминалу. В комплекте спецификации, визуальные референсы, роли Codex и сценарий самостоятельной реализации с приёмкой.",
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev --hostname 127.0.0.1",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build --webpack",
+    "start": "NEXT_TELEMETRY_DISABLED=1 next start --hostname 127.0.0.1",
+    "check": "tsc --noEmit && oxlint --deny-warnings src tests && node --experimental-strip-types --test tests/route.test.mjs src/widgets/ocean-experience/scene/creatures/*.test.mjs",
+    "test:e2e": "playwright test",
+    "build:pages": "ARTYX_EXPORT=1 npm run build"
+  },
+  "private": true,
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "oxlint": "^1.95.0",
+    "typescript": "5.9"
+  },
+  "type": "module"
+}
