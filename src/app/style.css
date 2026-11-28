@@ -380,3 +380,138 @@ dialog .copy {
 .scene-11 .stage canvas:not([data-rift-ready]) {
 	opacity: 0;
 }
+
+html:has(.dive) {
+	scrollbar-width: none;
+}
+html:has(.dive)::-webkit-scrollbar {
+	display: none;
+}
+html:has(.dive[data-locked="true"]) {
+	overflow-y: hidden;
+}
+.dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) .stage {
+	background-image: var(--buoy);
+}
+@media (orientation: portrait) {
+	.dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) .stage {
+		background-image: var(--buoy-portrait);
+	}
+}
+.dive[data-boot="ready"] .stage {
+	background-image: none;
+}
+.dive[data-locked="true"] .chapter,
+.dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) footer {
+	visibility: hidden;
+}
+.dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) .scrim {
+	background: linear-gradient(180deg,#03121760,transparent 16%,transparent 82%,#010e1599);
+}
+.boot-status,
+.boot-error {
+	position: fixed;
+	bottom: max(7%, env(safe-area-inset-bottom));
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 2;
+	color: #efdfcb;
+	margin: 0;
+	text-shadow: 0 1px 8px #071013;
+	font: 13px/1.55 monospace;
+	text-align: center;
+}
+.boot-status {
+	white-space: nowrap;
+}
+.boot-error {
+	bottom: max(4%, env(safe-area-inset-bottom));
+	width: min(96vw, 400px);
+	background: #071820ed;
+	padding: 12px 10px;
+	border: 1px solid #778585;
+}
+.boot-error p {
+	margin: 0 0 8px;
+}
+.boot-error button + button {
+	margin-left: 8px;
+}
+.return-profile {
+	position: fixed;
+	pointer-events: none;
+	z-index: 1;
+	top: 55%;
+	right: 21%;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: #ffd09a;
+	text-shadow: 0 1px 6px #0b2028;
+	font: 12px monospace;
+	animation: depth-trace 3s both;
+}
+.return-profile svg {
+	width: clamp(72px, 12vw, 160px);
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.4px;
+	filter: drop-shadow(0 0 4px #9c5e28);
+}
+@keyframes depth-trace {
+	0%,100% { opacity: 0; }
+	15%,78% { opacity: 1; }
+}
+.lens-drops {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	opacity: 0;
+}
+.dive[data-emerging="true"] .lens-drops {opacity: 1;}
+.lens-drops i {
+	position: absolute;
+	left: 14%;
+	top: 19%;
+	width: 11px;
+	height: 18px;
+	border-radius: 60% 42% 65% 48%;
+	background: radial-gradient(ellipse at 35% 24%,#e1f6ff90 0%,#91c9d31c 22%,#102f3a45 65%,#e0ffff66 85%,transparent);
+}
+.lens-drops i:nth-child(2) {left:77%;top:12%;width:18px;height:23px;}
+.lens-drops i:nth-child(3) {left:68%;top:48%;width:8px;height:12px;}
+.dive[data-emerging="true"] .lens-drops i {animation: drain .86s ease-in both;}
+.dive[data-emerging="true"] .lens-drops i:nth-child(2) {animation-delay: .07s;}
+.dive[data-emerging="true"] .lens-drops i:nth-child(3) {animation-duration: .61s;}
+@keyframes drain {
+	from {opacity: .85;transform: none;}
+	to {opacity: 0;transform: translate(13px,24vh) scale(.64,1.6);}
+}
+@media (max-width: 640px) {
+	.exit {flex-wrap: wrap;right: 5%;gap: 6px;}
+	.exit .action {padding: 10px 13px;min-height: 44px;}
+	.return-profile {top: 45%;right: 9%;}
+}
+@media (prefers-reduced-motion: reduce) {
+	.return-profile {animation: none;}
+	.stage canvas {transition: none;}
+}
+.dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) .stage canvas[data-buoy-ready="true"] {
+	opacity: 1;
+	transition: opacity .48s ease-out;
+}
+
+.buoy-film {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateZ(0);
+	transition: opacity .35s ease-in-out;
+}
+.dive:is([data-boot="loading"],[data-boot="materials"]) .buoy-film[data-playing="true"] {
+	opacity: 1;
+}

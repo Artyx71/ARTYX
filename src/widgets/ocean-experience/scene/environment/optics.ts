@@ -1,3 +1,4 @@
+import { buoySky } from "../buoy/light";
 import { useCallback } from "react";
 import { type ShaderMaterial, DataTexture, LinearFilter, RepeatWrapping, RGBAFormat } from "three";
 
@@ -37,6 +38,7 @@ float fbm(vec2 p) {
   return noise(p)*.5+noise(p*2.03+14.1)*.27+noise(p*4.14-7.1)*.145+noise(p*8.52)*.085;
 }
 uniform sampler2D clouds;
+${buoySky}
 vec3 sky(vec3 dir) {
   vec2 uv=vec2(.5+atan(dir.x,-dir.z)/6.283185, asin(clamp(dir.y,0.,1.))/1.570796);
   float height=uv.y;
@@ -51,7 +53,13 @@ vec3 sky(vec3 dir) {
   vec3 bank=mix(high,lower*.90,shadow*.38*(1.-smoothstep(.80,.99,gap)));
   bank=(bank-vec3(.47,.51,.54))*1.13+vec3(.46,.50,.53);
   bank+=vec3(.052,.051,.046)*smoothstep(.91,.998,gap);
-  return mix(vec3(.52,.61,.65),max(bank,vec3(.10)),smoothstep(0.,.07,dir.y));
+  // Просвет у горизонта отражается в воде по той же угловой карте, что и облака.
+  float azimuth=dot(dir.xz,normalize(vec2(-.23,-1.)));
+  float opening=smoothstep(.88,.995,azimuth)*exp(-abs(dir.y-.018)*29.);
+  vec3 dusk=mix(vec3(.43,.54,.60),vec3(.89,.65,.45),opening);
+  bank*=mix(vec3(.71,.82,.89),vec3(1.),smoothstep(.34,.79,dot(bank,vec3(.21,.72,.07))));
+  bank+=vec3(.16,.064,.012)*opening*(1.-shadow*.65);
+  return coldHarbour(mix(dusk,max(bank,vec3(.075)),smoothstep(0.,.095,dir.y)),dir);
 }
 vec3 seaMist(vec3 dir,float depth) {
   float trans=exp(-depth*.027);

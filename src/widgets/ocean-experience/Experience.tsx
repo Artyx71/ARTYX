@@ -4,7 +4,16 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { contacts, email } from "../../shared/contacts";
 import { chapters, isBridge, routeDepth, sceneIndex } from "./model/route";
 import { Mix } from "./audio/Mix";
-const Ocean = dynamic(() => import("./Ocean"), { ssr: false });
+import { prepareAudio } from "./audio/assets";
+import { assetPath } from "../../shared/asset";
+import { ascentPhase, SURFACE_CROSSING, type AscentOrigin } from "./model/ascent";
+
+type BootStage = "loading" | "materials" | "turn" | "ready" | "failed" | "light";
+function MissingOcean({onFailure}: {onFailure: () => void}) {
+	useEffect(onFailure, [onFailure]);
+	return null;
+}
+const Ocean = dynamic(() => import("./Ocean").catch(() => ({default: MissingOcean})), { ssr: false });
 const titles = [
 	"Поверхность",
 	"Ватерлиния",
@@ -53,6 +62,15 @@ export default function Experience() {
 	const [position, setPosition] = useState(0),
 		[bridge, setBridge] = useState(true),
 		[live, setLive] = useState(false);
+	const [boot, setBoot] = useState<BootStage>("loading");
+	const [ascending, setAscending] = useState(false);
+	const [profile, setProfile] = useState<{ deepest: number; points: string } | null>(null);
+	const ascent = useRef<number | null>(null);
+	const ascentOrigin = useRef<AscentOrigin>("terminal");
+	const flight = useRef(0);
+	const depthLog = useRef<number[]>([0]);
+	const flightDepth = useRef<HTMLSpanElement>(null);
+	const introVideo = useRef<HTMLVideoElement>(null);
 	const [sound, setSound] = useState(false),
 		[busy, setBusy] = useState(false),
 		[audioError, setAudioError] = useState("");
@@ -60,14 +78,40 @@ export default function Experience() {
 		mix = useRef<Mix | null>(null),
 		first = useRef<HTMLElement>(null);
 	const nativeProgress = useRef(0);
-	const failure = useCallback(() => setLive(false), []);
+	const failure = useCallback(() => {
+		setLive(false);
+		setBoot("failed");
+	}, []);
+	const preparing = boot === "loading" || boot === "materials" || boot === "turn";
+	const onBootStage = useCallback((value: "materials" | "turn" | "ready") => setBoot(value), []);
+	useEffect(() => {
+		const film = introVideo.current;
+		if (!preparing || !film) return;
+		if (!film.paused && film.readyState >= 2) film.dataset.playing = "true";
+		const orientation = matchMedia("(orientation: portrait)");
+		const updateFilm = () => {
+			delete film.dataset.playing;
+			film.load();
+		};
+		orientation.addEventListener("change", updateFilm);
+		return () => orientation.removeEventListener("change", updateFilm);
+	}, [preparing]);
 	const route = chapters(bridge);
 	const index = Math.min(route.length - 1, Math.round(position)),
 		scene = sceneIndex(index, bridge);
 	useEffect(() => {
 		const media = matchMedia("(prefers-reduced-motion: reduce)");
-		const apply = () => setLive(!media.matches);
+		const apply = () => {
+			setLive(!media.matches);
+			setBoot(media.matches ? "light" : "loading");
+			if (!media.matches) void prepareAudio().catch(() => {});
+		};
 		const hash = () => {
+			cancelAnimationFrame(flight.current);
+			ascent.current = null;
+			setAscending(false);
+			setProfile(null);
+			first.current?.closest("main")?.removeAttribute("data-emerging");
 			setBridge(isBridge(location.hash));
 			requestAnimationFrame(() =>
 				requestAnimationFrame(() => {
@@ -102,11 +146,88 @@ export default function Experience() {
 			window.removeEventListener("resize", scroll);
 			window.removeEventListener("scroll", scroll);
 			window.removeEventListener("hashchange", hash);
+			cancelAnimationFrame(flight.current);
 			mix.current?.dispose();
 			mix.current = null;
 		};
 	}, []);
-	useEffect(() => mix.current?.update(position, bridge), [position, bridge]);
+	useEffect(() => {
+		if (ascent.current !== null) return;
+		const depth = routeDepth(position, bridge);
+		if (depth === 0) depthLog.current = [0];
+		else if (Math.abs(depthLog.current[depthLog.current.length - 1] - depth) >= 2) {
+			if (depthLog.current.length >= 256) {
+				const log = depthLog.current;
+				const deepest = Math.max(...log);
+				depthLog.current = log.filter((value, index) => index % 2 === 0 || value === deepest && log.indexOf(value) === index);
+			}
+			depthLog.current.push(depth);
+		}
+		mix.current?.update(preparing ? 0 : position, bridge);
+	}, [position, bridge, preparing]);
+	useEffect(() => {
+		if (!profile) return;
+		const timer = window.setTimeout(() => setProfile(null), 3000);
+		return () => clearTimeout(timer);
+	}, [profile]);
+
+	function surface() {
+		if (ascent.current !== null) return;
+		const origin: AscentOrigin = bridge ? "terminal" : "rift";
+		ascentOrigin.current = origin;
+		const samples = [...depthLog.current, routeDepth(position, bridge)];
+		const reached = Math.max(...samples);
+		const points = samples.map((depth, i) => (125*i/(samples.length-1)).toFixed(1) + "," + (3 + 23*depth/reached).toFixed(1)).join(" ") + " 150,3";
+		const surfaceSection = first.current;
+		const main = surfaceSection?.closest("main");
+		const canvas = main?.querySelector("canvas");
+		const finish = () => {
+			ascent.current = null;
+			nativeProgress.current = 0;
+			depthLog.current = [0];
+			setPosition(0);
+			setBridge(true);
+			setAscending(false);
+			setProfile({deepest: reached, points});
+			if (location.hash !== "#" + origin) history.replaceState(history.state, "", "#" + origin);
+			history.pushState(history.state, "", "#surface");
+			scrollTo({ top: 0, behavior: "instant" });
+			mix.current?.update(0, true);
+			requestAnimationFrame(() => first.current?.querySelector<HTMLElement>("h1")?.focus({preventScroll:true}));
+		};
+		const motion = matchMedia("(prefers-reduced-motion: reduce)");
+		if (!live || motion.matches) {
+			finish();
+			return;
+		}
+		setProfile(null);
+		setAscending(true);
+		ascent.current = 0;
+		let elapsed = 0;
+		let previous = performance.now();
+		const tick = (now: number) => {
+			elapsed += Math.min(90, now - previous);
+			previous = now;
+			const phase = motion.matches || !canvas?.isConnected ? 1 : ascentPhase(elapsed);
+			ascent.current = phase;
+			const remaining = Math.max(0, Math.min(1, (SURFACE_CROSSING - phase) / SURFACE_CROSSING));
+			const meters = mix.current?.rise(phase, origin);
+			const depth = Number(canvas?.dataset.ascentDepth ?? Math.round(meters ?? (reached * remaining)));
+			if (flightDepth.current) flightDepth.current.textContent = String(depth).padStart(3, "0") + " м";
+			if (main && phase >= SURFACE_CROSSING) main.dataset.emerging = "true";
+			if (phase < 1) flight.current = requestAnimationFrame(tick);
+			else {
+				main?.removeAttribute("data-emerging");
+				finish();
+			}
+		};
+		flight.current = requestAnimationFrame(tick);
+	}
+	function retry() {
+		// Повтор открывает эту же главу с новым контекстом WebGL и чистым кэшем загрузчиков.
+		history.replaceState(history.state, "", "#" + route[index]);
+		location.reload();
+	}
 	function takeBranch(event: React.MouseEvent<HTMLAnchorElement>, id: "exterior" | "corridor") {
 		if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		event.preventDefault();
@@ -122,7 +243,7 @@ export default function Experience() {
 	async function toggle() {
 		setBusy(true);
 		try {
-			mix.current ??= new Mix(position, bridge);
+			mix.current ??= new Mix(preparing ? 0 : position, bridge);
 			await mix.current.toggle(!sound);
 			setSound(!sound);
 			setAudioError("");
@@ -136,18 +257,30 @@ export default function Experience() {
 		}
 	}
 	return (
-		<main className={"dive scene-" + scene} data-chapter={"S" + scene}>
+		<main className={"dive scene-" + scene} data-boot={boot} data-locked={preparing || ascending} data-ascending={ascending} data-chapter={"S" + scene}>
 			<div
 				className="stage"
 				style={
 					{
-						"--poster": "url(/posters/s" + scene + ".webp)",
-						"--uhd": "url(/posters/uhd/s" + scene + ".webp)",
-						"--portrait": "url(/posters/portrait/s" + scene + ".webp)",
+						"--poster": 'url("' + assetPath('/posters/s' + scene + '.webp') + '")',
+						"--uhd": 'url("' + assetPath('/posters/uhd/s' + scene + '.webp') + '")',
+						"--portrait": 'url("' + assetPath('/posters/portrait/s' + scene + '.webp') + '")',
+						"--buoy": 'url("' + assetPath('/posters/buoy.webp') + '")',
+						"--buoy-portrait": 'url("' + assetPath('/posters/portrait/buoy.webp') + '")',
 					} as React.CSSProperties
 				}
 			>
-				{live && <Ocean position={position} nativeProgress={nativeProgress} bridge={bridge} onFailure={failure} />}
+				{live && <Ocean position={position} nativeProgress={nativeProgress} bridge={bridge} onFailure={failure}
+					onBootStage={onBootStage} introVideo={introVideo} ascent={ascent} ascentOrigin={ascentOrigin} />}
+				{preparing && <video
+					ref={introVideo} className="buoy-film" autoPlay muted loop playsInline preload="auto"
+					disablePictureInPicture aria-hidden="true" tabIndex={-1}
+					onPlaying={event => { event.currentTarget.dataset.playing = "true"; }}
+					onError={event => { delete event.currentTarget.dataset.playing; }}
+				>
+					<source media="(orientation: portrait) and (prefers-reduced-motion: no-preference)" src={assetPath("/intro/buoy-tall.mp4")} type="video/mp4" />
+					<source media="(orientation: landscape) and (prefers-reduced-motion: no-preference)" src={assetPath("/intro/buoy-wide.mp4")} type="video/mp4" />
+				</video>}
 			</div>
 			<div className="scrim" />
 			<header>
@@ -155,8 +288,8 @@ export default function Experience() {
 					A<span>/</span>
 				</a>
 				<nav>
-					<a href="/work">Работы</a>
-					<button onClick={() => dialog.current?.showModal()}>Контакты</button>
+					<a href={assetPath("/work/")}>Работы</a>
+					<button {...{commandfor:"dive-contacts",command:"show-modal"}} onClick={(event) => { event.preventDefault(); dialog.current?.showModal(); }}>Контакты</button>
 					<button
 						className="sound"
 						aria-label={sound ? "Выключить звук" : "Включить звук"}
@@ -168,6 +301,21 @@ export default function Experience() {
 					</button>
 				</nav>
 			</header>
+			{preparing && boot !== "turn" && <p className="boot-status" role="status">
+				{boot === "materials" ? "Подготавливаем материалы" : "Загружаем сцену"}
+			</p>}
+			{boot === "failed" && <div className="boot-error">
+				<p role="status">Не удалось подготовить сцену</p>
+				<button className="action" onClick={retry}>Повторить</button>
+				<button className="action" onClick={() => setBoot("light")}>Лёгкий режим</button>
+			</div>}
+			{ascending && <div className="lens-drops" aria-hidden="true"><i/><i/><i/></div>}
+			{profile && position < 0.05 && <div className="return-profile" role="status" aria-label={"Достигнутая глубина " + profile.deepest + " м"}>
+				<svg viewBox="0 0 150 30" aria-hidden="true">
+					<polyline points={profile.points} />
+				</svg>
+				<span aria-hidden="true">{profile.deepest} м</span>
+			</div>}
 			{audioError && (
 				<div role="status" className="audio-error">
 					{audioError}
@@ -178,13 +326,14 @@ export default function Experience() {
 					className="chapter"
 					key={id}
 					id={id}
+					inert={preparing || ascending}
 					tabIndex={i >= 6 ? -1 : undefined}
 					ref={i === 0 ? first : undefined}
 					aria-label={titles[sceneIndex(i, bridge)]}
 				>
 					{i === 0 && (
 						<div className="hero">
-							<h1>ARTYX</h1>
+							<h1 tabIndex={-1}>ARTYX</h1>
 							<p>
 								Андрей Габараев <span>/</span> Frontend-разработчик
 							</p>
@@ -203,6 +352,7 @@ export default function Experience() {
 						<div className="exit">
 							<a className="action" href="#hatch">К кораблю</a>
 							<button className="action" onClick={() => dialog.current?.showModal()}>Контакты</button>
+							<button className="action" onClick={surface}>Всплыть</button>
 						</div>
 					)}
 					{id === "terminal" && (
@@ -219,25 +369,28 @@ export default function Experience() {
 									hatch?.focus({ preventScroll: true });
 								}
 							}}>← К люку</a>
-							{id === "terminal" && (
+							{id === "terminal" && <>
 								<a className="action" href="#exterior" onClick={() => {
 									if (location.hash !== "#terminal") {
 										// Запоминаем место для Back в истории якорей перед штатным переходом браузера.
 										History.prototype.replaceState.call(history, history.state, "", "#terminal");
 									}
 								}}>Вид снаружи ↗</a>
-							)}
+								<button className="action" onClick={surface}>Всплыть</button>
+							</>}
 						</div>
 					)}
 				</section>
 			))}
 			<footer aria-label="Глубиномер">
 				<span className="depth">
-					<i /> {String(routeDepth(position, bridge)).padStart(3, "0")} м
+					<i /> {ascending
+						? <span key="flight" ref={flightDepth} />
+						: <span key="route">{String(routeDepth(position, bridge)).padStart(3, "0")} м</span>}
 				</span>
-				<span>{titles[scene]}</span>
+				<span>{ascending ? "Всплытие" : titles[scene]}</span>
 			</footer>
-			<dialog
+			<dialog id="dive-contacts"
 				ref={dialog}
 				aria-labelledby="contacts-title"
 				onClick={(e) => {

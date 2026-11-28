@@ -1,6 +1,7 @@
 "use client";
+import { assetPath } from "../../../../shared/asset";
 
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
 	AdditiveBlending,
@@ -196,22 +197,14 @@ function MooringLine({time,position}:{time:ShipClock;position:number}) {
 	</mesh>;
 }
 
-type Props = { position: number; bridge: boolean; time: ShipClock };
+type Props = { warming: boolean; position: number; bridge: boolean; time: ShipClock };
 
-export default function Wreck({ position, bridge, time }: Props) {
+export default function Wreck({ position, bridge, time, warming }: Props) {
 	const ship = useRef<Group>(null);
-	const approach = position > 2.25;
-	const belowSchool = position > 3.15;
-	useEffect(() => {
-		if (approach) useLoader.preload(GLTFLoader, "/models/wreck-exterior.glb");
-	}, [approach]);
-	useEffect(() => {
-		if (belowSchool) useLoader.preload(GLTFLoader, "/models/wreck-interior.glb");
-	}, [belowSchool]);
 	const screen = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], []);
 	const projection = useRef({ position: -1, width: 0, height: 0 });
 	useFrame(({ camera, size }) => {
-		if (!bridge || position < 7 || !ship.current) return;
+		if (warming || !bridge || position < 7 || !ship.current) return;
 		const previous = projection.current;
 		if (
 			previous.position === position &&
@@ -246,22 +239,17 @@ export default function Wreck({ position, bridge, time }: Props) {
 		);
 	});
 
-	if (position < 2.7 || (!bridge && position > 8.55)) return null;
+	const visible = position >= 2.7 && (bridge || position <= 8.55);
 	const nearCabin = position > 5.42 && (bridge || position < 6.75);
 	return (
-		<group ref={ship} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
-			{bridge && position > 5.85 && <WindowWater time={time} />}
-			<MooringLine time={time} position={position} />
-			<Suspense fallback={null}>
-				<Model file="/models/wreck-exterior.glb" time={time} />
-			</Suspense>
-			{(nearCabin || (bridge && position > 4.45)) && (
-				<Suspense fallback={null}>
-					<Model file="/models/wreck-interior.glb" time={time} />
-				</Suspense>
-			)}
-			{nearCabin && (
-				<>
+		<group ref={ship} visible={visible} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
+			<group visible={bridge && position > 5.85}><WindowWater time={time} /></group>
+			<MooringLine time={time} position={warming ? -1 : position} />
+				<Model file={assetPath("/models/wreck-exterior.glb")} time={time} />
+			<group visible={nearCabin || (bridge && position > 4.45)}>
+					<Model file={assetPath("/models/wreck-interior.glb")} time={time} />
+			</group>
+			<group visible={nearCabin}>
 					<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />
 					<HangingLead anchor={[0.85, 2.5, 1.27]} phase={2.8} scale={0.81} time={time} />
 					<HangingLead
@@ -270,8 +258,7 @@ export default function Wreck({ position, bridge, time }: Props) {
 						scale={0.69}
 						time={time}
 					/>
-				</>
-			)}
+			</group>
 			<mesh position={[0.91, 2.23, 3.12]}>
 				<planeGeometry args={[1.5, 1.5]} />
 				<shaderMaterial
@@ -291,8 +278,7 @@ export default function Wreck({ position, bridge, time }: Props) {
 				distance={5.2}
 				decay={1.65}
 			/>
-			{nearCabin && (
-				<>
+			<group visible={nearCabin}>
 					<pointLight
 						position={[-0.65, 2.31, 1.56]}
 						color="#ffc485"
@@ -312,8 +298,7 @@ export default function Wreck({ position, bridge, time }: Props) {
 						intensity={6.1}
 						distance={6}
 					/>
-				</>
-			)}
+			</group>
 		</group>
 	);
 }

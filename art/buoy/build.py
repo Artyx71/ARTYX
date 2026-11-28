@@ -1,0 +1,121 @@
+"""Буй с френелевским фонарём. Запуск через blender -b -P art/buoy/build.py из корня."""
+from pathlib import Path
+from math import sin, cos, pi, radians
+from tempfile import TemporaryDirectory
+import sys
+import bpy
+from mathutils import Vector
+from collections import defaultdict
+root=Path(__file__).resolve().parents[2]
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete(use_global=False)
+def metal(name,rgb,metallic=.65,roughness=.44):
+    m=bpy.data.materials.new(name); m.use_nodes=True
+    p=m.node_tree.nodes['Principled BSDF']
+    p.inputs['Base Color'].default_value=(*rgb,1)
+    p.inputs['Metallic'].default_value=metallic
+    p.inputs['Roughness'].default_value=roughness
+    return m
+paint=metal('Salt-worn shell',(.18,.19,.14),.48,.66)
+weld=metal('Oxidised welds',(.083,.052,.033),.73,.53)
+rubber=metal('Tarred fender',(.018,.023,.022),.1,.68)
+bronze=metal('Weathered bronze',(.28,.15,.065),.72,.4)
+steel=metal('Bolted iron',(.105,.12,.109),.8,.42)
+rope=metal('Saturated hemp',(.073,.058,.034),.06,.87)
+light=metal('Amber Fresnel emitter',(1,.39,.057),.16,.20)
+p=light.node_tree.nodes['Principled BSDF']
+p.inputs['Emission Color'].default_value=(1,.31,.045,1);p.inputs['Emission Strength'].default_value=2.8
+glass=metal('Honey glass ridges',(.30,.105,.023),.34,.21)
+def emit(name,mesh,material):
+    o=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(o)
+    o.data.materials.append(material);return o
+def ringBody(name,profile,material,sides=80):
+    verts=[];faces=[]
+    for z,r in profile:
+        verts.extend((r*cos(2*pi*i/sides),r*sin(2*pi*i/sides),z) for i in range(sides))
+    for j in range(len(profile)-1):
+        for i in range(sides):faces.append((j*sides+i,j*sides+(i+1)%sides,(j+1)*sides+(i+1)%sides,(j+1)*sides+i))
+    mesh=bpy.data.meshes.new(name); mesh.from_pydata(verts,[],faces);mesh.update()
+    uv=mesh.uv_layers.new()
+    z0,z1=profile[0][0],profile[-1][0]
+    for poly in mesh.polygons:
+        poly.use_smooth=True
+        j,i=divmod(poly.index,sides)
+        low=(profile[j][0]-z0)/(z1-z0);high=(profile[j+1][0]-z0)/(z1-z0)
+        for ix,co in zip(poly.loop_indices,[(i/sides,low),((i+1)/sides,low),((i+1)/sides,high),(i/sides,high)]):
+            uv.data[ix].uv=co
+    return emit(name,mesh,material)
+def tube(name,points,r,mat,loop=False,res=0):
+    curve=bpy.data.curves.new(name,'CURVE');curve.dimensions='3D';curve.bevel_depth=r;curve.bevel_resolution=res
+    spline=curve.splines.new('POLY');spline.points.add(len(points)-1)
+    for p,co in zip(spline.points,points):p.co=(*co,1)
+    spline.use_cyclic_u=loop
+    o=bpy.data.objects.new(name,curve);bpy.context.collection.objects.link(o);o.data.materials.append(mat)
+    return o
+def rim(z,rad,thick,mat):
+    sides=64 if rad>.5 else 40
+    return tube('Round joint',[(rad*cos(a*2*pi/sides),rad*sin(a*2*pi/sides),z) for a in range(sides)],thick,mat,True)
+def cylinder(name,pos,r,depth,mat,sides=12):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=sides,radius=r,depth=depth,location=pos)
+    o=bpy.context.object;o.name=name;o.data.materials.append(mat)
+    return o
+with TemporaryDirectory() as tmp:
+    source=root/'art/buoy/paint.py'
+    sys.path.insert(0,str(source.parent))
+    from paint import paint as bake_shell
+    bake_shell(Path(tmp))
+    for imgName, socket in [('paint.jpg','Base Color'),('paint-normal.jpg','Normal')]:
+        tree=paint.node_tree;n=tree.nodes.new('ShaderNodeTexImage')
+        n.image=bpy.data.images.load(str(Path(tmp)/imgName));n.image.name='Buoy '+imgName
+        if socket=='Normal':
+            n.image.colorspace_settings.name='Non-Color'
+            normal=tree.nodes.new('ShaderNodeNormalMap');normal.inputs['Strength'].default_value=.7
+            tree.links.new(n.outputs['Color'],normal.inputs['Color'])
+            tree.links.new(normal.outputs['Normal'],tree.nodes['Principled BSDF'].inputs['Normal'])
+        else:tree.links.new(n.outputs['Color'],tree.nodes['Principled BSDF'].inputs[socket])
+        n.image.pack()
+    hull=ringBody('Pressure hull',[(-.9,.12),(-.82,.49),(-.62,.78),(-.31,1.04),(-.20,1.10),(.16,1.12),(.24,1.10),(.55,.96),(.74,.78),(.78,.7),(.825,.51),(.85,.41)],paint)
+    for z,r in [(-.12,1.115),(.17,1.115),(.72,.805),(.796,.62)]:rim(z,r,.012,weld)
+    for angle in range(0,360,40):
+        a=radians(angle)
+        tube('Weld seam',[(r*cos(a),r*sin(a),z) for z,r in [(.17,1.12),(.25,1.098),(.55,.961),(.74,.782)]],.0045,weld)
+    ringBody('Service hatch',[(.835,.5),(.86,.53),(.88,.53),(.895,.48),(.896,.007)],weld)
+    ringBody('Lantern pedestal',[(.88,.36),(.93,.39),(.99,.33),(1.03,.27),(1.28,.245),(1.30,.31),(1.34,.31),(1.355,.23)],paint,48)
+    for z,r in [(1.035,.27),(1.282,.25),(1.342,.275)]:rim(z,r,.012,bronze)
+    for i in range(12):
+        a=i*pi/6
+        cylinder('Wet hex nut',(.455*cos(a),.455*sin(a),.897),.027,.028,steel,6)
+    for i in range(4):
+        a=i*pi/2+.28
+        def point(rad,z):return (rad*cos(a),rad*sin(a),z)
+        tube('Lantern guard',[point(.268,1.34),point(.275,1.41),point(.268,1.81),point(.24,1.91),point(.143,2.055),point(.035,2.12)],.0165,steel,res=1)
+        cylinder('Guard shoe',point(.268,1.35),.028,.028,bronze)
+    ringBody('Fresnel glass',[(1.35,.138),(1.37,.168),(1.42,.159),(1.48,.186),(1.53,.166),(1.58,.173),(1.62,.173),(1.654,.152),(1.671,.13)],light,64)
+    for i in range(12):
+        z=1.382+i*.0234
+        rim(z,.162+.011*sin(i*.37),.0065,glass)
+    ringBody('Lamp ventilator',[(1.672,.13),(1.682,.205),(1.70,.217),(1.728,.183),(1.771,.12),(1.785,.086),(1.803,.054),(1.806,.001)],bronze,64)
+    for z,r in [(1.364,.249),(1.756,.269),(1.86,.257)]:rim(z,r,.012,steel)
+    rim(2.109,.05,.014,bronze)
+    # На корпусе отдельные буксировочные проушины; канат со временем опускается ниже воды.
+    for a in [.28,pi+.28]:
+        tube('Padeye',[(cos(a)*( .82+.10*cos(t*pi/12)),sin(a)*(.82+.10*cos(t*pi/12)),.62+.16*sin(t*pi/12)) for t in range(13)],.038,weld,res=1)
+    for strand in range(3):
+        pts=[]
+        for i in range(89):
+            t=i/88;phase=2*pi*strand/3+42*t
+            pts.append((.87+1.5*t,.19+.55*t+.024*cos(phase),.70-2.12*t+.83*t*t+.025*sin(phase)))
+        tube('Spliced pennant',pts,.022,rope)
+    # Группировка по материалам сокращает вызовы отрисовки без изменения силуэта.
+    objects=list(bpy.context.scene.objects)
+    for obj in objects:
+        if obj.type=='CURVE':
+            bpy.ops.object.select_all(action='DESELECT');obj.select_set(True);bpy.context.view_layer.objects.active=obj
+            bpy.ops.object.convert(target='MESH')
+    groups=defaultdict(list)
+    for obj in bpy.context.scene.objects: groups[obj.data.materials[0].name].append(obj)
+    for key,objects in groups.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in objects:obj.select_set(True)
+        bpy.context.view_layer.objects.active=objects[0];bpy.ops.object.join();bpy.context.view_layer.objects.active.name=key
+    bpy.ops.export_scene.gltf(filepath=str(root/'public/models/amber-buoy.glb'),export_format='GLB',export_animations=False,export_yup=True)

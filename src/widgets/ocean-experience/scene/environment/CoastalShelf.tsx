@@ -1,3 +1,4 @@
+import { assetPath } from "../../../../shared/asset";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { Camera, DynamicDrawUsage, Frustum, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from "three";
@@ -5,7 +6,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { floorHeight, ledges } from "./layout";
 
 export function CoastalShelf() {
-	const asset = useLoader(GLTFLoader, "/models/coastal-shelf.glb");
+	const asset = useLoader(GLTFLoader, assetPath("/models/coastal-shelf.glb"));
 	const shelf = useMemo(() => {
 		const scan = asset.scene.getObjectByName("Glacial_shelf") ?? asset.scene.children[0];
 		if (!(scan instanceof Mesh) || !(scan.material instanceof MeshStandardMaterial)) {

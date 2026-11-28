@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 test("Прокрутка ведёт через люк в рубку, снаружи доступны возврат и навигация браузера", async ({ page }) => {
-	await page.goto("/");
+	await page.goto("./");
+	await page.locator('main[data-boot="ready"]').waitFor({ timeout: 150000 });
 	await page.getByRole("link", { name: "Начать погружение" }).click();
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S1");
 	await page.locator("#hatch").evaluate((el) => el.scrollIntoView());
@@ -23,7 +24,7 @@ test("Меню контактов доступно с клавиатуры, ко
 	context,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	await page.goto("/");
+	await page.goto("./");
 	const trigger = page.getByRole("button", { name: "Контакты" });
 	await trigger.focus();
 	await page.keyboard.press("Enter");
@@ -44,7 +45,7 @@ test("Меню контактов доступно с клавиатуры, ко
 test("Портрет и reduced motion сохраняют прямой переход в рубку", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.emulateMedia({ reducedMotion: "reduce" });
-	await page.goto("/#terminal");
+	await page.goto("./#terminal");
 	await page.reload();
 	await expect(page.locator(".crt")).toBeInViewport();
 	await expect(page.locator("canvas")).toHaveCount(0);
@@ -52,7 +53,7 @@ test("Портрет и reduced motion сохраняют прямой пере�
 	await expect(page.locator("#hatch")).toBeFocused();
 });
 test("Звук запускается жестом и выдерживает повторное включение", async ({ page }) => {
-	await page.goto("/#terminal");
+	await page.goto("./#terminal");
 	await page.getByRole("button", { name: "Включить звук" }).click();
 	await page.getByRole("button", { name: "Выключить звук" }).click();
 	await page.getByRole("button", { name: "Включить звук" }).click();
@@ -63,19 +64,20 @@ test("Звук запускается жестом и выдерживает п�
 });
 test("Отказ загрузки льда оставляет рабочий HTML и контакты", async ({ page }) => {
 	await page.route("**/models/iceberg.glb", (r) => r.abort());
-	await page.goto("/#whale");
+	await page.goto("./#whale");
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S2");
 	await page.getByRole("button", { name: "Контакты" }).click();
 	await expect(page.getByRole("dialog").locator("a")).toHaveCount(3);
 });
 test("Страница работ содержит три проекта", async ({ page }) => {
-	await page.goto("/work");
+	await page.goto("./work");
 	await expect(page.locator("li a")).toHaveCount(3);
 	await page.getByRole("link", { name: /ARTYX/ }).click();
 	await expect(page.locator("h1")).toHaveText("ARTYX");
 });
 test("Потеря контекста сохраняет главу, постер и контакты", async ({ page }) => {
-	await page.goto("/#whale");
+	await page.goto("./#whale");
+	await page.locator('main[data-boot="ready"]').waitFor({ timeout: 150000 });
 	const canvas = page.locator("canvas[data-scene-ready]");
 	await canvas.waitFor();
 	await canvas.evaluate((el) => {
@@ -97,7 +99,7 @@ test("При отсутствии WebGL глубокая ссылка и поч�
 			},
 		});
 	});
-	await page.goto("/#terminal");
+	await page.goto("./#terminal");
 	await expect(page.locator(".crt")).toBeInViewport();
 	await expect(page.locator('.crt a[href^="mailto:"]')).toHaveAttribute(
 		"href",
@@ -106,7 +108,8 @@ test("При отсутствии WebGL глубокая ссылка и поч�
 });
 
 test("Изменение размера окна сохраняет положение камеры у ватерлинии", async ({page}) => {
-	await page.goto("/#waterline");
+	await page.goto("./#waterline");
+	await page.locator('main[data-boot="ready"]').waitFor({ timeout: 150000 });
 	const canvas = page.locator("canvas[data-scene-ready]");
 	await expect(canvas).toHaveAttribute("data-pose", "1.000b");
 	await page.setViewportSize({width: 1120, height: 660});
@@ -115,7 +118,8 @@ test("Изменение размера окна сохраняет положе
 });
 
 test("Волны продолжают проходить через передний план при остановке на поверхности", async ({ page }) => {
-	await page.goto("/#surface");
+	await page.goto("./#surface");
+	await page.locator('main[data-boot="ready"]').waitFor({ timeout: 150000 });
 	await expect(page.locator("canvas[data-scene-ready]")).toHaveAttribute("data-pose", "0.000b");
 	const viewport = page.viewportSize()!;
 	const clip = { x: Math.round(viewport.width / 2), y: Math.round(viewport.height * .82), width: 180, height: 64 };
@@ -140,7 +144,8 @@ test("Волны продолжают проходить через передн
 });
 
 test("При подходе и отходе текст остаётся на проекции экрана CRT", async ({ page }) => {
-	await page.goto("/#terminal");
+	await page.goto("./#terminal");
+	await page.locator('main[data-boot="ready"]').waitFor({ timeout: 150000 });
 	const canvas = page.locator("canvas[data-scene-ready]");
 	for (const progress of [8, 7.75, 7.55, 7.875]) {
 		await page.evaluate((p) => scrollTo(0, p * document.querySelector("#terminal")!.clientHeight), progress);
@@ -155,7 +160,8 @@ test("При подходе и отходе текст остаётся на п�
 });
 
 test("От люка можно спуститься к разлому и вернуться по обеим веткам", async ({ page }) => {
-	await page.goto("/#hatch");
+	await page.goto("./#hatch");
+	await page.locator('main[data-boot="ready"]').waitFor({ timeout: 150000 });
 	await page.getByRole("link", {name:"Продолжить снаружи"}).click();
 	await expect(page.locator("canvas")).toHaveAttribute("data-pose","7.000e");
 	await page.locator("#rift").evaluate(el=>el.scrollIntoView());

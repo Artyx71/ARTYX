@@ -1,5 +1,6 @@
+import { assetPath } from "../../../../shared/asset";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import {
 	AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, LineSegments, MathUtils, Mesh, Object3D,
 	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils,
@@ -11,8 +12,8 @@ import { lightRock, RiftGlow } from "./RiftGlow";
 import { floorHeight } from "./layout";
 
 type Clock = { value: number };
-type Props = { position: number; bridge: boolean; time: Clock };
-const rockFile = "/models/rift.glb";
+type Props = { balanced:boolean; position: number; bridge: boolean; time: Clock };
+const rockFile = assetPath("/models/rift.glb");
 
 // Ближайшая медуза дрейфует над правой бровкой, центральная и дальние дают меру глубины.
 const bloom = [
@@ -76,7 +77,7 @@ function RiftBlooms({time,active}: {time: Clock; active:boolean}) {
 
 function RiftStone({time}:{time:Clock}) {
 	const gltf = useLoader(GLTFLoader, rockFile);
-	const scan = useLoader(GLTFLoader, "/models/coastal-shelf.glb");
+	const scan = useLoader(GLTFLoader, assetPath("/models/coastal-shelf.glb"));
 	const gl = useThree(s=>s.gl);
 	const crown = useMemo(()=>{
 		const source=scan.scene.children[0];
@@ -127,8 +128,7 @@ function RiftStone({time}:{time:Clock}) {
 	return <><primitive object={rock} /><primitive object={crown} /></>;
 }
 
-function RiftCurrent({time}: {time: Clock}) {
-	const balanced = useThree(s=>s.size.width<760);
+function RiftCurrent({time,balanced}: {time: Clock; balanced:boolean}) {
 	const motes = useMemo(() => {
 		let seed=88217;
 		const random = () => ((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -209,26 +209,12 @@ function RiftLight({time}: {time: Clock}) {
 	)}</group>;
 }
 
-export function Rift({position,bridge,time}: Props) {
-	const approach = !bridge && position>5.1;
+export function Rift({position,bridge,time,balanced}: Props) {
 	const active = !bridge && position>=5.9;
-	const [prepared,setPrepared] = useState(false);
-	useEffect(()=>{
-		if (!approach || prepared) return;
-		useLoader.preload(GLTFLoader,rockFile);
-		if (active) {setPrepared(true);return;}
-		if ('requestIdleCallback' in window) {
-			const id=window.requestIdleCallback(()=>setPrepared(true),{timeout:900});
-			return ()=>window.cancelIdleCallback(id);
-		}
-		const id=setTimeout(()=>setPrepared(true),120);
-		return ()=>clearTimeout(id);
-	},[approach,active,prepared]);
-	if (!prepared && !active) return null;
 	return <group name="Glacial rift" visible={active}>
-		<Suspense fallback={null}><RiftStone time={time} /></Suspense>
+		<RiftStone time={time} />
 		<group visible={position>7.45}>
-			<RiftCurrent time={time} />
+			<RiftCurrent time={time} balanced={balanced} />
 			<RiftLight time={time} />
 			<RiftBlooms time={time} active={active && position>7.45} />
 			<RiftGlow time={time} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { makeWhale, makeGull, swimPose } from "./anatomy";
 import { fishGeometry, fishMaterial } from "./fish";
@@ -120,9 +120,8 @@ function buildAnimals(count: number) {
 	};
 }
 
-export default function Creatures({ position, bridge, clock }: { position: number; bridge: boolean; clock?: { value: number } }) {
-	const width = useThree((s) => s.size.width);
-	const count = width < 700 ? 76 : 156;
+export default function Creatures({ position, bridge, clock, balanced, warming }: { balanced: boolean; warming: boolean; position: number; bridge: boolean; clock?: { value: number } }) {
+	const count = balanced ? 76 : 156;
 	const animals = useMemo(() => buildAnimals(count), [count]);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -245,6 +244,7 @@ export default function Creatures({ position, bridge, clock }: { position: numbe
 		const dt = fixture === null ? T.MathUtils.clamp(now - s.time, 0, .08) : 0;
 		s.time = now;
 		const emit = (kind: FaunaCue["kind"], p: T.Vector3) => {
+			if (warming) return;
 			tmp.pan.copy(p).project(camera);
 			window.dispatchEvent(
 				new CustomEvent<FaunaCue>("artyx:fauna", {
@@ -311,9 +311,9 @@ export default function Creatures({ position, bridge, clock }: { position: numbe
 			s.gullCalls++;
 			s.nextGull = s.time + 13.5 + 8.4 * (.5 + .5 * Math.sin(s.gullCalls * 2.399));
 		}
-		const active = s.inWhale
+		const active = !warming && (s.inWhale
 			? position > 1.38 && position < 2.67
-			: position >= 1.55 && position <= 2.58;
+			: position >= 1.55 && position <= 2.58);
 		if (active && !s.inWhale) {
 			s.pass++;
 			s.called = false;
@@ -325,7 +325,7 @@ export default function Creatures({ position, bridge, clock }: { position: numbe
 		const throughWindow = bridge && position > 6.05;
 		// Единый мировой путь проходит к окнам в дальней части оборота, смена главы его не переносит.
 		// Первый спуск открывает проход. Курс продолжается по собственным часам при любой дальнейшей прокрутке.
-		if (s.whaleEpoch === null && position > .42) s.whaleEpoch = now + 3.8;
+		if (!warming && s.whaleEpoch === null && position > .42) s.whaleEpoch = now + 3.8;
 		const whaleTime = fixture ?? (s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
 		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;

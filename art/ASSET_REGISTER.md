@@ -4,6 +4,7 @@
 
 | ID | Автор и исходник | Экспорт и использование |
 |---|---|---|
+| Янтарный буй | ARTYX, [геометрия Blender, материалы и воспроизведение](buoy/README.md) | Буй с линзой Френеля, швами, ограждением и запечённой коррозией. GLB, два постера и два немых клипа для композитора браузера в public/intro. Обе ориентации сняты из этой же сцены. |
 | Полярный лёд | ARTYX, `scene/environment/build_iceberg.py` в океанском виджете | `public/models/iceberg.glb`, метры, обе стороны ватерлинии |
 | Экспозиция неба | Sergey Rudavin, Jarod Guest, [Mud Road Pure Sky](https://polyhaven.com/a/mud_road_puresky), CC0 | [Подготовка](sky/clouds.py) холодной верхней полусферы 8192×2048 и 2048×512 из фотографической панорамы |
 | Рассеянное освещение | Greg Zaal, [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky), CC0 | HDR 512×256 для отражений в металле, оперении и коже |

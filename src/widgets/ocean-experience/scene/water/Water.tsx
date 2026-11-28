@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { BufferGeometry, Float32BufferAttribute, DoubleSide, type Texture } from "three";
+import { useMemo, useCallback } from "react";
+import { BufferGeometry, Float32BufferAttribute, DoubleSide, type ShaderMaterial, type Texture } from "three";
+import { buoyGlint, lampPulse } from "../buoy/light";
 import { windGLSL } from "./wind";
 import { waves } from "./waves";
 import { useClockUniform, atmosphere } from "../environment/optics";
@@ -45,6 +46,7 @@ void main(){
 const fragment = `
 #include <fog_pars_fragment>
 uniform mat4 reflectionVP;
+uniform float buoyFlash;
 uniform sampler2D iceReflection;
 varying vec3 world;
 varying vec2 swellSlope;
@@ -111,6 +113,8 @@ void main(){
   }
   float glitter=pow(max(0.,dot(refl,normalize(vec3(-.19,.32,-.93)))),330.);
   col+=vec3(.53,.59,.62)*glitter*(.5+.5*resolved);
+  col*=mix(vec3(1.),vec3(.56,.74,.79),lanternView());
+  ${buoyGlint}
  } else {
   vec3 underside=mix(vec3(.018,.10,.128),vec3(.40,.60,.62),
      clamp(.29+incident.y*.75+.72*n.z+.36*n.x,0.,1.));
@@ -134,11 +138,15 @@ export default function Water({
 	balanced: boolean;
 }) {
 	const bindClock = useClockUniform(uniforms.time);
+	const bind = useCallback((material: ShaderMaterial | null)=>{
+		bindClock(material);
+		if(material)material.uniforms.buoyFlash=lampPulse(uniforms.time);
+	},[bindClock,uniforms.time]);
 	const geo = useMemo(() => makeWater(balanced), [balanced]);
 	return (
 		<mesh geometry={geo} frustumCulled={false}>
 			<shaderMaterial
-				ref={bindClock}
+				ref={bind}
 				uniforms={uniforms}
 				vertexShader={vertex}
 				fragmentShader={fragment}

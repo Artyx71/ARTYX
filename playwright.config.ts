@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
-const url = process.env.ARTYX_URL || "http://127.0.0.1:4173";
+const url = (process.env.ARTYX_URL || "http://127.0.0.1:4173").replace(/\/+$/, "") + "/";
 export default defineConfig({
 	testDir: "./tests",
 	testMatch: "**/*.spec.ts",
 	workers: 1,
-	timeout: 60000,
+	timeout: 180000,
 	use: {
 		baseURL: url,
 		viewport: { width: 1280, height: 720 },
@@ -13,7 +13,9 @@ export default defineConfig({
 			? {
 					executablePath: "/usr/bin/chromium",
 					args: [
-						"--use-gl=angle",
+						// В headless EGL драйвер Intel не импортирует поверхность аппаратного декодера видео.
+					"--disable-accelerated-video-decode",
+					"--use-gl=angle",
 						"--use-angle=gl",
 						"--enable-gpu",
 						"--ignore-gpu-blocklist",

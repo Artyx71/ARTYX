@@ -1,3 +1,4 @@
+import { assetPath } from "../../../../shared/asset";
 import { floorHeight, iceBlocks } from "./layout";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
@@ -377,7 +378,7 @@ function farRelief(floor: boolean) {
 
 export function Environment({ uniforms, balanced, reflection }: { uniforms: Uniforms; balanced: boolean; reflection: WebGLRenderTarget }) {
 	const bindClock = useClockUniform(uniforms.time);
-	const asset = useLoader(GLTFLoader, "/models/iceberg.glb");
+	const asset = useLoader(GLTFLoader, assetPath("/models/iceberg.glb"));
 	const ice = (asset.scene.children[0] as Mesh).geometry;
 	// Отражаем только надводный лёд. Неподвижная камера повторно использует уже отрисованный вид.
 	const mirror = useMemo(() => {
@@ -442,7 +443,6 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 		[bed, relief, shelves, specks, silt],
 	);
 	const particles = useRef<Points>(null);
-	const world = useRef<Group>(null);
 	const seabed = useRef<Mesh>(null);
 	const ridge = useRef<Group>(null);
 	useFrame(({ camera }) => {
@@ -454,25 +454,12 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 				Math.sin(t * 0.092) * 0.46,
 			);
 		}
-		if (world.current) world.current.position.copy(camera.position);
 		if (ridge.current) ridge.current.visible = camera.position.y > -2;
 		if (seabed.current) seabed.current.visible = camera.position.y < -18;
 	});
 	return (
 		<>
-			<group ref={world}>
-				<mesh renderOrder={-1000}>
-					<sphereGeometry args={[420, 32, 24]} />
-					<shaderMaterial
-						ref={bindClock}
-						uniforms={uniforms}
-						vertexShader={worldVertex}
-						fragmentShader={skyFragment}
-						side={BackSide}
-						depthWrite={false}
-					/>
-				</mesh>
-			</group>
+
 			{iceBlocks.map(({ position, scale, yaw }) => (
 				<mesh key={yaw} position={position} scale={scale} rotation={[0,yaw,0]} geometry={ice} castShadow>
 					<shaderMaterial
@@ -528,5 +515,27 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 				/>
 			</points>
 		</>
+	);
+}
+
+
+export function PolarSky({uniforms}:{uniforms:Uniforms}) {
+	const world=useRef<Group>(null);
+	const bindClock=useClockUniform(uniforms.time);
+	useFrame(({camera})=>world.current?.position.copy(camera.position));
+	return (
+			<group ref={world} name="Polar sky">
+				<mesh renderOrder={-1000}>
+					<sphereGeometry args={[420, 32, 24]} />
+					<shaderMaterial
+						ref={bindClock}
+						uniforms={uniforms}
+						vertexShader={worldVertex}
+						fragmentShader={skyFragment}
+						side={BackSide}
+						depthWrite={false}
+					/>
+				</mesh>
+			</group>
 	);
 }

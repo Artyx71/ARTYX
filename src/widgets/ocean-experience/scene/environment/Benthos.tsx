@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
 	Box3,
@@ -620,10 +620,5 @@ export default function Benthos({
 	time: Clock;
 	position: number;
 }) {
-	const [prepared, setPrepared] = useState(false);
-	const approaching = position > 2.15;
-	useEffect(() => {
-		if (approaching) setPrepared(true);
-	}, [approaching]);
-	return prepared ? <Gardens balanced={balanced} time={time} visible={position > 2.55} /> : null;
+	return <Gardens balanced={balanced} time={time} visible={position > 2.55} />;
 }

@@ -6,7 +6,9 @@ export function openBrowser() {
 			? {
 					executablePath: "/usr/bin/chromium",
 					args: [
-						"--use-gl=angle",
+						// В headless EGL драйвер Intel не импортирует поверхность аппаратного декодера видео.
+					"--disable-accelerated-video-decode",
+					"--use-gl=angle",
 						"--use-angle=gl",
 						"--enable-gpu",
 						"--ignore-gpu-blocklist",

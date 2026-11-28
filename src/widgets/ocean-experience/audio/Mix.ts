@@ -1,5 +1,8 @@
 import { Euler, Vector3 } from "three";
 import { cameraPose } from "../scene/camera/route";
+import { prepareAudio } from "./assets";
+import { ascentPose } from "../scene/camera/ascent";
+import type { AscentOrigin } from "../model/ascent";
 
 type Point = { x: number; y: number; z: number };
 type Call = Point & { kind: "whale" | "gull" | "school" };
@@ -73,12 +76,8 @@ export class Mix {
 		this.sources.push(hum);
 		this.under = position >= 1;
 		this.update(position, bridge);
-		this.load = Promise.all(
-			["drone", "metal", "pulse", "surface-swell"].map(async (name) => {
-				const response = await fetch("/audio/" + name + ".ogg");
-				if (!response.ok) throw new Error("Недоступна дорожка " + name);
-				return this.ctx.decodeAudioData(await response.arrayBuffer());
-			}),
+		this.load = prepareAudio().then((stems) =>
+			Promise.all(stems.map((bytes) => this.ctx.decodeAudioData(bytes.slice(0)))),
 		).then((buffers) => {
 			if (this.closed) return;
 			const start = this.ctx.currentTime + 0.06;
@@ -171,10 +170,17 @@ export class Mix {
 			space.disconnect();
 		};
 	}
-	update(position: number, bridge: boolean) {
+	rise(phase: number, origin: AscentOrigin) {
+		ascentPose(phase, origin, innerWidth / innerHeight, this.eye, this.forward);
+		const meters = Math.max(0, -this.eye.y);
+		const position = Math.min(origin === "rift" ? 9 : 8, .82 + meters / 9 - Math.max(0, this.eye.y) * .75);
+		this.update(Math.max(0, position), origin === "terminal" && phase < .15, true);
+		return meters;
+	}
+	update(position: number, bridge: boolean, ascending = false) {
 		const t = this.ctx.currentTime,
 			depth = Math.min(1, position / 5);
-		cameraPose(
+		if (!ascending) cameraPose(
 			position,
 			bridge,
 			window.innerWidth / window.innerHeight,
@@ -188,7 +194,7 @@ export class Mix {
 		const underwater = this.under ? position > 0.82 : position > 1.08;
 		if (this.enabled && underwater !== this.under && Math.abs(position - this.position) < 1.4)
 			this.rustle(0.95, 0.85, 5600);
-		const nearStep = Math.abs(position - this.position) < 1.4;
+		const nearStep = !ascending && Math.abs(position - this.position) < 1.4;
 		if (this.enabled && nearStep && position >= 7.65 && bridge && !this.inside) {
 			this.rustle(0.08, 0.34, 4200);
 			this.tone(108, 99, 1, 0.037, screen);
