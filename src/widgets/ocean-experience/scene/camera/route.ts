@@ -8,7 +8,7 @@ const surface: Shot[] = [
 	{ eye: [0, 0, 16], target: [0, 0.035, -20], fov: 48, depth: 1 },
 	{ eye: [0, -10, 15], target: [0, -10, -8], fov: 47, depth: 30 },
 	{ eye: [0, -21, 13], target: [0, -21, -5], fov: 50, depth: 80 },
-	{ eye: [0, -32, 16], target: [0, -34, -8], fov: 50, depth: 170 },
+	{ eye: [2, -33, 24], target: [0, -40.8, -8], fov: 50, depth: 170 },
 	{ eye: [13, -43, 25], target: [0, -48, -5], fov: 48, depth: 275 },
 ];
 
@@ -54,5 +54,8 @@ export function cameraPose(
 	const narrow = 1 - MathUtils.smoothstep(aspect, 0.65, 1.45);
 	eye.z += 13 * narrow * MathUtils.smoothstep(p, 1, 2) * (1 - MathUtils.smoothstep(p, 3, 4));
 	target.x += 8 * narrow * (1 - MathUtils.smoothstep(p, 0.9, 1.8));
-	return MathUtils.lerp(a.fov, b.fov, u) + narrow * (12 - (bridge ? 5 * MathUtils.smoothstep(p, 6, 7) : 0));
+	return (
+		MathUtils.lerp(a.fov, b.fov, u) +
+		narrow * (12 - (bridge ? 5 * MathUtils.smoothstep(p, 6, 7) : 0))
+	);
 }

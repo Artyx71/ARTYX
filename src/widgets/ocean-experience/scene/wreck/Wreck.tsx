@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { Group, Vector3 } from "three";
+import { AdditiveBlending, Group, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export const SHIP_ORIGIN: [number, number, number] = [0, -49, -6];
@@ -66,6 +66,18 @@ export default function Wreck({ position, bridge }: Props) {
 					<Model file="/models/wreck-interior.glb" />
 				</Suspense>
 			)}
+			<mesh position={[0.91, 2.23, 3.12]}>
+				<planeGeometry args={[1.5, 1.5]} />
+				<shaderMaterial
+					transparent
+					depthWrite={false}
+					blending={AdditiveBlending}
+					vertexShader={`varying vec2 tex;
+						void main(){ tex=uv; vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.); p.xy+=position.xy; gl_Position=projectionMatrix*p; }`}
+					fragmentShader={`varying vec2 tex;
+						void main(){ float r=length(tex-.5)*2.; float glow=exp(-6.*r*r)*(1.-smoothstep(.65,1.,r)); gl_FragColor=vec4(1.,.42,.07,.53*glow); }`}
+				/>
+			</mesh>
 			<pointLight
 				position={[0.88, 2.1, 3.34]}
 				color="#ffbf74"
