@@ -17,6 +17,6 @@
 | Музыка | ARTYX, [генератор](audio/generate.py), Python и ffmpeg | Три синхронные оригинальные 18-секундные петли Ogg Vorbis, без атрибуции третьим лицам |
 | Поверхностные волны | ARTYX, [генератор](audio/surface.py) | Оригинальный стереосинтез семи накатов, петля `public/audio/surface-swell.ogg`, загрузка после включения звука |
 | Среда и события | ARTYX, `audio/Mix.ts` | Синтез Web Audio на устройстве, без семплов |
-| Постеры | ARTYX, [захват сцены](../scripts/capture.mjs) с флагом `--posters` | Десять видов в разрешениях 1280×720, 3840×2160 и 780×1688 для загрузки, reduced motion и отказа WebGL |
+| Постеры | ARTYX, [захват сцены](../scripts/capture.mjs) с флагом `--posters` | Двенадцать видов в разрешениях 1280×720, 3840×2160 и 780×1688 для загрузки, reduced motion и отказа WebGL |
 
 Скальные уступы наружной ветки смоделированы в Blender для маршрута 49–115 м. Нормали и цвет камня взяты из фотоматериала Dario Barresi и Rico Cilliers (CC0). Исполняемая модель — `public/models/rift.glb`. [Rock Face 03](https://polyhaven.com/a/rock_face_03) · [Генератор уступов](../art/seafloor/build_rift.py).
