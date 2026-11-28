@@ -101,3 +101,12 @@ test("При отсутствии WebGL глубокая ссылка и поч�
 		"mailto:gabaraev.andrey@gmail.com",
 	);
 });
+
+test("Изменение размера окна сохраняет положение камеры у ватерлинии", async ({page}) => {
+	await page.goto("/#waterline");
+	const canvas = page.locator("canvas[data-scene-ready]");
+	await expect(canvas).toHaveAttribute("data-pose", "1.000e");
+	await page.setViewportSize({width: 1120, height: 660});
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(660);
+	await expect(canvas).toHaveAttribute("data-pose", "1.000e");
+});

@@ -75,8 +75,17 @@ export default function Experience() {
 				}),
 			);
 		};
-		const scroll = () =>
-			setPosition(Math.max(0, window.scrollY / (first.current?.offsetHeight || innerHeight)));
+		let chapterHeight = first.current?.offsetHeight || innerHeight;
+		let progress = window.scrollY / chapterHeight;
+		const scroll = () => {
+			const height = first.current?.offsetHeight || innerHeight;
+			if (height !== chapterHeight) {
+				chapterHeight = height;
+				window.scrollTo({top: progress * height, behavior: "instant"});
+			}
+			progress = Math.max(0, window.scrollY / height);
+			setPosition(progress);
+		};
 		apply();
 		hash();
 		scroll();
