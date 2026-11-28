@@ -49,7 +49,7 @@ function Links() {
 }
 export default function Experience() {
 	const [position, setPosition] = useState(0),
-		[bridge, setBridge] = useState(false),
+		[bridge, setBridge] = useState(true),
 		[live, setLive] = useState(false);
 	const [sound, setSound] = useState(false),
 		[busy, setBusy] = useState(false),
@@ -71,7 +71,7 @@ export default function Experience() {
 					const el = document.getElementById(location.hash.slice(1));
 					if (el) el.scrollIntoView();
 					if (location.hash === "#hatch")
-						document.getElementById("entry")?.focus({ preventScroll: true });
+						document.getElementById("hatch")?.focus({ preventScroll: true });
 				}),
 			);
 		};
@@ -126,6 +126,7 @@ export default function Experience() {
 				style={
 					{
 						"--poster": "url(/posters/s" + scene + ".webp)",
+						"--uhd": "url(/posters/uhd/s" + scene + ".webp)",
 						"--portrait": "url(/posters/portrait/s" + scene + ".webp)",
 					} as React.CSSProperties
 				}
@@ -147,7 +148,7 @@ export default function Experience() {
 						disabled={busy}
 						onClick={toggle}
 					>
-						<span aria-hidden="true">{sound ? "▂▄▆▄▂" : "▂▂▂▂▂"}</span> Звук
+						<span aria-hidden="true">{sound ? "▂▄▆▄▂" : "▂▂▂▂▂"}</span> {sound ? "Выключить звук" : "Включить звук"}
 					</button>
 				</nav>
 			</header>
@@ -161,6 +162,7 @@ export default function Experience() {
 					className="chapter"
 					key={id}
 					id={id}
+					tabIndex={id === "hatch" ? -1 : undefined}
 					ref={i === 0 ? first : undefined}
 					aria-label={titles[!bridge && i === 7 ? 9 : i]}
 				>
@@ -175,56 +177,29 @@ export default function Experience() {
 							</a>
 						</div>
 					)}
-					{id === "hatch" && (
-						<a
-							className="action entry"
-							id="entry"
-							href="#corridor"
-							onClick={(event) => {
-								event.preventDefault();
-								if (location.hash !== "#hatch")
-									history.replaceState(null, "", "#hatch");
-								history.pushState(null, "", "#corridor");
-								setBridge(true);
-								requestAnimationFrame(() =>
-									requestAnimationFrame(() =>
-										document
-											.getElementById("corridor")
-											?.scrollIntoView({
-												behavior: matchMedia(
-													"(prefers-reduced-motion: reduce)",
-												).matches
-													? "instant"
-													: "smooth",
-											}),
-									),
-								);
-							}}
-						>
-							Войти <span>↗</span>
-						</a>
-					)}
 					{id === "terminal" && (
 						<div className="crt">
 							<Links />
 						</div>
 					)}
 					{(id === "exterior" || id === "terminal" || id === "corridor") && (
-						<a
-							className="action exit"
-							href="#hatch"
-							onClick={(event) => {
+						<div className="exit">
+							<a className="action" href="#hatch" onClick={() => {
 								if (location.hash === "#hatch") {
-									event.preventDefault();
-									document.getElementById("hatch")?.scrollIntoView();
-									document
-										.getElementById("entry")
-										?.focus({ preventScroll: true });
+									const hatch = document.getElementById("hatch");
+									hatch?.scrollIntoView();
+									hatch?.focus({ preventScroll: true });
 								}
-							}}
-						>
-							← К люку
-						</a>
+							}}>← К люку</a>
+							{id === "terminal" && (
+								<a className="action" href="#exterior" onClick={() => {
+									if (location.hash !== "#terminal") {
+										// Запоминаем место для Back в истории якорей перед штатным переходом браузера.
+										History.prototype.replaceState.call(history, history.state, "", "#terminal");
+									}
+								}}>Вид снаружи ↗</a>
+							)}
+						</div>
 					)}
 				</section>
 			))}

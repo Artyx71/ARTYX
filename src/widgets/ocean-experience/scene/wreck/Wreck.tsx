@@ -1,15 +1,154 @@
 "use client";
 
-import { Suspense, useMemo, useRef } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
-import { AdditiveBlending, Group, Vector3 } from "three";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import {
+	AdditiveBlending,
+	AnimationMixer,
+	CatmullRomCurve3,
+	Group,
+	Mesh,
+	MeshStandardMaterial,
+	Vector3,
+} from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export const SHIP_ORIGIN: [number, number, number] = [0, -49, -6];
 export const SHIP_ROTATION: [number, number, number] = [0.16, 0, -0.1];
 
-function Model({ file }: { file: string }) {
-	const { scene } = useLoader(GLTFLoader, file);
+type ShipClock = { value: number };
+
+const paintedSurfaces = new Set([
+	"Marine paint",
+	"Console enamel",
+	"Plate",
+	"Hull",
+	"Edges",
+	"Nickel",
+	"Brass",
+	"Gunmetal",
+	"Piping",
+]);
+
+function projectWaterLight(material: MeshStandardMaterial, time: ShipClock) {
+	const originalCompile = material.onBeforeCompile;
+	const originalKey = material.customProgramCacheKey;
+	const key = originalKey.call(material);
+	material.onBeforeCompile = function (shader, renderer) {
+		originalCompile.call(this, shader, renderer);
+		shader.uniforms.uShipTime = time;
+		shader.vertexShader =
+			"varying vec3 vPortLight;\n" +
+			shader.vertexShader.replace(
+				"#include <project_vertex>",
+				`vPortLight=(modelMatrix*vec4(transformed,1.)).xyz-vec3(0.,-49.,-6.);
+			#include <project_vertex>`,
+			);
+		shader.fragmentShader =
+			"varying vec3 vPortLight; uniform float uShipTime;\n" +
+			shader.fragmentShader.replace(
+				"#include <opaque_fragment>",
+				`vec3 p=vPortLight;
+			float aperture=min(length(vec2((p.x+.35)*.55,p.z-3.1)),length(vec2((p.x-.45)*.38,p.z+2.7)));
+			float reach=1.-smoothstep(1.25,5.3,aperture);
+			vec2 q=vec2(p.x+.47*p.y+.26*p.z,p.z+.69*p.y);
+			float slow=uShipTime*.57;
+			float warp=sin(q.y*2.33+slow*.72)+.51*sin(q.x*1.45-q.y*1.83-slow*.63);
+			float ribbon=sin(q.x*3.12-q.y*1.42+warp*1.67+slow);
+			float crossWave=sin(q.y*3.66-q.x*.78+sin(q.x*1.8+slow*.38)-slow*.68);
+			float focus=pow(.5+.5*ribbon,5.)*(.40+.60*pow(.5+.5*crossWave,2.));
+			float caustic=reach*focus;
+			outgoingLight+=caustic*(vec3(.020,.12,.145)*(.28+1.65*diffuseColor.rgb)+outgoingLight*vec3(.14,.27,.31));
+			#include <opaque_fragment>`,
+			);
+	};
+	material.customProgramCacheKey = () => key + "/port-light-v1";
+	material.needsUpdate = true;
+	return () => {
+		material.onBeforeCompile = originalCompile;
+		material.customProgramCacheKey = originalKey;
+		material.needsUpdate = true;
+	};
+}
+
+const leadCurve = new CatmullRomCurve3([
+	new Vector3(0, 0, 0),
+	new Vector3(0.016, -0.12, 0.012),
+	new Vector3(0.062, -0.29, 0.023),
+	new Vector3(0.052, -0.44, 0.019),
+	new Vector3(0.015, -0.54, 0),
+]);
+
+function HangingLead({
+	anchor,
+	phase,
+	scale = 1,
+	time,
+}: {
+	anchor: [number, number, number];
+	phase: number;
+	scale?: number;
+	time: ShipClock;
+}) {
+	const swivel = useRef<Group>(null);
+	useFrame(() => {
+		if (!swivel.current) return;
+		const t = time.value;
+		swivel.current.rotation.z =
+			0.11 * Math.sin(t * 0.84 + phase) + 0.064 * Math.sin(t * 1.35 + phase);
+		swivel.current.rotation.x = 0.1 * Math.sin(t * 0.68 + phase);
+	});
+	return (
+		<group ref={swivel} position={anchor} scale={scale}>
+			<mesh>
+				<tubeGeometry args={[leadCurve, 12, 0.015, 7, false]} />
+				<meshStandardMaterial color="#343d35" roughness={0.68} />
+			</mesh>
+			<mesh position={[0.015, -0.54, 0.002]}>
+				<torusGeometry args={[0.022, 0.007, 6, 12]} />
+				<meshStandardMaterial color="#a89669" metalness={0.55} roughness={0.44} />
+			</mesh>
+			<mesh position={[0.015, -0.605, 0]} rotation={[0, 0.22, 0]}>
+				<boxGeometry args={[0.048, 0.092, 0.012]} />
+				<meshStandardMaterial color="#bea577" metalness={0.38} roughness={0.53} />
+			</mesh>
+		</group>
+	);
+}
+
+function Model({ file, time }: { file: string; time: ShipClock }) {
+	const { scene, animations } = useLoader(GLTFLoader, file);
+	const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
+	useLayoutEffect(() => {
+		for (const clip of animations) mixer.clipAction(clip).play();
+		return () => {
+			mixer.stopAllAction();
+			mixer.uncacheRoot(scene);
+		};
+	}, [animations, scene, mixer]);
+	useFrame((_, delta) => {
+		if (!document.hidden) mixer.update(Math.min(delta, 0.08));
+	});
+	const gl = useThree((state) => state.gl);
+	useLayoutEffect(() => {
+		const lit = new Set<MeshStandardMaterial>();
+		scene.traverse((item) => {
+			if (!(item instanceof Mesh)) return;
+			const materials = Array.isArray(item.material) ? item.material : [item.material];
+			item.castShadow = materials.every((material) => !material.transparent);
+			item.receiveShadow = item.castShadow;
+			for (const material of materials) {
+				if (material instanceof MeshStandardMaterial && paintedSurfaces.has(material.name))
+					lit.add(material);
+			}
+		});
+		const restore = [...lit].map((material) => projectWaterLight(material, time));
+		gl.shadowMap.needsUpdate = true;
+		return () => {
+			for (const reset of restore) reset();
+			gl.shadowMap.needsUpdate = true;
+		};
+	}, [scene, gl, time]);
 	return <primitive object={scene} />;
 }
 
@@ -17,6 +156,10 @@ type Props = { position: number; bridge: boolean };
 
 export default function Wreck({ position, bridge }: Props) {
 	const ship = useRef<Group>(null);
+	const time = useMemo<ShipClock>(() => ({ value: 0 }), []);
+	useFrame((_, delta) => {
+		if (!document.hidden && position > 2.7) time.value += Math.min(delta, 0.08);
+	}, -1);
 	const screen = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], []);
 	const projection = useRef({ position: -1, width: 0, height: 0 });
 	useFrame(({ camera, size }) => {
@@ -59,12 +202,24 @@ export default function Wreck({ position, bridge }: Props) {
 	return (
 		<group ref={ship} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
 			<Suspense fallback={null}>
-				<Model file="/models/wreck-exterior.glb" />
+				<Model file="/models/wreck-exterior.glb" time={time} />
 			</Suspense>
 			{position > 4.95 && (
 				<Suspense fallback={null}>
-					<Model file="/models/wreck-interior.glb" />
+					<Model file="/models/wreck-interior.glb" time={time} />
 				</Suspense>
+			)}
+			{position > 4.95 && (
+				<>
+					<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />
+					<HangingLead anchor={[0.85, 2.5, 1.27]} phase={2.8} scale={0.81} time={time} />
+					<HangingLead
+						anchor={[1.83, 2.55, -2.85]}
+						phase={0.4}
+						scale={0.69}
+						time={time}
+					/>
+				</>
 			)}
 			<mesh position={[0.91, 2.23, 3.12]}>
 				<planeGeometry args={[1.5, 1.5]} />
@@ -80,8 +235,8 @@ export default function Wreck({ position, bridge }: Props) {
 			</mesh>
 			<pointLight
 				position={[0.88, 2.1, 3.34]}
-				color="#ffbf74"
-				intensity={8}
+				color="#ffad60"
+				intensity={4.9}
 				distance={5.2}
 				decay={1.65}
 			/>
@@ -89,20 +244,21 @@ export default function Wreck({ position, bridge }: Props) {
 				<>
 					<pointLight
 						position={[-0.65, 2.31, 1.56]}
-						color="#ffd7a0"
-						intensity={6}
+						color="#ffc485"
+						intensity={2.6}
 						distance={4.5}
 					/>
+					<pointLight position={[-.87,1.31,-2.1]} color="#ffb866" intensity={.38} distance={1.32} />
 					<pointLight
-						position={[-2.13, 2.25, -2.35]}
-						color="#ffc07c"
-						intensity={9}
-						distance={6.2}
+						position={[-1.94, 2.31, -1.65]}
+						color="#ffbe88"
+						intensity={10.5}
+						distance={5.0}
 					/>
 					<pointLight
-						position={[1.87, 2.05, -2.69]}
-						color="#68b5cc"
-						intensity={4.4}
+						position={[1.66, 2.28, -1.15]}
+						color="#8dcdd3"
+						intensity={5.2}
 						distance={6}
 					/>
 				</>

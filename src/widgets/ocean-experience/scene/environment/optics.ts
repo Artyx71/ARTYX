@@ -1,4 +1,15 @@
-import { DataTexture, LinearFilter, RepeatWrapping, RGBAFormat } from "three";
+import { useCallback } from "react";
+import { type ShaderMaterial, DataTexture, LinearFilter, RepeatWrapping, RGBAFormat } from "three";
+
+export function useClockUniform(clock: { value: number }) {
+	// R3F копирует запись uniform. Привязываем к материалу сами часы, чтобы шейдер получал время каждого кадра.
+	return useCallback(
+		(material: ShaderMaterial | null) => {
+			if (material) material.uniforms.time = clock;
+		},
+		[clock],
+	);
+}
 
 export function makeNoise() {
 	const size = 256,
@@ -25,34 +36,43 @@ float noise(vec2 p) { return texture2D(grain,(p+.5)/256.).r; }
 float fbm(vec2 p) {
   return noise(p)*.5+noise(p*2.03+14.1)*.27+noise(p*4.14-7.1)*.145+noise(p*8.52)*.085;
 }
+uniform sampler2D clouds;
 vec3 sky(vec3 dir) {
-  float elevation=max(.0,dir.y);
-  vec2 cloud=dir.xz/(elevation+.13)*3.4+vec2(.004*time,1.);
-  float vapour=fbm(cloud+fbm(cloud*.72)*1.45);
-  float billow=fbm(cloud*2.1+vapour*2.);
-  float opening=smoothstep(.24,.79,vapour+.22*(billow-.5));
-  float sun=pow(max(dot(dir,normalize(vec3(-.24,.46,-1.))),0.),13.);
-  vec3 upper=mix(vec3(.245,.322,.367),vec3(.61,.69,.72),opening);
-  upper+=sun*(.072+opening*opening*.36);
-  return mix(vec3(.57,.67,.70),upper,smoothstep(.0,.26,elevation));
+  vec2 uv=vec2(.5+atan(dir.x,-dir.z)/6.283185, asin(clamp(dir.y,0.,1.))/1.570796);
+  uv.x+=time*.000135;
+  vec3 bank=texture2D(clouds,uv).rgb;
+  return mix(vec3(.64,.71,.74),bank,smoothstep(0.,.045,dir.y));
 }
 vec3 seaMist(vec3 dir,float depth) {
   float trans=exp(-depth*.027);
-  float az=atan(dir.x+.24,1.18-dir.y);
-  float shaft=pow(fbm(vec2(az*29.+time*.016,4.)),2.)*2.3;
+  vec3 lightDir=normalize(vec3(-.40,1.,-.18));
+  float glow=pow(max(0.,dot(dir,lightDir)),5.);
+  float shaft=0.;
+  for(int i=0;i<4;i++){
+    float distance=3.+float(i)*7.;
+    vec3 samplePos=cameraPosition+dir*distance;
+    vec2 footprint=samplePos.xz-samplePos.y*lightDir.xz/lightDir.y;
+    float bank=noise(footprint*vec2(.22,.29)+vec2(.022,-.016)*time);
+    float wave=noise(footprint*vec2(.42,.20)+vec2(-.033,.018)*time);
+    shaft+=pow(max(0.,.83*bank+.32*wave-.34),2.)/(1.+.46*float(i));
+  }
   float zenith=pow(max(0.,dir.y*.57+.56),1.6);
   vec3 deep=vec3(.011,.038,.054);
   vec3 lit=vec3(.10,.35,.39)*(.31+.69*trans);
-  return deep+lit*(.1+zenith*(1.22+.62*trans*shaft));
+  vec3 scattered=vec3(.13,.316,.355)*shaft*trans*(.39+zenith+glow*.74);
+  return deep+lit*(.1+zenith*1.29)+scattered;
 }
 `;
 
 export const worldVertex = `
+#include <fog_pars_vertex>
 varying vec3 world;
 varying vec3 smoothNormal;
 void main(){
   world=(modelMatrix*vec4(position,1.)).xyz;
   smoothNormal=normalize(mat3(modelMatrix)*normal);
-  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+  vec4 mvPosition=viewMatrix*vec4(world,1.);
+  #include <fog_vertex>
+  gl_Position=projectionMatrix*mvPosition;
 }
 `;

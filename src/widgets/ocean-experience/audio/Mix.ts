@@ -9,7 +9,7 @@ export class Mix {
 	private ctx = new AudioContext();
 	private master = this.ctx.createGain();
 	private filter = this.ctx.createBiquadFilter();
-	private wind = this.ctx.createGain();
+	private surface = this.ctx.createGain();
 	private deep = this.ctx.createGain();
 	private eye = new Vector3();
 	private forward = new Vector3();
@@ -44,17 +44,25 @@ export class Mix {
 		current.connect(submerged).connect(this.deep).connect(this.master);
 		current.start(0, 0.8);
 		this.sources.push(current);
-		const sea = this.ctx.createBufferSource();
-		sea.buffer = this.noise;
-		sea.loop = true;
+		const wind = this.ctx.createBufferSource();
+		wind.buffer = this.noise;
+		wind.loop = true;
+		wind.playbackRate.value = 0.87;
+		const air = this.ctx.createBiquadFilter();
+		air.type = "bandpass";
+		air.frequency.value = 980;
+		air.Q.value = 0.65;
+		const windLevel = this.ctx.createGain();
+		windLevel.gain.value = 0.25;
+		wind.connect(air).connect(windLevel).connect(this.filter);
+		wind.start();
+		this.sources.push(wind);
 		this.filter.type = "lowpass";
-		sea.connect(this.filter).connect(this.wind).connect(this.master);
-		sea.start();
-		this.sources.push(sea);
+		this.filter.connect(this.surface).connect(this.master);
 		this.under = position >= 1;
 		this.update(position, bridge);
 		this.load = Promise.all(
-			["drone", "metal", "pulse"].map(async (name) => {
+			["drone", "metal", "pulse", "surface-swell"].map(async (name) => {
 				const response = await fetch("/audio/" + name + ".ogg");
 				if (!response.ok) throw new Error("Недоступна дорожка " + name);
 				return this.ctx.decodeAudioData(await response.arrayBuffer());
@@ -66,7 +74,8 @@ export class Mix {
 				const source = this.ctx.createBufferSource();
 				source.buffer = buffer;
 				source.loop = true;
-				source.connect(this.stems[index]).connect(this.master);
+				if (index === this.stems.length) source.connect(this.filter);
+				else source.connect(this.stems[index]).connect(this.master);
 				source.start(start);
 				this.sources.push(source);
 			});
@@ -79,8 +88,8 @@ export class Mix {
 		const { kind } = call;
 		if (!this.enabled || document.hidden) return;
 		if (kind === "whale") {
-			this.tone(235, 64, 3.1, 0.15, call);
-			this.tone(347, 112, 2.45, 0.065, call);
+			this.tone(201, 69, 3.45, .17, call, true);
+			this.tone(392, 142, 2.85, .055, call, true);
 			this.duckUntil = this.ctx.currentTime + 2.6;
 			this.stems[0].gain.cancelScheduledValues(this.ctx.currentTime);
 			this.stems[0].gain.setTargetAtTime(0.08, this.ctx.currentTime, 0.18);
@@ -107,7 +116,7 @@ export class Mix {
 			env.disconnect();
 		};
 	}
-	private tone(from: number, to: number, duration: number, volume: number, point: Point) {
+	private tone(from: number, to: number, duration: number, volume: number, point: Point, vocal = false) {
 		const osc = this.ctx.createOscillator(),
 			env = this.ctx.createGain(),
 			space = this.ctx.createPanner(),
@@ -116,11 +125,21 @@ export class Mix {
 		space.positionX.value = point.x;
 		space.positionY.value = point.y;
 		space.positionZ.value = point.z;
-		osc.type = "triangle";
-		osc.frequency.setValueAtTime(from, now);
-		osc.frequency.exponentialRampToValueAtTime(to, now + duration);
+		osc.type = vocal ? "sine" : "triangle";
+		if (vocal) {
+			const contour = Float32Array.from({ length: 96 }, (_, i) => {
+				const f = i / 95;
+				const bend = f * f * (3 - 2 * f);
+				return from * (to / from) ** bend * (1 + .034 * Math.sin(9 * f) + .009 * Math.sin(59 * f));
+			});
+			osc.frequency.setValueCurveAtTime(contour, now, duration);
+		} else {
+			osc.frequency.setValueAtTime(from, now);
+			osc.frequency.exponentialRampToValueAtTime(to, now + duration);
+		}
 		env.gain.setValueAtTime(0.0001, now);
-		env.gain.exponentialRampToValueAtTime(volume, now + duration * 0.18);
+		env.gain.exponentialRampToValueAtTime(volume, now + duration * (vocal ? .23 : .18));
+		if (vocal) env.gain.exponentialRampToValueAtTime(volume * .65, now + duration * .67);
 		env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 		osc.connect(env).connect(space).connect(this.master);
 		osc.start();
@@ -160,13 +179,13 @@ export class Mix {
 		this.under = underwater;
 		this.position = position;
 		this.filter.frequency.setTargetAtTime(
-			340 + 3600 * (1 - Math.min(1, position)) ** 2,
+			340 + 6700 * (1 - Math.min(1, position)) ** 2,
 			t,
 			0.22,
 		);
 		const water = Math.max(0, Math.min(1, (position - 0.7) / 0.62));
-		this.wind.gain.setTargetAtTime(0.47 * (1 - water), t, 0.22);
-		this.deep.gain.setTargetAtTime(water * (0.43 - 0.12 * depth), t, 0.24);
+		this.surface.gain.setTargetAtTime(1.15 * Math.cos(water * Math.PI / 2), t, .27);
+		this.deep.gain.setTargetAtTime(Math.sin(water * Math.PI / 2) * (.43 - .12 * depth), t, .26);
 		const fade = bridge
 			? this.inside
 				? 0.55

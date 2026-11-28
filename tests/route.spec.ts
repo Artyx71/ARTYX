@@ -1,19 +1,22 @@
 import { test, expect } from "@playwright/test";
-test("Погружение ведёт к люку, а обе ветки возвращают фокус", async ({ page }) => {
+test("Прокрутка ведёт через люк в рубку, снаружи доступны возврат и навигация браузера", async ({ page }) => {
 	await page.goto("/");
 	await page.getByRole("link", { name: "Начать погружение" }).click();
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S1");
-	await page.locator("#hatch").scrollIntoViewIfNeeded();
-	await page.locator("#entry").click();
+	await page.locator("#hatch").evaluate((el) => el.scrollIntoView());
+	await expect(page.getByRole("link", { name: /Войти/ })).toHaveCount(0);
+	const height = await page.locator("#hatch").evaluate((el) => el.clientHeight);
+	await page.mouse.wheel(0, height);
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S7");
-	await page.locator("#terminal").scrollIntoViewIfNeeded();
+	await page.mouse.wheel(0, height);
+	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S8");
 	await expect(page.locator(".crt a")).toHaveCount(3);
-	await page.goBack();
-	await expect(page.locator("#entry")).toBeFocused();
-	await page.locator("#exterior").scrollIntoViewIfNeeded();
+	await page.getByRole("link", { name: /Вид снаружи/ }).click();
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S9");
-	await page.getByRole("link", { name: "К люку" }).click();
-	await expect(page.locator("#entry")).toBeFocused();
+	await page.goBack();
+	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S8");
+	await page.locator("#terminal").getByRole("link", { name: /К люку/ }).click();
+	await expect(page.locator("#hatch")).toBeFocused();
 });
 test("Меню контактов доступно с клавиатуры, копирование подтверждается", async ({
 	page,
@@ -45,8 +48,8 @@ test("Портрет и reduced motion сохраняют прямой пере�
 	await page.reload();
 	await expect(page.locator(".crt")).toBeInViewport();
 	await expect(page.locator("canvas")).toHaveCount(0);
-	await page.locator(".exit").last().click();
-	await expect(page.locator("#entry")).toBeFocused();
+	await page.locator("#terminal").getByRole("link", {name: /К люку/}).click();
+	await expect(page.locator("#hatch")).toBeFocused();
 });
 test("Звук запускается жестом и выдерживает повторное включение", async ({ page }) => {
 	await page.goto("/#terminal");
@@ -105,8 +108,48 @@ test("При отсутствии WebGL глубокая ссылка и поч�
 test("Изменение размера окна сохраняет положение камеры у ватерлинии", async ({page}) => {
 	await page.goto("/#waterline");
 	const canvas = page.locator("canvas[data-scene-ready]");
-	await expect(canvas).toHaveAttribute("data-pose", "1.000e");
+	await expect(canvas).toHaveAttribute("data-pose", "1.000b");
 	await page.setViewportSize({width: 1120, height: 660});
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(660);
-	await expect(canvas).toHaveAttribute("data-pose", "1.000e");
+	await expect(canvas).toHaveAttribute("data-pose", "1.000b");
+});
+
+test("Волны продолжают проходить через передний план при остановке на поверхности", async ({ page }) => {
+	await page.goto("/#surface");
+	await expect(page.locator("canvas[data-scene-ready]")).toHaveAttribute("data-pose", "0.000b");
+	const viewport = page.viewportSize()!;
+	const clip = { x: Math.round(viewport.width / 2), y: Math.round(viewport.height * .82), width: 180, height: 64 };
+	const sample = async () => (await page.screenshot({clip})).toString("base64");
+	const first = await sample();
+	await page.waitForTimeout(1500);
+	const difference = await page.evaluate(async (frames) => {
+		const pixels = await Promise.all(frames.map(async (encoded) => {
+			const img = new Image();
+			img.src = "data:image/png;base64," + encoded;
+			await img.decode();
+			const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d")!;
+			ctx.drawImage(img, 0, 0);
+			return ctx.getImageData(0, 0, img.width, img.height).data;
+		}));
+		let sum = 0;
+		for (let i = 0; i < pixels[0].length; i += 4) sum += Math.abs(pixels[0][i+1] - pixels[1][i+1]);
+		return sum / (pixels[0].length / 4);
+	}, [first, await sample()]);
+	expect(difference).toBeGreaterThan(2);
+	await expect(page.locator("canvas")).toHaveAttribute("data-pose", "0.000b");
+});
+
+test("При подходе и отходе текст остаётся на проекции экрана CRT", async ({ page }) => {
+	await page.goto("/#terminal");
+	const canvas = page.locator("canvas[data-scene-ready]");
+	for (const progress of [8, 7.75, 7.55, 7.875]) {
+		await page.evaluate((p) => scrollTo(0, p * document.querySelector("#terminal")!.clientHeight), progress);
+		await expect(canvas).toHaveAttribute("data-pose", progress.toFixed(3) + "b");
+		const error = await page.locator(".crt").evaluate((el) => {
+			const rect = el.getBoundingClientRect();
+			const projected = parseFloat(getComputedStyle(el).getPropertyValue("--crt-y")) * innerHeight / 100;
+			return Math.abs(rect.top + rect.height / 2 - projected);
+		});
+		expect(error).toBeLessThan(1);
+	}
 });

@@ -1,9 +1,9 @@
 import { openBrowser } from "./browser.mjs";
-import { writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { writeFile, mkdir, mkdtemp, rm, link } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-const folder = "review/P06",
+const folder = process.env.ARTYX_RECORD_DIR || "review/P06",
 	tmp = await mkdtemp(join(tmpdir(), "artyx-record-"));
 await mkdir(folder, { recursive: true });
 const browser = await openBrowser();
@@ -84,7 +84,7 @@ try {
 		window.rec.start();
 		return Date.now() / 1000;
 	});
-	await page.waitForTimeout(3000);
+	await page.waitForTimeout(8500);
 	const scroll = async (p, ms) => {
 		await page.evaluate(
 			([p, ms]) =>
@@ -106,19 +106,33 @@ try {
 	};
 	await scroll(1.12, 2600);
 	await scroll(0.4, 900);
-	await scroll(2, 3000);
-	await page.waitForTimeout(2200);
+	await scroll(1.53, 1800);
+	await scroll(1.36, 850);
+	await scroll(2, 2200);
+	await page.waitForTimeout(6200);
 	await scroll(3, 1500);
-	await page.mouse.move(510, 260);
+	await page.locator('canvas[data-pose="3.000b"]').waitFor();
+	for (const [x, y] of [
+		[180, 240],
+		[740, 255],
+		[590, 355],
+		[250, 300],
+	]) {
+		await page.mouse.move(x, y, { steps: 10 });
+		await page.waitForTimeout(130);
+		if (await page.evaluate(() => window.audioCues.some((cue) => cue.kind === "school"))) break;
+	}
 	await page.waitForTimeout(1000);
-	await scroll(4, 1400);
-	await scroll(5, 1700);
-	await scroll(6, 1700);
-	await page.locator("#entry").click();
-	await page.waitForTimeout(1100);
-	marks.push({ position: 7, seconds: Date.now() / 1000 - start });
-	await scroll(8, 2000);
-	await page.waitForTimeout(1300);
+	if (!process.argv.includes("--school")) {
+		await scroll(4, 1400);
+		await scroll(5, 1700);
+		await scroll(6, 1700);
+		await scroll(7, 1900);
+		await page.waitForTimeout(700);
+		await scroll(8, 2000);
+		await page.locator('main[data-chapter="S8"] canvas[data-pose="8.000b"]').waitFor();
+		await page.waitForTimeout(1300);
+	}
 	const end = await page.evaluate(() => {
 		window.rec.stop();
 		return Date.now() / 1000;
@@ -126,33 +140,29 @@ try {
 	await cdp.send("Page.stopScreencast");
 	await Promise.all(writes);
 	const audio = await page.evaluate(() => window.recorded);
+	const cues = await page.evaluate(() => window.audioCues);
+	const surf = cues.find((cue) => cue.kind === "buffer" && cue.loop && cue.duration > 30);
+	if (!surf) throw Error("Отсутствует метка запуска прибоя");
 	await writeFile(join(tmp, "mix.webm"), Buffer.from(audio, "base64"));
 	if (frames.length < 8) throw Error("Недостаточно кадров записи");
-	const selected = frames.filter((f, i) => i === 0 || f.ts >= start);
-	let list = "";
-	selected.forEach((f, i) => {
-		list +=
-			"file " +
-			f.name +
-			"\nduration " +
-			Math.max(0.001, (selected[i + 1]?.ts ?? end) - (i === 0 ? start : f.ts)) +
-			"\n";
-	});
-	await writeFile(join(tmp, "frames.txt"), list + "file " + selected.at(-1).name + "\n");
+	const ordered = frames.sort((a, b) => a.ts - b.ts);
+	let index = 0;
+	// Выбираем видимый кадр на каждый такт выходного видео по часам записи звука.
+	for (let n = 0; n < Math.ceil((end - start) * 24); n++) {
+		const timestamp = start + n / 24;
+		while (index + 1 < ordered.length && ordered[index + 1].ts <= timestamp) index++;
+		await link(ordered[index].name, join(tmp, `frame-${String(n).padStart(5, "0")}.jpg`));
+	}
 	execFileSync("ffmpeg", [
 		"-v",
 		"error",
 		"-y",
-		"-f",
-		"concat",
-		"-safe",
-		"0",
+		"-framerate",
+		"24",
 		"-i",
-		join(tmp, "frames.txt"),
+		join(tmp, "frame-%05d.jpg"),
 		"-i",
 		join(tmp, "mix.webm"),
-		"-vf",
-		"fps=24",
 		"-c:v",
 		"libx264",
 		"-preset",
@@ -172,9 +182,11 @@ try {
 			{
 				browser: browser.version(),
 				frames: frames.length,
+				lastFrameSeconds: ordered[index].ts - start,
+				surfStartSeconds: surf.clock - start,
 				duration: end - start,
 				marks,
-				cues: (await page.evaluate(() => window.audioCues)).map(({ clock, ...cue }) => ({
+				cues: cues.filter(({clock}) => clock >= start && clock <= end).map(({ clock, ...cue }) => ({
 					...cue,
 					seconds: clock - start,
 				})),

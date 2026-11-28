@@ -1,44 +1,127 @@
-"""Воспроизводимая сетка единого ледового массива в метрах."""
+"""Строит одну замкнутую модель полярного льда в метрах. При запуске в Blender сохраняет и исходник."""
 import json
 import math
-import random
 import struct
 from pathlib import Path
 
-rng = random.Random(817)
-columns = 78
-rings = [
-    (-41, .05), (-37, .43), (-30, .67), (-22, .74), (-14, .94),
-    (-8, 1.02), (-2, 1.08), (1.1, 1), (2.7, .94), (4.6, .735),
-    (8.1, .71), (9.1, .48), (11.1, .405), (11.7, .12)
+ROOT = Path(__file__).resolve().parents[5]
+COLUMNS = 160
+PROFILE = [
+    (-41, .015), (-37, .31), (-31, .66), (-24, .72), (-18, .9),
+    (-11, .98), (-5, 1.05), (-1.8, 1.045), (0, .985), (1.6, 1.0),
+    (3.5, .92), (5.4, .85), (6.4, .69), (8.6, .67), (10.4, .58),
+    (12.1, .54), (13.4, .44), (14.7, .21), (15.15, .022),
 ]
+
+
+def profile_width(height):
+    for (y0, r0), (y1, r1) in zip(PROFILE, PROFILE[1:]):
+        if height <= y1:
+            t = (height - y0) / (y1 - y0)
+            return r0 + (r1 - r0) * t
+    return PROFILE[-1][1]
+
+
+def ice_point(a, h):
+    w = profile_width(h)
+    # Большие разломы проходят через уровень воды, мелкие ложбины огибают уступы.
+    twist = a + .035 * math.sin(h * .17 + a * 2) + .008 * h
+    ridge = math.cos(3 * a - .7) * .081 + math.sin(5 * a + 1.2) * .088
+    flute = math.sin(12 * twist + math.sin(5 * a)) + .65 * math.cos(19 * twist - .8)
+    lip = max(0, math.cos(15 * twist + .22 * h + math.sin(a * 6))) ** 3
+    fissure = sum(depth * math.exp(-((math.sin((twist - center) / 2) * 2 / span) ** 2))
+                  for center, span, depth in [(1.14, .12, .22), (2.09, .10, .21), (2.59, .14, .16), (3.5, .17, .18)])
+    r = w * (1 + ridge + .06 * flute - .066 * lip - fissure + .018 * math.sin(38 * twist))
+    exposed = max(h, 0)
+    x = 17.5 * r * math.cos(a) + .24 * exposed
+    z = 11.8 * r * math.sin(a) - .19 * exposed
+    # Складки на поверхности и длинные наклонные пласты дают разные профили береговых срезов.
+    bend = 1.4 * math.sin(2 * a - .6) + .67 * math.cos(5 * a + .27 * h)
+    cut = .52 * math.sin(11 * a + .2 * h) + .29 * math.sin(19 * twist - .43 * h)
+    y = h + min(1, w * 3) * (bend + cut)
+    y += exposed * w * (.37 * math.cos(a - 1.9) + .19 * math.sin(3 * a + .3))
+    # Край откола образует почти вертикальную стенку; на гребне сохраняются отдельные зубцы льда.
+    lip_height = min(1, max(0, (h - 4) / 8))
+    y += lip_height * (2.6 * math.sin(x * .43 + z * .29)
+                        + 1.05 * math.sin(x * .88 - z * .25)
+                        + .52 * math.sin(z * 1.24 + .29 * x))
+    bowl = math.exp(-((x - 2.4) / 4.7)**2 - ((z + .8) / 6)**2)
+    y -= 3.25 * lip_height * bowl
+    notch = math.exp(-((h - .3) / .85)**2) * (.5 + .5 * math.cos(a * 4 + .8))
+    return (x - .62 * notch * math.cos(a), y, z - .62 * notch * math.sin(a))
+
+
+heights = set(h for h, _ in PROFILE)
+h = -41
+while h < PROFILE[-1][0]:
+    heights.add(round(h, 3))
+    h += .92 if h < -2 else .53
+heights = sorted(heights)
 vertices = []
-indices = []
-for row, (height, width) in enumerate(rings):
-    for col in range(columns):
-        a = 2*math.pi*(col+rng.uniform(-.13,.13))/columns
-        wall = 1+.08*math.cos(3*a+.3)+.09*math.sin(5*a-.8)+.039*math.cos(11*a)+.036*math.sin(26*a+.1*row)+rng.uniform(-.021,.021)
-        x = 20*width*wall*math.cos(a)+max(0,height)*.36
-        z = 10.5*width*wall*math.sin(a)-max(0,height)*.19
-        y = height + (1 if height<0 else min(1.4,height*.6))*(.68*math.sin(3*a+row*.19)+.53*math.cos(8*a)+rng.uniform(-.72,.72))
-        y += max(0,height)*.24*math.cos(a-.8)+max(0,height)*.073*math.sin(a*3+row*.15)
-        vertices.extend([x,y,z])
+faces = []
+for row, h in enumerate(heights):
+    for col in range(COLUMNS):
+        a = math.tau * (col + .10 * math.sin(col * 2.19 + row * 1.33)) / COLUMNS
+        vertices.append(ice_point(a, h))
         if row:
-            k = row*columns+col
-            n = row*columns+(col+1)%columns
-            indices.extend([k,n-columns,k-columns,k,n,n-columns])
-for col in range(1,columns-1):
-    k = (len(rings)-1)*columns
-    indices.extend([k,k+col+1,k+col])
-pos=struct.pack('<%sf'%len(vertices),*vertices)
-idx=struct.pack('<%sH'%len(indices),*indices)
-mesh=pos+idx
-gltf={'asset':{'version':'2.0','generator':'ARTYX iceberg'},'scene':0,'scenes':[{'nodes':[0]}],
-      'nodes':[{'name':'Ice mass','mesh':0}],'meshes':[{'primitives':[{'attributes':{'POSITION':0},'indices':1}]}],
-      'buffers':[{'byteLength':len(mesh)}],'bufferViews':[{'buffer':0,'byteLength':len(pos),'target':34962},{'buffer':0,'byteOffset':len(pos),'byteLength':len(idx),'target':34963}],
-      'accessors':[{'bufferView':0,'componentType':5126,'count':len(vertices)//3,'type':'VEC3','min':[min(vertices[i::3]) for i in range(3)],'max':[max(vertices[i::3]) for i in range(3)]},{'bufferView':1,'componentType':5123,'count':len(indices),'type':'SCALAR'}]}
-desc=json.dumps(gltf,separators=(',',':')).encode()
-desc+=b' '*((-len(desc))%4)
-mesh+=b'\x00'*((-len(mesh))%4)
-path=Path(__file__).resolve().parents[5]/'public/models/iceberg.glb'
-path.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(desc)+len(mesh))+struct.pack('<I4s',len(desc),b'JSON')+desc+struct.pack('<I4s',len(mesh),b'BIN\x00')+mesh)
+            k = row * COLUMNS + col
+            n = row * COLUMNS + (col + 1) % COLUMNS
+            faces.extend(((k, n-COLUMNS, k-COLUMNS), (k, n, n-COLUMNS)))
+
+for col in range(1, COLUMNS - 1):
+    top = (len(heights)-1) * COLUMNS
+    faces.extend(((top, top+col+1, top+col), (0, col, col+1)))
+
+# Сглаженные нормали сохраняются в GLB, чтобы поверхность и исходник выглядели одинаково.
+normals = [[0., 0., 0.] for _ in vertices]
+for face in faces:
+    v0, v1, v2 = (vertices[i] for i in face)
+    ax, ay, az = (v1[j]-v0[j] for j in range(3))
+    bx, by, bz = (v2[j]-v0[j] for j in range(3))
+    cross = (ay*bz-az*by, az*bx-ax*bz, ax*by-ay*bx)
+    for idx in face:
+        for i in range(3):
+            normals[idx][i] += cross[i]
+normals = [tuple(c / max(math.hypot(*n), 1e-9) for c in n) for n in normals]
+
+
+def pack(rows, dtype):
+    values = [v for row in rows for v in row]
+    return struct.pack('<%s%s' % (len(values), dtype), *values)
+
+
+pos, norm, idx = pack(vertices, 'f'), pack(normals, 'f'), pack(faces, 'H')
+mesh = pos + norm + idx
+description = {
+    'asset': {'version': '2.0', 'generator': 'ARTYX iceberg'},
+    'scene': 0, 'scenes': [{'nodes': [0]}],
+    'nodes': [{'name': 'Ice mass', 'mesh': 0}],
+    'meshes': [{'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1}, 'indices': 2}]}],
+    'buffers': [{'byteLength':len(mesh)}],
+    'bufferViews': [
+        {'buffer':0,'byteLength':len(pos),'target':34962},
+        {'buffer':0,'byteOffset':len(pos),'byteLength':len(norm),'target':34962},
+        {'buffer':0,'byteOffset':len(pos)+len(norm),'byteLength':len(idx),'target':34963}
+    ],
+    'accessors': [
+        {'bufferView':0,'componentType':5126,'count':len(vertices),'type':'VEC3',
+         'min':list(map(min,zip(*vertices))),'max':list(map(max,zip(*vertices)))},
+        {'bufferView':1,'componentType':5126,'count':len(normals),'type':'VEC3'},
+        {'bufferView':2,'componentType':5123,'count':3*len(faces),'type':'SCALAR'}
+    ]
+}
+desc = json.dumps(description, separators=(',',':')).encode()
+desc += b' ' * ((-len(desc)) % 4)
+mesh += b'\x00' * ((-len(mesh)) % 4)
+export = ROOT / 'public/models/iceberg.glb'
+export.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(desc)+len(mesh))+struct.pack('<I4s',len(desc),b'JSON')+desc+struct.pack('<I4s',len(mesh),b'BIN\x00')+mesh)
+
+try:
+    import bpy
+except ModuleNotFoundError:
+    bpy = None
+if bpy:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(export))
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'art/models/iceberg.blend'), compress=True)

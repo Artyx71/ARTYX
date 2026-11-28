@@ -3,9 +3,19 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
-import { makeWhale, makeFish, makeGull } from "./anatomy";
-import { makeJelly } from "./jelly";
-import { advanceSchool, makeSchool, schoolDepth, schoolHeight } from "./school";
+import { makeWhale, makeGull, swimPose } from "./anatomy";
+import { fishGeometry, fishMaterial } from "./fish";
+import { floorHeight } from "../environment/layout";
+import { whaleRoutePose, strokeEffort } from "./whale-route";
+import { makeJelly, pulseJelly } from "./jelly";
+import {
+	advanceSchool,
+	makeSchool,
+	schoolDepth,
+	schoolHeight,
+	foregroundCount,
+	nearestToRay,
+} from "./school";
 
 export type FaunaCue = {
 	kind: "whale" | "gull" | "school";
@@ -15,49 +25,97 @@ export type FaunaCue = {
 	pan: number;
 	pass: number;
 };
+const gullFlight = new T.CatmullRomCurve3(
+	[
+		[1.15, 3.85, 9.35],
+		[2.18, 3.82, 11.55],
+		[4.55, 4.05, 10.6],
+		[6.9, 4.55, 4.2],
+		[5.75, 5.01, -5.5],
+		[-1.38, 5.6, -13.4],
+		[-9.6, 4.92, -8.2],
+		[-7.7, 4.53, -0.8],
+		[-2.45, 4.16, 5.45],
+	].map((p) => new T.Vector3(...p)),
+	true,
+);
+const gullDistance = gullFlight.getLength();
 const gullCount = 5;
 const jellyPos = [
-	[-3.4, -32, 5, 1.08],
+	[-2.75, -33.25, 14.15, 1.01],
 	[6.5, -33, -3, 0.85],
 	[1.7, -37, -8, 0.78],
 	[-9, -30, -6, 0.61],
 ];
 function buildAnimals(count: number) {
+	const swim = { value: 0 };
 	const root = new T.Group(),
-		whale = makeWhale();
-	const gulls = Array.from({ length: gullCount }, makeGull);
-	const jellies = jellyPos.map(([x, y, z, scale]) => {
-		const jelly = makeJelly();
+		whale = makeWhale(swim);
+	const gulls = Array.from({ length: gullCount }, (_, i) => makeGull(i === 0));
+	const jellies = jellyPos.map(([x, y, z, scale], i) => {
+		const jelly = makeJelly(i === 0);
 		jelly.group.position.set(x, y, z);
 		jelly.group.scale.setScalar(scale);
 		return jelly;
 	});
 	const fish = makeSchool(count);
-	const fishMat = new T.MeshStandardMaterial({
-		vertexColors: true,
-		metalness: 0.25,
-		roughness: 0.34,
-		side: T.DoubleSide,
-	});
-	const swim = { value: 0 };
-	fishMat.onBeforeCompile = (shader) => {
-		shader.uniforms.uSwim = swim;
-		shader.vertexShader =
-			"uniform float uSwim;\n" +
-			shader.vertexShader.replace(
-				"#include <begin_vertex>",
-				"#include <begin_vertex>\n transformed.z += smoothstep(0.05,0.59,position.x)*0.095*sin(uSwim*7.0+instanceMatrix[3].x*2.8);",
-			);
-	};
-	const school = new T.InstancedMesh(makeFish(), fishMat, count);
+	const fishMat = fishMaterial(swim);
+	const school = new T.InstancedMesh(
+		fishGeometry("herring", false),
+		fishMat,
+		count - foregroundCount(count),
+	);
+	const closeFish = new T.InstancedMesh(fishGeometry("herring"), fishMat, foregroundCount(count));
+	closeFish.name = "Atlantic herring";
+	closeFish.frustumCulled = false;
+	closeFish.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	closeFish.position.set(0, schoolHeight, schoolDepth);
+	const bottomFish = new T.InstancedMesh(
+		fishGeometry("cod"),
+		fishMaterial(swim, true),
+		count < 100 ? 4 : 7,
+	);
+	bottomFish.name = "Polar cod";
+	bottomFish.frustumCulled = false;
+	bottomFish.instanceMatrix.setUsage(T.DynamicDrawUsage);
 	school.instanceMatrix.setUsage(T.DynamicDrawUsage);
 	school.frustumCulled = false;
 	school.position.set(0, schoolHeight, schoolDepth);
-	root.add(school, whale.group, ...gulls.map((x) => x.group), ...jellies.map((x) => x.group));
-	return { root, whale, gulls, jellies, school, fish, swim };
+	const distant = new T.InstancedMesh(school.geometry, fishMat, count);
+	distant.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	distant.position.set(-2, schoolHeight + 1.7, schoolDepth - 10);
+	distant.frustumCulled = false;
+	const wreckFish = new T.InstancedMesh(school.geometry, fishMat, count < 100 ? 30 : 54);
+	wreckFish.frustumCulled = false;
+	wreckFish.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	for (const shoal of [school, closeFish, distant, wreckFish, bottomFish])
+		shoal.receiveShadow = true;
+	root.add(
+		closeFish,
+		bottomFish,
+		distant,
+		wreckFish,
+		school,
+		whale.group,
+		...gulls.map((x) => x.group),
+		...jellies.map((x) => x.group),
+	);
+	return {
+		root,
+		closeFish,
+		bottomFish,
+		distant,
+		whale,
+		gulls,
+		jellies,
+		school,
+		wreckFish,
+		fish,
+		swim,
+	};
 }
 
-export default function Creatures({ position }: { position: number; bridge: boolean }) {
+export default function Creatures({ position, bridge }: { position: number; bridge: boolean }) {
 	const width = useThree((s) => s.size.width);
 	const count = width < 700 ? 76 : 156;
 	const animals = useMemo(() => buildAnimals(count), [count]);
@@ -85,10 +143,10 @@ export default function Creatures({ position }: { position: number; bridge: bool
 		() => ({
 			m: new T.Object3D(),
 			r: new T.Raycaster(),
+			tangent: new T.Vector3(),
 			ndc: new T.Vector2(),
-			hit: new T.Vector3(),
+			schoolRay: new T.Ray(),
 			pan: new T.Vector3(),
-			plane: new T.Plane(new T.Vector3(0, 0, 1), -schoolDepth),
 		}),
 		[],
 	);
@@ -164,6 +222,10 @@ export default function Creatures({ position }: { position: number; bridge: bool
 				}
 			});
 			animals.school.dispose();
+			animals.closeFish.dispose();
+			animals.bottomFish.dispose();
+			animals.distant.dispose();
+			animals.wreckFish.dispose();
 		},
 		[animals],
 	);
@@ -188,31 +250,50 @@ export default function Creatures({ position }: { position: number; bridge: bool
 			);
 		};
 		const { whale, gulls, jellies, school, fish } = animals;
-		gulls.forEach(({ group, wings }, i) => {
+		gulls.forEach(({ group, wings, hands, tail }, i) => {
 			group.visible = position < 1.3;
 			if (!group.visible) return;
 			const a = s.time * (0.075 + i * 0.009) + i * 1.57 + 0.5;
-			group.position.set(
-				-4 + Math.cos(a) * 12,
-				5 + i * 0.88 + 0.5 * Math.sin(1.9 * a),
-				-19 + 7 * Math.sin(a) - i * 1.18,
-			);
-			group.rotation.set(
-				0.14 * Math.cos(a),
-				Math.atan2(7 * Math.cos(a), 12 * Math.sin(a)),
-				0.05 * Math.sin(a),
-			);
-			const flap =
-				0.08 +
-				Math.max(0, Math.sin(s.time * 0.61 + i) - 0.35) * 0.75 * Math.sin(s.time * 6.1 + i);
-			wings[0].rotation.x = flap;
-			wings[1].rotation.x = -flap;
+			if (i === 0) {
+				const arc = ((s.time * 1.42) / gullDistance) % 1;
+				gullFlight.getPointAt(arc, group.position);
+				gullFlight.getTangentAt(arc, tmp.tangent);
+				group.rotation.set(
+					-0.23 + 0.28 * Math.sin(arc * Math.PI * 2 + 0.3),
+					Math.atan2(tmp.tangent.z, -tmp.tangent.x),
+					-Math.asin(tmp.tangent.y),
+					"YXZ",
+				);
+			} else {
+				group.position.set(
+					-4 + Math.cos(a) * 12,
+					5 + i * 0.88 + 0.5 * Math.sin(1.9 * a),
+					-19 + 7 * Math.sin(a) - i * 1.18,
+				);
+				group.rotation.set(
+					0.14 * Math.cos(a),
+					Math.atan2(7 * Math.cos(a), 12 * Math.sin(a)),
+					0.05 * Math.sin(a),
+					"YXZ",
+				);
+			}
+			const beat = s.time * 5.7 + i * 0.71;
+			const burst = T.MathUtils.smoothstep(Math.sin(s.time * 0.61 + i), 0.06, 0.66);
+			for (let n = 0; n < 2; n++) {
+				const side = n === 0 ? -1 : 1;
+				wings[n].rotation.x = side * (-0.15 + 0.52 * burst * Math.sin(beat));
+				hands[n].rotation.x = side * (0.14 + 0.34 * burst * Math.sin(beat - 0.86));
+				hands[n].rotation.y = side * (0.015 + 0.17 * burst * (0.5 + 0.5 * Math.cos(beat)));
+			}
+			tail.rotation.z = 0.055 * Math.sin(a) + 0.06 * burst * Math.cos(beat - 0.7);
 		});
 		if (position < 0.75 && s.time - s.lastGull > 12) {
 			emit("gull", gulls[s.pass % gulls.length].group.position);
 			s.lastGull = s.time;
 		}
-		const active = position >= 1.45 && position <= 2.58;
+		const active = s.inWhale
+			? position > 1.38 && position < 2.67
+			: position >= 1.55 && position <= 2.58;
 		if (active && !s.inWhale) {
 			s.pass++;
 			s.called = false;
@@ -220,49 +301,92 @@ export default function Creatures({ position }: { position: number; bridge: bool
 		}
 		if (active) s.passTime = fixture ?? s.passTime + dt;
 		s.inWhale = active;
-		const surface = position < 1.45;
-		whale.group.visible = surface || active;
+		// Смена главы перевзводит только зов. Положение и фаза гребка зависят от общих часов.
+		const throughWindow = bridge && position > 6.05;
+		whale.group.visible = position < 4.6 || throughWindow;
 		if (whale.group.visible) {
-			const t = surface ? s.time * 0.26 : s.passTime;
-			const x = surface ? 2 + Math.sin(t * 0.3) * 6 : 2.75 - 0.72 * t,
-				swim = t * 1.05;
-			whale.group.position.set(
-				x,
-				surface ? -6.8 : -10 + 0.36 * Math.sin(t * 0.23),
-				surface ? -6 : -2.2 + 1.3 * Math.sin(t * 0.13),
-			);
+			const phase = whaleRoutePose(s.time, whale.group.position, tmp.tangent);
+			if (throughWindow) {
+				whale.group.position.x += 6;
+				whale.group.position.y -= 36.8;
+				whale.group.position.z -= 23;
+			}
 			whale.group.rotation.set(
-				0.13 * Math.sin(t * 0.24) + 0.29,
-				0.21 + Math.atan2(0.169 * Math.cos(t * 0.13), 0.72),
-				-0.12 - 0.045 * Math.cos(t * 0.23),
+				0.06 + 0.12 * Math.sin(s.time * 0.23) + 0.045 * Math.cos(phase - 0.5),
+				Math.atan2(tmp.tangent.z, -tmp.tangent.x),
+				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
+				"YXZ",
 			);
-			whale.hull.morphTargetInfluences![0] = Math.sin(swim);
-			whale.flukes.position.y = 0.24 + 0.66 * Math.sin(swim);
-			whale.flukes.rotation.z = 0.246 * Math.sin(swim);
-			whale.flippers.forEach(
-				(fin, i) => (fin.rotation.x = (i === 0 ? 1 : -1) * 0.13 * Math.cos(swim - 0.7)),
-			);
+			swimPose(whale, phase, strokeEffort(s.time));
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);
 				s.called = true;
 			}
 		}
-		jellies.forEach(({ group, bell, strips }, i) => {
+		jellies.forEach((jelly, i) => {
+			const { group } = jelly;
 			group.visible = position > 2.9 && position < 5.25;
 			if (!group.visible) return;
 			const a = s.time * 0.9 + i * 1.8;
 			group.position.y = jellyPos[i][1] + 0.31 * Math.sin(a * 0.4);
 			group.position.x = jellyPos[i][0] + 0.29 * Math.sin(a * 0.32);
 			group.rotation.z = 0.14 * Math.sin(a * 0.25) + 0.12;
-			bell.scale.set(1 + 0.09 * Math.sin(a), 1 - 0.07 * Math.sin(a), 1 + 0.09 * Math.sin(a));
-			strips.rotation.z = 0.12 * Math.sin(a - 0.7);
+			pulseJelly(jelly, a);
 		});
+		const { bottomFish, wreckFish } = animals;
+		bottomFish.visible = position > 3.45 && !throughWindow;
+		if (bottomFish.visible) {
+			for (let i = 0; i < bottomFish.count; i++) {
+				// Треска держится внешней подводной банки и периодически подбирает корм у грунта.
+				const t = s.time * 0.23 + i * 2.38;
+				const x = 10.8 + (i % 3) * 1.78 + Math.sin(t) * 0.95;
+				const z = 8.2 + (i % 4) * 1.44 + Math.cos(t) * 0.71;
+				tmp.m.position.set(x, floorHeight(x, z) + 0.96 + 0.29 * Math.cos(t * 0.72 + i), z);
+				tmp.m.rotation.set(
+					0.09 * Math.sin(t),
+					Math.atan2(-0.71 * Math.sin(t), -0.95 * Math.cos(t)),
+					0.14 - 0.19 * Math.sin(t * 0.72 + i),
+					"YXZ",
+				);
+				tmp.m.scale.setScalar(0.61 + 0.07 * (i % 4));
+				tmp.m.updateMatrix();
+				bottomFish.setMatrixAt(i, tmp.m.matrix);
+			}
+			bottomFish.instanceMatrix.needsUpdate = true;
+		}
+		wreckFish.visible = position > 2.8;
+		animals.swim.value = s.time;
+		if (wreckFish.visible) {
+			// Косяки обходят мидель снаружи обоих бортов; за передним остеклением видна дальняя дуга.
+			for (let i = 0; i < wreckFish.count; i++) {
+				const t = 0.063 * s.time + (i % 3) * 2.094 + Math.sin(i * 47.2) * 0.58;
+				const spread = Math.sin(i * 34.3);
+				const x = (16.4 + 0.8 * spread) * Math.cos(t);
+				const z = (8.1 + 0.83 * Math.sin(i * 6.77)) * Math.sin(t);
+				tmp.m.position.set(
+					x,
+					-47.08 - 0.12 * z + 0.6 * spread + 0.3 * Math.sin(s.time * 0.29 + i),
+					-6 + z,
+				);
+				tmp.m.rotation.set(
+					0.22 * Math.sin(s.time * 0.81 + i),
+					Math.atan2(8.1 * Math.cos(t), 16.4 * Math.sin(t)),
+					0.04 * Math.sin(t + i),
+				);
+				tmp.m.scale.setScalar(0.4 + 0.18 * (0.5 + 0.5 * spread));
+				tmp.m.updateMatrix();
+				wreckFish.setMatrixAt(i, tmp.m.matrix);
+			}
+			wreckFish.instanceMatrix.needsUpdate = true;
+		}
 		school.visible = position > 1.9 && position < 4.65;
+		animals.distant.visible = school.visible;
+		animals.closeFish.visible = school.visible;
 		if (!school.visible) {
 			input.remaining = 0;
 			return;
 		}
-		let threat: T.Vector3 | null = null;
+		let threat: T.Ray | null = null;
 		if (position > 2.55 && position < 3.5 && input.remaining > 0) {
 			const rect = gl.domElement.getBoundingClientRect();
 			tmp.ndc.set(
@@ -270,24 +394,16 @@ export default function Creatures({ position }: { position: number; bridge: bool
 				1 - ((input.y - rect.top) / rect.height) * 2,
 			);
 			tmp.r.setFromCamera(tmp.ndc, camera);
-			if (tmp.r.ray.intersectPlane(tmp.plane, tmp.hit)) {
-				tmp.hit.sub(school.position);
-				threat = tmp.hit;
-			}
+			threat = tmp.schoolRay.copy(tmp.r.ray);
+			threat.origin.sub(school.position);
 		}
 		input.remaining = Math.max(0, input.remaining - dt);
-		if (
-			threat &&
-			s.time - s.lastSchool > 2.4 &&
-			fish.some(
-				(f) =>
-					Math.hypot(f.p.x - threat!.x, f.p.y - threat!.y, (f.p.z - threat!.z) * 0.35) <
-					2.65,
-			)
-		) {
-			tmp.pan.copy(school.position).add(threat);
-			emit("school", tmp.pan.clone());
-			s.lastSchool = s.time;
+		if (threat && s.time - s.lastSchool > 2.4) {
+			const responding = nearestToRay(fish, threat);
+			if (responding) {
+				emit("school", responding.p.clone().add(school.position));
+				s.lastSchool = s.time;
+			}
 		}
 		if (fixture !== null && s.fishTime !== fixture) {
 			for (let step = 1; step <= 90; step++)
@@ -300,22 +416,35 @@ export default function Creatures({ position }: { position: number; bridge: bool
 			advanceSchool(fish, s.fishTime, 1 / 30, threat);
 			s.accumulator -= 1 / 30;
 		}
-		animals.swim.value = s.time;
 		fish.forEach((f, i) => {
 			tmp.m.position.copy(f.p);
 			const a = f.phase + s.fishTime * 0.145;
 			const vx = f.v.x - 0.5 * Math.sin(a),
 				vz = f.v.z + 0.34 * Math.cos(a);
 			tmp.m.rotation.set(
-				0.17 * Math.sin(a * 1.85 + f.noise),
+				0.42 * Math.sin(a * 1.85 + f.noise + s.fishTime * 0.63),
 				Math.atan2(vz, -vx),
 				-f.v.y * 0.16,
+				"YXZ",
 			);
 			tmp.m.scale.setScalar(f.size);
 			tmp.m.updateMatrix();
-			school.setMatrixAt(i, tmp.m.matrix);
+			if (f.near) animals.closeFish.setMatrixAt(i - school.count, tmp.m.matrix);
+			else school.setMatrixAt(i, tmp.m.matrix);
+			const arc = f.phase + s.time * 0.111;
+			tmp.m.position.set(
+				Math.cos(arc) * (12 + 1.6 * Math.cos(f.noise)),
+				2.9 * Math.sin(arc * 2) + 1.6 * Math.sin(f.noise),
+				5.4 * Math.sin(arc) + 2 * Math.cos(f.noise),
+			);
+			tmp.m.rotation.y = Math.atan2(5.4 * Math.cos(arc), 12 * Math.sin(arc));
+			tmp.m.scale.setScalar(f.size * 0.78);
+			tmp.m.updateMatrix();
+			animals.distant.setMatrixAt(i, tmp.m.matrix);
 		});
 		school.instanceMatrix.needsUpdate = true;
+		animals.closeFish.instanceMatrix.needsUpdate = true;
+		animals.distant.instanceMatrix.needsUpdate = true;
 	});
 	return <primitive object={animals.root} />;
 }

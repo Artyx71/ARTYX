@@ -1,13 +1,19 @@
 # Реестр ассетов ARTYX
 
-Все визуальные и звуковые ресурсы созданы для проекта 28.11.2026. Внешних моделей, семплов и файлов шрифтов в поставке нет. Интерфейс использует системные Arial и monospace.
+Геометрия, анимация и звук созданы для проекта. Для освещения и материалов используются локальные производные фотографических ассетов Poly Haven по [CC0](https://polyhaven.com/license). Интерфейс использует системные Arial и monospace.
 
 | ID | Автор и исходник | Экспорт и использование |
 |---|---|---|
 | Полярный лёд | ARTYX, `scene/environment/build_iceberg.py` в океанском виджете | `public/models/iceberg.glb`, метры, обе стороны ватерлинии |
+| Небо и освещение | Greg Zaal, [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky), CC0 | [Подготовка](sky/clouds.py) верхней полусферы 8192×2048 и 2048×512. HDR для освещения материалов |
+| Разломы льда и снег | Amal Kumar, [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03), и Rob Tuytel, [Snow 02](https://polyhaven.com/a/snow_02), CC0 | Карты нормалей сканов, укладка в мировых координатах в зависимости от уклона льда |
+| Донные отложения | Rob Tuytel, [Coast Sand Rocks 02](https://polyhaven.com/a/coast_sand_rocks_02), CC0 | Фотографическая текстура гальки и песка, адаптированная для подводного освещения |
+| Прибрежные выступы на дне | Rob Tuytel и Rico Cilliers, [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02), CC0 | [Скрипт импорта и упрощения](seafloor/prepare.py), GLB `public/models/coastal-shelf.glb`. Девять копий скана с общими мешем и картами |
 | Вода и небо | ARTYX, `scene/water`, `scene/environment` | Шейдеры WebGL, уровни desktop и balanced |
 | Судно и рубка | ARTYX, [реестр судна](models/REGISTER.md) | Две части с общим origin |
 | Животные | ARTYX, `scene/creatures/` и `art/models/fauna/` | Генерация мешей, скелет и анимация в сцене |
+| Донные колонии и криль | ARTYX, `scene/environment/Benthos.tsx`, `Krill.tsx` | Холодноводные кораллы, губки, горгонарии, актинии и офиуры сгруппированы на склонах промоины; криль дрейфует в освещённой толще |
 | Музыка | ARTYX, [генератор](audio/generate.py), Python и ffmpeg | Три синхронные оригинальные 18-секундные петли Ogg Vorbis, без атрибуции третьим лицам |
+| Поверхностные волны | ARTYX, [генератор](audio/surface.py) | Оригинальный стереосинтез семи накатов, петля `public/audio/surface-swell.ogg`, загрузка после включения звука |
 | Среда и события | ARTYX, `audio/Mix.ts` | Синтез Web Audio на устройстве, без семплов |
-| Постеры | ARTYX, [захват сцены](../scripts/capture.mjs) с флагом `--posters` | Десять кадров собственной сцены для загрузки, reduced motion и отказа WebGL |
+| Постеры | ARTYX, [захват сцены](../scripts/capture.mjs) с флагом `--posters` | Десять видов в разрешениях 1280×720, 3840×2160 и 780×1688 для загрузки, reduced motion и отказа WebGL |

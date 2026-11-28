@@ -141,24 +141,19 @@ nav a {
 	border: 1px solid #a3b8b166;
 	padding: 14px 22px;
 }
-.entry {
-	position: absolute;
-	left: 50%;
-	top: 57%;
-	transform: translateX(-50%);
-	color: #ffd69f;
-}
 .exit {
+	display: flex;
+	gap: 10px;
 	position: absolute;
 	bottom: 13%;
 	left: 5%;
 }
 .crt {
 	position: absolute;
-	left: var(--crt-x, 40%);
-	top: var(--crt-y, 50%);
-	width: var(--crt-width, 26%);
-	transform: translate(-50%, -50%) rotate(var(--crt-roll, 0deg));
+	left: calc(50% - max(14.402vw, 25.604vh));
+	top: calc(50% + max(2.259vh, 1.271vw));
+	width: max(27.032vw, 48.057vh);
+	transform: translate(-50%, -50%) rotate(7.36deg);
 	color: #ffbd68;
 	font: clamp(11px, 1vw, 17px)/1.6 monospace;
 	padding: 0 1vw;
@@ -331,15 +326,22 @@ dialog .copy {
 	}
 }
 @media (min-width: 641px) {
+	.scene-8:has(canvas[data-scene-ready]) .crt {
+		position: fixed;
+		left: var(--crt-x);
+		top: var(--crt-y);
+		width: var(--crt-width);
+		transform: translate(-50%, -50%) rotate(var(--crt-roll));
+	}
 	.crt {
 		container-type: inline-size;
 	}
 	.crt .links {
-		font-size: clamp(10px, 6.55cqw, 18px);
+		font-size: min(6.55cqw, 18px);
 		white-space: nowrap;
 	}
 	.crt .copy {
-		font-size: clamp(10px, 5cqw, 14px);
+		font-size: min(5cqw, 14px);
 	}
 }
 .stage {
@@ -349,4 +351,14 @@ dialog .copy {
 	.stage {
 		background-image: var(--portrait);
 	}
+}
+
+@media (min-width: 1600px), (min-width: 641px) and (min-resolution: 1.5dppx) {
+	.stage {
+		background-image: var(--uhd);
+	}
+}
+
+.stage canvas:not([data-scene-ready]) {
+	opacity: 0;
 }

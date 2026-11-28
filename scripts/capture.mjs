@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 const url = process.env.ARTYX_URL || "http://127.0.0.1:4173";
 const posters = process.argv.includes("--posters");
-const browser = await openBrowser();
+const selected = process.env.ARTYX_CHAPTERS?.split(",");
 const keys = [
 	"surface",
 	"waterline",
@@ -16,10 +16,9 @@ const keys = [
 	"terminal",
 	"exterior",
 ];
-try {
-	for (const [mode, width, height] of posters
+for (const [mode, width, height] of posters
 		? [
-				["posters", 1280, 720],
+				["posters", 1920, 1080],
 				["portrait", 390, 844],
 			]
 		: [
@@ -27,8 +26,12 @@ try {
 				["portrait", 390, 844],
 				["static", 390, 844],
 			]) {
+	if (process.env.ARTYX_CAPTURE_MODE && process.env.ARTYX_CAPTURE_MODE !== mode) continue;
+	const browser = await openBrowser();
+	try {
 		const page = await browser.newPage({
 			viewport: { width, height },
+			deviceScaleFactor: posters ? 2 : 1,
 			reducedMotion: mode === "static" ? "reduce" : "no-preference",
 			hasTouch: mode === "portrait",
 		});
@@ -38,6 +41,7 @@ try {
 				: "public/posters"
 			: "review/P08/" + mode;
 		await mkdir(folder, { recursive: true });
+		if (mode === "posters") await mkdir(folder+"/uhd", {recursive:true});
 		await page.goto(url);
 		if (mode !== "static")
 			await page.locator("canvas[data-scene-ready=true]").waitFor({ timeout: 60000 });
@@ -46,6 +50,7 @@ try {
 				content: "header,footer,.chapter>*,.scrim{visibility:hidden!important}",
 			});
 		for (const [i, id] of keys.entries()) {
+			if (selected && !selected.includes(id)) continue;
 			if (mode === "static" && ![0, 8].includes(i)) continue;
 			await page.evaluate((hash) => {
 				location.hash = hash;
@@ -58,7 +63,7 @@ try {
 				await page.waitForFunction(
 					([n, branch]) =>
 						document.querySelector("canvas")?.dataset.pose === n.toFixed(3) + branch,
-					[i === 9 ? 7 : i, i === 7 || i === 8 ? "b" : "e"],
+					[i === 9 ? 7 : i, i === 9 ? "e" : "b"],
 				);
 			if (i >= 5 && mode !== "static") await page.waitForLoadState("networkidle");
 			await page.waitForTimeout(i === 2 ? 1800 : 500);
@@ -71,17 +76,24 @@ try {
 			const file = folder + "/s" + i;
 			const shot = await page.screenshot({
 				path: posters ? undefined : file + ".jpg",
-				type: "jpeg",
-				quality: 88,
+				...(posters ? { type: "png" } : { type: "jpeg", quality: 88 }),
 			});
-			if (posters)
-				execFileSync("magick", ["jpeg:-", "-quality", "85", file + ".webp"], {
-					input: shot,
-				});
+			if (mode !== "static") {
+				const pose = (i === 9 ? 7 : i).toFixed(3) + (i === 9 ? "e" : "b");
+				const capturedPose = await page.locator("canvas[data-scene-ready]").getAttribute("data-pose");
+				if (capturedPose !== pose) throw Error("Камера сменила положение во время захвата "+id);
+			}
+			if (posters) {
+				if (mode === "posters") {
+					execFileSync("magick", ["png:-", "-quality", "87", folder+"/uhd/s"+i+".webp"], {input:shot});
+				}
+				const scale = mode === "posters" ? ["-resize", "1280x720"] : [];
+				execFileSync("magick", ["png:-", ...scale, "-quality", "86", file+".webp"], {input:shot});
+			}
 			console.log(mode, id);
 		}
 		await page.close();
+	} finally {
+		await browser.close();
 	}
-} finally {
-	await browser.close();
 }

@@ -1,4 +1,5 @@
 from pathlib import Path
+from math import ceil
 import bpy
 root = Path(__file__).resolve().parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -14,5 +15,5 @@ for path in sorted(root.glob('*.glb')):
         coll.objects.link(obj)
     coll.hide_viewport = path.stem != 'humpback'
     coll.hide_render = path.stem != 'humpback'
-bpy.context.scene.frame_end = 145
+bpy.context.scene.frame_end = max((ceil(action.frame_range.y) for action in bpy.data.actions), default=1)
 bpy.ops.wm.save_as_mainfile(filepath=str(root / 'fauna.blend'),compress=True)

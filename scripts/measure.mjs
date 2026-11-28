@@ -18,8 +18,107 @@ const route = [
 	"terminal",
 ];
 
+async function measureHold(page, shot, duration) {
+	const snapshot = () => page.evaluate(() => {
+		const renderer = window.perfRenderer;
+		const canvas = renderer.domElement;
+		const gl = renderer.getContext();
+		const scene = window.perfScenes.find((scene) => scene.children.some((o) => o.isHemisphereLight));
+		const objects = {};
+		for (const name of ["Herring gull", "Atlantic herring", "Polar cod", "Suspended_hook", "Coastal shelf"]) {
+			const object = scene.getObjectByName(name);
+			if (!object?.visible) continue;
+			let visible = true;
+			object.traverseAncestors((ancestor) => { if (!ancestor.visible) visible = false; });
+			if (!visible) continue;
+			objects[name] = {
+				matrix: Array.from(object.instanceMatrix ? object.instanceMatrix.array.slice(0, 16) : object.matrixWorld.elements),
+				instances: object.count ?? 1,
+			};
+		}
+		if (canvas.dataset.sceneReady !== "true" || gl.isContextLost() ||
+			gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+			throw new Error("Буфер сцены недоступен при удержании камеры");
+		}
+		return { pose: canvas.dataset.pose, objects, calls: renderer.info.render.calls,
+			triangles: renderer.info.render.triangles, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
+	});
+	const viewport = page.viewportSize();
+	const clip = { x: Math.floor((viewport.width - 224) / 2), y: Math.floor((viewport.height - 128) / 2), width: 224, height: 128 };
+	const image = async () => (await page.screenshot({clip})).toString("base64");
+	const before = await snapshot();
+	const first = await image();
+	const samples = await page.evaluate((duration) => new Promise((resolve) => {
+		const gaps = [], rendered = [];
+		requestAnimationFrame((start) => {
+			let previous = start, lastRender = start, frame = window.perfRenderer.info.render.frame;
+			function tick(now) {
+				gaps.push(now - previous);
+				previous = now;
+				const current = window.perfRenderer.info.render.frame;
+				if (current !== frame) {
+					rendered.push(now - lastRender);
+					lastRender = now;
+					frame = current;
+				}
+				if (now - start < duration) requestAnimationFrame(tick);
+				else resolve({ duration: now - start, gaps, rendered });
+			}
+			requestAnimationFrame(tick);
+		});
+	}), duration);
+	const after = await snapshot();
+	const imageDifference = await page.evaluate(async (shots) => {
+		const frames = await Promise.all(shots.map(async (shot) => {
+			const img = new Image();
+			img.src = "data:image/png;base64," + shot;
+			await img.decode();
+			const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d");
+			ctx.drawImage(img, 0, 0);
+			return ctx.getImageData(0, 0, img.width, img.height).data;
+		}));
+		let changed = 0;
+		for (let k = 0; k < frames[0].length; k += 4) {
+			const rgb = Math.abs(frames[0][k]-frames[1][k]) +
+				Math.abs(frames[0][k+1]-frames[1][k+1]) + Math.abs(frames[0][k+2]-frames[1][k+2]);
+			if (rgb >= 5) changed++;
+		}
+		return +(400 * changed / frames[0].length).toFixed(2);
+	}, [first, await image()]);
+	if (before.pose !== after.pose || after.triangles === 0 || samples.rendered.length < 2) {
+		throw Error("Сцена не удержала позу или прекратила рендер на " + shot);
+	}
+	const motion = {};
+	for (const [name, state] of Object.entries(after.objects)) {
+		const prior = before.objects[name];
+		if (prior) motion[name] = { instances: state.instances,
+			matrixDelta: +Math.max(...state.matrix.map((v, i) => Math.abs(v - prior.matrix[i]))).toFixed(5) };
+	}
+	if (shot === "S5" && !motion["Coastal shelf"]?.instances) throw Error("Скан скалы отсутствует на S5");
+	const expectedMotion = { S0: ["Herring gull"], S3: ["Atlantic herring"], S5: ["Suspended_hook", "Polar cod"] };
+	for (const name of expectedMotion[shot]) {
+		if (!(motion[name]?.matrixDelta > 0)) throw Error("Отсутствует движение " + name + " на " + shot);
+	}
+	const timing = (gaps) => {
+		gaps.sort((a,b) => a-b);
+		const percentile = (p) => +gaps[Math.ceil(p * gaps.length)-1].toFixed(2);
+		return {frames: gaps.length, p50: percentile(.5), p95: percentile(.95), max: percentile(1)};
+	};
+	return { shot, durationMs: +samples.duration.toFixed(2), ...timing(samples.gaps),
+		observedRenders: timing(samples.rendered), pose: after.pose, buffer: after.buffer,
+		drawCalls: after.calls, triangles: after.triangles, motion, imageChangedPercent: imageDifference };
+}
+
 async function measure(browser, width, height) {
 	const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 760 });
+	await page.addInitScript(() => {
+		window.perfScenes = [];
+		window.__THREE_DEVTOOLS__ = new EventTarget();
+		window.__THREE_DEVTOOLS__.addEventListener("observe", ({detail}) => {
+			if (detail.isScene) window.perfScenes.push(detail);
+			if (detail.isWebGLRenderer) window.perfRenderer = detail;
+		});
+	});
 	const cdp = await page.context().newCDPSession(page);
 	await cdp.send("Network.enable");
 	await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
@@ -59,24 +158,8 @@ async function measure(browser, width, height) {
 				dpr: devicePixelRatio,
 			};
 		});
-		const samples = await page.evaluate(
-			() =>
-				new Promise((resolve) => {
-					const gaps = [];
-					requestAnimationFrame((start) => {
-						let previous = start;
-						function tick(now) {
-							gaps.push(now - previous);
-							previous = now;
-							if (now - start < 20_000) requestAnimationFrame(tick);
-							else resolve({ duration: now - start, gaps });
-						}
-						requestAnimationFrame(tick);
-					});
-				}),
-		);
-		const sorted = samples.gaps.sort((a, b) => a - b);
-		const quantile = (q) => +sorted[Math.ceil(q * sorted.length) - 1].toFixed(2);
+		const surface = await measureHold(page, "S0", 20_000);
+		const holds = [surface];
 		await page.getByRole("button", { name: "Включить звук" }).click();
 		await page.getByRole("button", { name: "Выключить звук" }).waitFor();
 		for (const [index, hash] of route.entries()) {
@@ -84,21 +167,27 @@ async function measure(browser, width, height) {
 			await page.evaluate((hash) => {
 				location.hash = hash;
 			}, hash);
-			const pose = (index >= 8 ? index - 1 : index).toFixed(3) + (index >= 8 ? "b" : "e");
+			const pose = (index >= 8 ? index - 1 : index).toFixed(3) + (hash === "exterior" ? "e" : "b");
 			await page.waitForFunction(
 				(pose) => document.querySelector("canvas")?.dataset.pose === pose,
 				pose,
 			);
+			if (hash === "school" || hash === "wreck") {
+				await page.waitForLoadState("networkidle");
+				holds.push(await measureHold(page, "S" + index, 8_000));
+			}
 		}
 		await page.waitForLoadState("networkidle");
 		const entries = [...requests.values()];
 		const assets = [
 			"iceberg.glb",
+			"coastal-shelf.glb",
 			"wreck-exterior.glb",
 			"wreck-interior.glb",
 			"drone.ogg",
 			"metal.ogg",
 			"pulse.ogg",
+			"surface-swell.ogg",
 		];
 		for (const file of assets) {
 			if (
@@ -114,12 +203,13 @@ async function measure(browser, width, height) {
 			surfaceReadyMs: +surfaceReadyMs.toFixed(1),
 			coldBytes,
 			routeBytes: total(),
-			frames: sorted.length,
-			shot: "S0",
-			durationMs: +samples.duration.toFixed(2),
-			p50: quantile(0.5),
-			p95: quantile(0.95),
-			max: quantile(1),
+			shot: surface.shot,
+			durationMs: surface.durationMs,
+			frames: surface.frames,
+			p50: surface.p50,
+			p95: surface.p95,
+			max: surface.max,
+			holds,
 			failures,
 			coldRequests,
 			requests: entries,

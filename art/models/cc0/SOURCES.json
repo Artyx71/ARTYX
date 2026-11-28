@@ -1,0 +1,74 @@
+[
+  {
+    "id": "green_metal_rust",
+    "author": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/green_metal_rust",
+    "license": "CC0-1.0",
+    "licenseSource": "https://polyhaven.com/license",
+    "files": [
+      {
+        "name": "green_metal_rust_diff_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_diff_1k.jpg",
+        "md5": "f69d8c507961f0629019652162090917"
+      },
+      {
+        "name": "green_metal_rust_nor_gl_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_nor_gl_1k.jpg",
+        "md5": "a6cefc436aa41f73f15347dcf7a791d0"
+      },
+      {
+        "name": "green_metal_rust_arm_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_arm_1k.jpg",
+        "md5": "f7474f11a76b3747265873c325ecbb88"
+      }
+    ]
+  },
+  {
+    "id": "metal_plate",
+    "author": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/metal_plate",
+    "license": "CC0-1.0",
+    "licenseSource": "https://polyhaven.com/license",
+    "files": [
+      {
+        "name": "metal_plate_diff_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_diff_1k.jpg",
+        "md5": "bd9daf4c04046ca392a38b8df955ed26"
+      },
+      {
+        "name": "metal_plate_nor_gl_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_nor_gl_1k.jpg",
+        "md5": "d379e66130ad6ccff217ac9b13de935d"
+      },
+      {
+        "name": "metal_plate_arm_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_arm_1k.jpg",
+        "md5": "13f064ffa4863a4170d902f675eb022e"
+      }
+    ]
+  },
+  {
+    "id": "metal_plate_02",
+    "author": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/metal_plate_02",
+    "license": "CC0-1.0",
+    "licenseSource": "https://polyhaven.com/license",
+    "files": [
+      {
+        "name": "metal_plate_02_diff_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg",
+        "md5": "531b7e067dc537e0b3c7962175e04ffd"
+      },
+      {
+        "name": "metal_plate_02_nor_gl_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_nor_gl_1k.jpg",
+        "md5": "ce8198004fd9409f592a7f024be0c01e"
+      },
+      {
+        "name": "metal_plate_02_arm_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_arm_1k.jpg",
+        "md5": "ff6e0499763d76c76b1568b16f5f93f6"
+      }
+    ]
+  }
+]

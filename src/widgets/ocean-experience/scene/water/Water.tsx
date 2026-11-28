@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { BufferGeometry, Float32BufferAttribute, DoubleSide, type Texture } from "three";
-import { atmosphere } from "../environment/optics";
+import { waves } from "./waves";
+import { useClockUniform, atmosphere } from "../environment/optics";
 
 function makeWater(balanced: boolean) {
 	const rings = balanced ? 76 : 115,
@@ -24,59 +25,91 @@ function makeWater(balanced: boolean) {
 	return geo;
 }
 
-const waves = `
-float swell(vec2 p,float t) {
- return .17*sin(dot(p,vec2(.49,.68))-.78*t)+.12*sin(dot(p,vec2(-.71,.51))-.64*t)+
- .063*sin(dot(p,vec2(.47,1.77))-1.08*t)+.033*sin(dot(p,vec2(-1.61,2.33))-1.36*t);
-}`;
 const vertex = `
+#include <fog_pars_vertex>
 uniform float time;
 varying vec3 world;
+varying vec2 swellSlope;
 ${waves}
 void main(){
   world=vec3(position.x+cameraPosition.x,0.,position.z+cameraPosition.z);
-  world.y=swell(world.xz,time);
-  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-}`;
+  vec3 wave=swell(world.xz,time);
+  world.y=wave.x;
+  swellSlope=wave.yz;
+  vec4 mvPosition=viewMatrix*vec4(world,1.);
+  #include <fog_vertex>
+  gl_Position=projectionMatrix*mvPosition;
+}
+`;
 const fragment = `
+#include <fog_pars_fragment>
+uniform mat4 reflectionVP;
+uniform sampler2D iceReflection;
 varying vec3 world;
+varying vec2 swellSlope;
 ${atmosphere}
 ${waves}
-float chop(vec2 p,float t) {
- vec2 drift=vec2(.17,-.22)*t;
- return swell(p,t)+.043*(noise(p*vec2(2.,4.2)+drift*2.)-.5)+.019*(noise(p*vec2(5.2,11.)-drift*3.)-.5)
-     +.008*(noise(p*vec2(13.,24.)+drift*5.)-.5);
-}
 void main(){
  vec2 p=world.xz;
- vec3 incident=normalize(world-cameraPosition);
- float dist=length(world-cameraPosition);
+ vec3 ray=world-cameraPosition;
+ float dist=length(ray);
+ vec3 incident=ray/dist;
  float eye=cameraPosition.y;
- if(abs(eye)<1.4 && length(p-cameraPosition.xz)<1.6*(1.-smoothstep(.2,1.4,abs(eye)))) discard;
- float eps=.024+.00065*dist;
- vec3 n=normalize(vec3(chop(p-vec2(eps,0.),time)-chop(p+vec2(eps,0.),time),2.*eps,chop(p-vec2(0.,eps),time)-chop(p+vec2(0.,eps),time)));
- float below=step(eye,world.y);
+ float rimRadius=lensRadius(eye);
+ float rimDistance=length(ray.xz)-rimRadius;
+ if(rimDistance<0.)discard;
+ vec2 uv=vec2(dot(p,vec2(.89,-.45)),dot(p,vec2(.45,.89)));
+ float fade=1.-smoothstep(20.,130.,dist);
+ vec2 ripple=uv*vec2(2.9,5.6)-vec2(.23,1.19)*time;
+ vec2 micro=texture2D(grain,(ripple+.5)/256.).rg-.5;
+ vec2 fine=texture2D(grain,(ripple*2.91+vec2(.18,-.66)*time)/256.).bg-.5;
+ float ribbon=.83*uv.y+1.9*noise(uv*.4-vec2(0.,.16*time));
+ float gust=.68+.48*noise(uv*.38-.075*time);
+ vec2 slope=swellSlope+(.19*micro+.085*fine)*fade*gust;
+ slope+=vec2(.037,.074)*sin(4.6*ribbon-1.83*time)*fade;
+ slope+=vec2(-.029,.061)*sin(dot(uv,vec2(-3.1,6.8))+2.2*micro.x-2.3*time)*fade*gust;
+ float pixelFootprint=max(length(dFdx(uv)),length(dFdy(uv)));
+ float resolved=1.-smoothstep(.018,.12,pixelFootprint);
+ vec2 breeze=uv*vec2(13.,27.)+vec2(-.44,2.35)*time;
+ vec2 capillarySlope=texture2D(grain,(breeze+.5)/256.).rg-.5;
+ slope+=resolved*fade*(.062*capillarySlope+vec2(.014,.026)*cos(breeze.y+3.7*micro.y));
+ vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 refl=reflect(incident,n);
- float slope=clamp(dot(n,-incident),0.,1.);
- float fresnel=.039+.90*pow(1.-slope,4.);
+ float incidence=clamp(abs(dot(n,incident)),0.,1.);
+ float fresnel=.025+.935*pow(1.-incidence,4.6);
  vec3 reflectColor=sky(vec3(refl.x,abs(refl.y),refl.z));
- float kz=(-23.-world.z)/min(-.01,refl.z);
+ float kz=(-24.-world.z)/min(-.01,refl.z);
  vec3 projected=world+refl*kz;
- float width=abs((projected.x-17.)/18.);
- float ice=step(0.,kz)*step(refl.z,-.01)*(1.-smoothstep(.88,1.,width))*smoothstep(-.1,.1,projected.y)*(1.-smoothstep(9.,12.,projected.y+8.*width));
- reflectColor=mix(reflectColor,vec3(.37,.63,.71)*(.72+.25*noise(projected.xy*1.1)),ice);
- vec3 body=vec3(.011,.064,.082)+.045*max(n.z,0.);
- float glint=pow(max(dot(normalize(vec3(-.35,.36,-1.)),refl),0.),110.);
- vec3 col=mix(body,reflectColor,fresnel)+glint*vec3(1.,.99,.93)*.46;
- float glitter=smoothstep(.46,.68,n.z)*(.15+.85*noise(p*14.));
- col+=vec3(.27,.39,.43)*glitter;
- float underLight=clamp(.23+incident.y*.6+n.z*.59+n.x*.31,0.,1.);
- vec3 underside=mix(vec3(.035,.14,.16),vec3(.39,.58,.60),underLight)+vec3(.08,.13,.14)*pow(max(0.,n.z+.31),2.);
- col=mix(col,underside+refl.y*.03,below);
- float horizon=1.-exp(-dist*mix(.003,.039,smoothstep(.0,2.,-eye)));
- col=mix(col,mix(vec3(.56,.66,.68),seaMist(incident,-eye),smoothstep(.0,2.,-eye)),horizon);
- float transmission=(1.-smoothstep(.0,.8,abs(eye)))*(1.-smoothstep(4.,16.,dist));
- gl_FragColor=vec4(col,1.-transmission*.34);
+ vec4 clip=reflectionVP*vec4(projected,1.);
+ vec2 mirrorUV=clip.xy/max(.001,clip.w)*.5+.5;
+ if(eye>-.4 && kz>0. && all(greaterThan(mirrorUV,vec2(0.))) && all(lessThan(mirrorUV,vec2(1.)))){
+   vec4 ice=texture2D(iceReflection,mirrorUV);
+   reflectColor=mix(reflectColor,ice.rgb,ice.a);
+ }
+ vec3 water=vec3(.009,.058,.075)+vec3(.015,.046,.05)*max(0.,world.y+.24);
+ float silver=pow(max(dot(normalize(vec3(-.40,.40,-1.)),refl),0.),69.);
+ vec3 col=mix(water,reflectColor,fresnel)+silver*vec3(.43,.44,.42)*(.55+.45*fade);
+ float lace=fbm(uv*vec2(2.4,5.1)-vec2(.15,1.21)*time);
+ float breaking=smoothstep(.31,.55,world.y+.16*noise(uv*.82-.31*time));
+ float froth=breaking*smoothstep(.41,.67,lace);
+ float capillary=pow(clamp(1.-incidence*2.5,0.,1.),7.)*smoothstep(.35,.71,lace);
+ col+=vec3(.14,.16,.15)*capillary*fade;
+ float bubbles=noise(uv*vec2(32.,39.)-vec2(.55,1.2)*time);
+ float whitecap=froth*(.65+.52*smoothstep(.3,.68,bubbles));
+ col=mix(col,vec3(.66,.73,.74),whitecap*.74*fade);
+ float glitter=pow(max(0.,dot(refl,normalize(vec3(-.19,.32,-.93)))),330.);
+ col+=vec3(.53,.59,.62)*glitter*(.5+.5*resolved);
+ vec3 underside=mix(vec3(.018,.10,.128),vec3(.40,.60,.62),
+    clamp(.29+incident.y*.75+.72*n.z+.36*n.x,0.,1.));
+ float window=pow(max(0.,dot(incident,n)),3.);
+ underside=mix(underside,reflectColor,.24*window);
+ col=mix(underside,col,float(gl_FrontFacing));
+ float meniscus=exp(-max(0.,rimDistance)*4.4)*smoothstep(.2,1.4,rimRadius);
+ col=mix(col,mix(vec3(.021,.093,.107),vec3(.58,.72,.71),fresnel),.63*meniscus);
+ float transmission=(1.-smoothstep(.0,1.1,abs(eye)))*(1.-smoothstep(3.,20.,dist));
+ float distantWindow=1.-smoothstep(42.,127.,dist)*smoothstep(.45,3.5,-eye);
+ gl_FragColor=vec4(col,(1.-transmission*.44)*distantWindow);
+ #include <fog_fragment>
 }
 `;
 
@@ -87,13 +120,16 @@ export default function Water({
 	uniforms: { grain: { value: Texture }; time: { value: number } };
 	balanced: boolean;
 }) {
+	const bindClock = useClockUniform(uniforms.time);
 	const geo = useMemo(() => makeWater(balanced), [balanced]);
 	return (
 		<mesh geometry={geo} frustumCulled={false}>
 			<shaderMaterial
+				ref={bindClock}
 				uniforms={uniforms}
 				vertexShader={vertex}
 				fragmentShader={fragment}
+				fog
 				side={DoubleSide}
 				transparent
 				forceSinglePass
