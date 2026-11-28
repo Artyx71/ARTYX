@@ -326,6 +326,10 @@ dialog .copy {
 	}
 }
 @media (min-width: 641px) {
+	.scene-7:has(canvas[data-scene-ready]) .crt:not(:focus-within) {
+		opacity: 0;
+		pointer-events: none;
+	}
 	.scene-8:has(canvas[data-scene-ready]) .crt {
 		position: fixed;
 		left: var(--crt-x);
@@ -360,5 +364,19 @@ dialog .copy {
 }
 
 .stage canvas:not([data-scene-ready]) {
+	opacity: 0;
+}
+
+.stage canvas {
+	transition: opacity .24s ease-out;
+}
+.stage canvas:not([data-scene-ready]),
+.scene-5 .stage canvas:not([data-vessel-ready]),
+.scene-6 .stage canvas:not([data-interior-ready]),
+.scene-7 .stage canvas:not([data-interior-ready]),
+.scene-8 .stage canvas:not([data-interior-ready]),
+.scene-9 .stage canvas:not([data-vessel-ready]),
+.scene-10 .stage canvas:not([data-rift-ready]),
+.scene-11 .stage canvas:not([data-rift-ready]) {
 	opacity: 0;
 }

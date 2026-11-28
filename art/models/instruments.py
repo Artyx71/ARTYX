@@ -108,3 +108,20 @@ def oilskin_canvas():
     texture.save(root/'oilskin.jpg',quality=84)
 
 oilskin_canvas()
+
+def keyboard_atlas():
+    keys=("1234567890+-← ", "QWERTYUIOP[]  ", "ASDFGHJKL: ;  ", "ZXCVBNM,./    ")
+    image=Image.new('RGB',(14*48,4*48))
+    pen=ImageDraw.Draw(image)
+    for j,row in enumerate(keys):
+        for i,char in enumerate(row):
+            x,y=i*48,j*48
+            wear=rng.uniform(0,12)
+            for py in range(48):
+                for px in range(48):
+                    dip=1-min(1,((px-24)/30)**2+((py-23)/30)**2)
+                    c=int(63+wear+dip*9+rng.uniform(-3,3))
+                    image.putpixel((x+px,y+py),(c+6,c+3,c-2))
+            pen.text((x+9,y+5),char,fill=(193,184,150),font_size=21)
+    image.save(root/'keycaps.jpg',quality=91)
+keyboard_atlas()

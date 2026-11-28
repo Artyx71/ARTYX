@@ -9,6 +9,8 @@ export class Mix {
 	private ctx = new AudioContext();
 	private master = this.ctx.createGain();
 	private filter = this.ctx.createBiquadFilter();
+	private windLevel = this.ctx.createGain();
+	private crtLevel = this.ctx.createGain();
 	private surface = this.ctx.createGain();
 	private deep = this.ctx.createGain();
 	private eye = new Vector3();
@@ -52,13 +54,23 @@ export class Mix {
 		air.type = "bandpass";
 		air.frequency.value = 980;
 		air.Q.value = 0.65;
-		const windLevel = this.ctx.createGain();
+		const windLevel = this.windLevel;
 		windLevel.gain.value = 0.25;
 		wind.connect(air).connect(windLevel).connect(this.filter);
 		wind.start();
 		this.sources.push(wind);
 		this.filter.type = "lowpass";
 		this.filter.connect(this.surface).connect(this.master);
+		const hum = this.ctx.createOscillator();
+		hum.type = "sine";
+		hum.frequency.value = 102;
+		const emitter = this.ctx.createPanner();
+		emitter.setPosition(screen.x,screen.y,screen.z);
+		emitter.refDistance=2;
+		this.crtLevel.gain.value=0;
+		hum.connect(this.crtLevel).connect(emitter).connect(this.master);
+		hum.start();
+		this.sources.push(hum);
 		this.under = position >= 1;
 		this.update(position, bridge);
 		this.load = Promise.all(
@@ -81,8 +93,17 @@ export class Mix {
 			});
 		});
 		window.addEventListener("artyx:fauna", this.fauna);
+		window.addEventListener("artyx:wind",this.wind);
+		window.addEventListener("artyx:cable",this.cable);
 		document.addEventListener("visibilitychange", this.visibility);
 	}
+	private cable = () => {
+		if(this.enabled && !document.hidden) this.tone(157,83,2.1,.063,hull);
+	};
+	private wind = (event: Event) => {
+		const strength=(event as CustomEvent<number>).detail;
+		this.windLevel.gain.setTargetAtTime(.15+.32*strength,this.ctx.currentTime,.65);
+	};
 	private fauna = (event: Event) => {
 		const call = (event as CustomEvent<Call>).detail;
 		const { kind } = call;
@@ -167,13 +188,14 @@ export class Mix {
 		const underwater = this.under ? position > 0.82 : position > 1.08;
 		if (this.enabled && underwater !== this.under && Math.abs(position - this.position) < 1.4)
 			this.rustle(0.95, 0.85, 5600);
-		if (this.enabled && position >= 7.65 && bridge && !this.inside) {
+		const nearStep = Math.abs(position - this.position) < 1.4;
+		if (this.enabled && nearStep && position >= 7.65 && bridge && !this.inside) {
 			this.rustle(0.08, 0.34, 4200);
 			this.tone(108, 99, 1, 0.037, screen);
 		}
-		if (this.enabled && this.position < 5.6 && position >= 5.6 && position < 6.3)
+		if (this.enabled && nearStep && this.position < 5.6 && position >= 5.6 && position < 6.3)
 			this.tone(141, 86, 1.5, 0.07, hull);
-		if (this.enabled && !bridge && this.position < 6.65 && position >= 6.65)
+		if (this.enabled && nearStep && !bridge && this.position < 6.65 && position >= 6.65)
 			this.tone(178, 91, 2.7, 0.11, hull);
 		this.inside = position >= 7.65 && bridge;
 		this.under = underwater;
@@ -186,15 +208,14 @@ export class Mix {
 		const water = Math.max(0, Math.min(1, (position - 0.7) / 0.62));
 		this.surface.gain.setTargetAtTime(1.15 * Math.cos(water * Math.PI / 2), t, .27);
 		this.deep.gain.setTargetAtTime(Math.sin(water * Math.PI / 2) * (.43 - .12 * depth), t, .26);
-		const fade = bridge
-			? this.inside
-				? 0.55
-				: 1
-			: 1 - 0.78 * Math.min(1, Math.max(0, position - 6));
-		this.droneLevel = (0.11 + depth * 0.26) * fade;
-		[0.11 + depth * 0.26, depth * 0.2, depth ** 2 * 0.24].forEach((v, i) => {
-			if (i !== 0 || t >= this.duckUntil)
-				this.stems[i].gain.setTargetAtTime(v * fade, t, 0.32);
+		const rift = bridge ? 0 : Math.min(1, Math.max(0, (position-6.65)/2.35));
+		const cabin = this.inside ? .55 : 1;
+		this.crtLevel.gain.setTargetAtTime(this.inside ? .017 : 0,t,.42);
+		this.droneLevel = (.11+depth*.26)*cabin*(1-.34*rift);
+		const metal = depth*.20*cabin*(1-.98*rift);
+		const pulse = depth*depth*.24*cabin*(1-rift)*(1-rift);
+		[this.droneLevel, metal, pulse].forEach((level,i)=>{
+			if (i !== 0 || t >= this.duckUntil) this.stems[i].gain.setTargetAtTime(level,t,.32);
 		});
 	}
 	async toggle(on: boolean) {
@@ -214,6 +235,8 @@ export class Mix {
 		this.closed = true;
 		document.removeEventListener("visibilitychange", this.visibility);
 		window.removeEventListener("artyx:fauna", this.fauna);
+		window.removeEventListener("artyx:wind",this.wind);
+		window.removeEventListener("artyx:cable",this.cable);
 		this.sources.forEach((s) => s.stop());
 		void this.ctx.close();
 	}

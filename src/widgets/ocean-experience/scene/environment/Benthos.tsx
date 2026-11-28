@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+	Box3,
 	BufferGeometry,
 	Camera,
 	Color,
@@ -10,7 +11,6 @@ import {
 	Group,
 	InstancedMesh,
 	Matrix4,
-	Sphere,
 	MeshStandardMaterial,
 	Object3D,
 	Vector3,
@@ -503,7 +503,14 @@ function colonyField(balanced: boolean, clock: Clock) {
 	];
 	const variants = forms(false),
 		distant = forms(true);
-	const placements = variants.map(() => [] as Object3D[]);
+	const localBounds = variants.map((geometry, index) => {
+		geometry.computeBoundingBox();
+		distant[index].computeBoundingBox();
+		return geometry.boundingBox!.clone().union(distant[index].boundingBox!).expandByScalar(.10);
+	});
+	const placements = variants.map(() => [] as {
+		matrix: Matrix4; center: Vector3; bounds: Box3; detailScale: number;
+	}[]);
 	const rng = random(9873);
 	for (const [cx, cz, size] of gardens) {
 		const count = balanced ? 9 : 15;
@@ -529,7 +536,13 @@ function colonyField(balanced: boolean, clock: Clock) {
 				scale * (0.85 + 0.27 * rng()),
 			);
 			object.updateMatrix();
-			placements[index].push(object);
+			const geometry = variants[index];
+			const bounds = localBounds[index].clone().applyMatrix4(object.matrix);
+			const center = geometry.boundingSphere!.center.clone().applyMatrix4(object.matrix);
+			placements[index].push({
+				matrix: object.matrix, center, bounds,
+				detailScale: Math.min(1, Math.max(object.scale.x, object.scale.y, object.scale.z)),
+			});
 		}
 	}
 	const group = new Group();
@@ -547,7 +560,6 @@ function colonyField(balanced: boolean, clock: Clock) {
 		far: batch(distant[i], placements[i].length),
 	}));
 	const frustum = new Frustum(),
-		volume = new Sphere(),
 		viewProjection = new Matrix4(),
 		previous = new Matrix4();
 	const threshold = balanced ? 15 : 20;
@@ -562,11 +574,12 @@ function colonyField(balanced: boolean, clock: Clock) {
 			near.count = 0;
 			far.count = 0;
 			for (const specimen of placements[i]) {
-				volume.copy(variants[i].boundingSphere!).applyMatrix4(specimen.matrix);
-				if (!frustum.intersectsSphere(volume)) continue;
-				const distanceSquared = volume.center.distanceToSquared(camera.position);
+				if (!frustum.intersectsBox(specimen.bounds)) continue;
+				const distanceSquared = specimen.center.distanceToSquared(camera.position);
 				if (distanceSquared > 82 * 82) continue;
-				const mesh = distanceSquared < threshold * threshold ? near : far;
+				// На мелком экземпляре тонкие полипы занимают долю пикселя раньше, чем на метровом.
+				const nearDistance = threshold * specimen.detailScale;
+				const mesh = distanceSquared < nearDistance * nearDistance ? near : far;
 				mesh.setMatrixAt(mesh.count++, specimen.matrix);
 			}
 			near.visible = near.count > 0;

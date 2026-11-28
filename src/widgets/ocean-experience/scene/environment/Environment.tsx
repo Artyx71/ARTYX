@@ -18,6 +18,8 @@ import {
 	Group,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { underIceLight } from "./underIce";
+import { coastline, horizonIce, horizonFragment } from "./horizon";
 import { waves } from "../water/waves";
 import { useClockUniform, atmosphere, worldVertex } from "./optics";
 
@@ -30,11 +32,9 @@ varying vec3 world;
 void main(){
  vec3 dir=normalize(world-cameraPosition);
  float d=-cameraPosition.y;
- float radius=max(.45,lensRadius(cameraPosition.y));
- vec2 bearing=dir.xz/max(length(dir.xz),.0001);
- float localHeight=swell(cameraPosition.xz+bearing*radius,time).x;
- float edge=dir.y*radius/max(length(dir.xz),.001)+cameraPosition.y-localHeight;
+ float edge=sightlineThroughSurface(dir,time);
  float up=smoothstep(-.055,.055,edge);
+ if(up>=1.) {gl_FragColor=vec4(sky(dir),1.);return;}
  vec3 water=seaMist(dir,max(0.,d));
  // Встречный рассеянный свет в открытой воде за седловиной подчёркивает силуэт корпуса.
  if(d>26. && dir.z<-.04){
@@ -45,14 +45,32 @@ void main(){
    float strata=.78+.22*noise(vec2(samplePos.x*.13+samplePos.y*.044,time*.043));
    water+=vec3(.065,.144,.155)*window*strata;
  }
- vec3 col=mix(water,sky(dir),up);
+ vec3 col=water;
+ if(up>0.)col=mix(water,sky(dir),up);
  gl_FragColor=vec4(col,1.);
 }
 `;
+// У ватерлинии преломление сдвигает видимую стенку под гребнем.
+// Коллизия, поглощение и подсветка трещин используют фактические мировые координаты льда.
+const iceVertex = worldVertex
+	.replace("varying vec3 world;", "uniform float time; " + waves + "\nvarying vec3 world;")
+	.replace("vec4 mvPosition=viewMatrix*vec4(world,1.);", `
+		vec3 apparent=world;
+		if(cameraPosition.y>-.6 && cameraPosition.y<1.8 && world.y> -6. && world.y<.7) {
+			float crest=swell(world.xz,time).x;
+			float below=max(0.,crest-world.y);
+			float lens=smoothstep(-.45,.48,cameraPosition.y)*(1.-smoothstep(.90,1.8,cameraPosition.y));
+			float amount=lens*smoothstep(0.,.5,below)*(1.-smoothstep(2.7,6.,below));
+			apparent.y+=amount*(.17*below+.075*crest);
+			apparent.x+=amount*.10*swell(world.xz*.42,time).z;
+		}
+		vec4 mvPosition=viewMatrix*vec4(apparent,1.);`);
 const iceFragment = `
+${underIceLight}
 #include <fog_pars_fragment>
 uniform sampler2D cleavage;
 uniform sampler2D firn;
+${waves}
 ${atmosphere}
 varying vec3 world;
 varying vec3 smoothNormal;
@@ -68,30 +86,50 @@ void main(){
  vec2 grainPos=vec2(plane.x-.24*plane.y+1.3*folds,plane.y);
  float flute=fbm(grainPos*vec2(2.15,.51));
  float chips=fbm(grainPos*vec2(6.3,4.6));
- float bed=plane.y*.39+plane.x*.094+folds*.94;
+ // Граница старого льда затухает у поперечных трещин и меняет наклон по стенке.
+ float bed=plane.y*.24+plane.x*.12+2.2*folds+1.45*faults;
  float seam=abs(fract(bed)-.5);
- float line=(1.-smoothstep(.012,.046,seam))*smoothstep(.34,.65,faults);
+ float line=(1.-smoothstep(.009,.040,seam))*smoothstep(.49,.68,faults);
  float rift=(1.-smoothstep(.008,.059,abs(flute-.45)))*smoothstep(.41,.67,folds);
  vec3 relief=vec3(flute-.5,chips-.5,faults-.5);
  n=normalize(n+relief*.28);
  vec3 weights=pow(abs(n),vec3(4.));
  weights/=max(.001,dot(weights,vec3(1.)));
- vec3 reliefX=texture2D(cleavage,p.zy*vec2(.095,.09)).rgb*2.-1.;
- vec3 reliefZ=texture2D(cleavage,p.xy*vec2(.095,.09)).rgb*2.-1.;
+ vec2 faultOffset=vec2(folds-.5,faults-.5)*.16;
+ vec2 xFace=p.zy*vec2(.071,.091)+faultOffset;
+ vec2 frontFace=mat2(.982,.189,-.189,.982)*p.xy*vec2(.066,.084)-faultOffset;
+ vec3 reliefX=texture2D(cleavage,xFace).rgb*2.-1.;
+ vec3 reliefZ=texture2D(cleavage,frontFace).rgb*2.-1.;
  vec3 snow=texture2D(firn,p.xz*.22).rgb*2.-1.;
  n=normalize(n+.68*weights.x*vec3(0.,reliefX.y,reliefX.x)+.68*weights.z*vec3(reliefZ.x,reliefZ.y,0.)+.44*weights.y*vec3(snow.x,0.,snow.y));
  vec3 light=normalize(vec3(-.72,.68,-.32));
  float exposure=.26+.74*dot(n,light);
- float shelf=smoothstep(.16,.78,n.y+faults*.31-.14);
+ float leePocket=fbm(p.xz*.12+vec2(.13*p.y,-.062*p.y));
+ float shelf=smoothstep(.26,.79,.72*normalize(smoothNormal).y+.28*n.y+.23*leePocket-.13);
+ // Припасённый снег вытянут ветром, в крупных свежих сколах виден выщербленный голубой лёд.
  float trap=smoothstep(.23,.87,faults*.64+folds*.36);
  float subsurface=pow(max(0.,dot(normalize(cameraPosition-p),-light)),2.);
  vec3 blue=mix(vec3(.065,.27,.38),vec3(.45,.64,.69),trap*.5+clamp(exposure,0.,1.)*.5);
  vec3 crystal=mix(blue,vec3(.84,.90,.91),smoothstep(.08,.90,exposure));
- vec3 air=mix(crystal,vec3(.91,.94,.94),shelf*.71);
+ float clearCut=smoothstep(.47,.70,flute*.45+folds*.55)*(1.-shelf)*.54;
+ vec3 air=mix(crystal,vec3(.18,.48,.57)*( .65+.35*max(exposure,0.)),clearCut);
+ // Пластины прозрачного льда проходят через снег: несколько наклонных прожилок разной ширины.
+ float crossJoint=plane.x+.23*plane.y+.54*sin(.41*plane.y)+1.8*folds;
+ float fissureDistance=min(abs(crossJoint-9.4),min(abs(crossJoint-17.65),abs(crossJoint-26.3)));
+ float breakLine=exp(-8.*fissureDistance)*smoothstep(.17,.54,flute)*(1.-shelf*.66);
+ float pocket=smoothstep(.43,.67,flute*.6+faults*.4);
+ air*=.86+.14*pocket;
+ air=mix(air,vec3(.11,.28,.34),breakLine*.70);
+ air=mix(air,vec3(.91,.94,.94),shelf*.81);
+ float movingPatch=smoothstep(-.35,.91,cos(.042*p.x+.019*p.z+time*.023+.35*folds));
+ air*=.88+.12*movingPatch;
  air*=.78+.29*folds+.12*chips-.13*line-.12*rift;
  float recess=clamp(dot(abs(vec2(reliefX.y,reliefZ.y)),weights.xz),0.,1.);
  air*=1.-.23*recess;
- float immersion=1.-smoothstep(-.39,.42,p.y);
+ float tide=abs(p.y)<1.8 ? swell(p.xz,time).x : 0.;
+ float immersion=1.-smoothstep(tide-.18,tide+.38,p.y);
+ air*=.78+.22*smoothstep(tide-.11,tide+.88,p.y);
+
  float depth=max(0.,-p.y);
  float caustic=abs(fbm(plane*.83+vec2(.08,-.095)*time+1.7*folds)-.47);
  float causticNet=(1.-smoothstep(.008,.072,caustic))*exp(-depth*.107)*.22;
@@ -102,7 +140,11 @@ void main(){
  submerged+=vec3(.16,.52,.55)*(causticNet+subsurface*.045);
  submerged+=vec3(.145,.41,.43)*transmission*(.47+faults*.56);
  submerged+=vec3(.19,.37,.37)*fracture*(.20+.30*transmission);
- vec3 col=mix(air,submerged*exp(-depth*.029),immersion);
+ float deepLight=smoothstep(15.,29.,depth);
+ float fractureLight=.20+.80*max(0.,dot(n,normalize(vec3(-.46,.72,.39))));
+ float opening=iceOpening(p,time);
+ submerged+=deepLight*(vec3(.030,.21,.29)*fractureLight+vec3(.22,.58,.65)*opening*(.46+.61*fractureLight));
+ vec3 col=mix(air,submerged*exp(-depth*mix(.029,.012,deepLight)),immersion);
 
  gl_FragColor=vec4(col,1.);
  #include <fog_fragment>
@@ -116,6 +158,7 @@ const sedimentVertex = worldVertex
 	.replace("world=(modelMatrix", "rock=stone; world=(modelMatrix");
 
 const sedimentFragment = `
+${underIceLight}
 #include <fog_pars_fragment>
 uniform sampler2D shingle;
 ${atmosphere}
@@ -153,9 +196,15 @@ void main(){
  float dust=fbm(world.xz*vec2(.38,.78)-vec2(.10,.032)*time);
  col+=vec3(.024,.035,.035)*smoothstep(.48,.76,dust)*(.5+.5*grit)*(1.-rock);
 
-
+ float underBank=smoothstep(-57.,-49.,world.y);
+ col+=iceOpening(world,time)*underBank*vec3(.05,.19,.205)*(.32+.71*l)*(.36+pebble);
  gl_FragColor=vec4(col,1.);
  #include <fog_fragment>
+ // Дальний край сетки грунта растворяется в том же рассеянном свете, что и открытая вода.
+ if(cameraPosition.y < -55. && dist>33.) {
+   float veil=smoothstep(33.,76.,dist)*smoothstep(55.,90.,-cameraPosition.y);
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,seaMist(dir,-cameraPosition.y),veil);
+ }
 }
 `;
 
@@ -368,7 +417,8 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 		gl.setRenderTarget(target);
 		gl.setClearColor(mirror.clear, alpha);
 	}, -1);
-	const relief = useMemo(() => farRelief(false), []);
+	const relief = useMemo(coastline, []);
+	const shelves = useMemo(horizonIce, []);
 	const bed = useMemo(() => farRelief(true), []);
 	const silt = useMemo(() => siltGeometry(balanced), [balanced]);
 	const specks = useMemo(() => {
@@ -386,14 +436,15 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 			bed.dispose();
 			silt.dispose();
 			relief.dispose();
+			shelves.dispose();
 			specks.dispose();
 		},
-		[bed, relief, specks, silt],
+		[bed, relief, shelves, specks, silt],
 	);
 	const particles = useRef<Points>(null);
 	const world = useRef<Group>(null);
 	const seabed = useRef<Mesh>(null);
-	const ridge = useRef<Mesh>(null);
+	const ridge = useRef<Group>(null);
 	useFrame(({ camera }) => {
 		if (particles.current) {
 			const t = uniforms.time.value;
@@ -425,21 +476,27 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 			{iceBlocks.map(({ position, scale, yaw }) => (
 				<mesh key={yaw} position={position} scale={scale} rotation={[0,yaw,0]} geometry={ice} castShadow>
 					<shaderMaterial
-						ref={bindClock} uniforms={uniforms} vertexShader={worldVertex}
+						ref={bindClock} uniforms={uniforms} vertexShader={iceVertex}
 						fragmentShader={iceFragment} fog side={DoubleSide}
 					/>
 				</mesh>
 			))}
-			<mesh ref={ridge} geometry={relief}>
+			<group ref={ridge}>
+				<mesh geometry={shelves}>
+					<shaderMaterial ref={bindClock} uniforms={uniforms} vertexShader={worldVertex}
+						fragmentShader={horizonFragment} fog side={DoubleSide} />
+				</mesh>
+				<mesh geometry={relief} position={[0,-.28,-19]}>
 				<shaderMaterial
 					ref={bindClock}
 					uniforms={uniforms}
 					vertexShader={worldVertex}
-					fragmentShader={iceFragment}
+					fragmentShader={horizonFragment}
 					fog
 					side={DoubleSide}
 				/>
 			</mesh>
+			</group>
 			<mesh ref={seabed} geometry={bed}>
 				<shaderMaterial
 					ref={bindClock}

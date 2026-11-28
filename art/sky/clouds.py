@@ -9,7 +9,8 @@ import subprocess
 from PIL import Image, ImageChops, ImageEnhance, ImageOps
 
 OUTPUT = Path(__file__).resolve().parents[2] / "public/textures"
-SKY = "kloofendal_overcast_puresky"
+LIGHT = "kloofendal_overcast_puresky"
+SKY = "mud_road_puresky"
 
 
 def source(asset, *keys):
@@ -24,21 +25,27 @@ def source(asset, *keys):
     return data
 
 
+def grade_sky(path):
+    with Image.open(path) as panorama:
+        top = panorama.crop((0, 0, panorama.width, panorama.height // 2))
+        # Правый край просвета заходит на освещённую сторону стены; на горизонте сохраняется тяжёлая облачность.
+        band = ImageChops.offset(top.resize((8192, 2048), Image.Resampling.LANCZOS), -426, 0)
+        values = ImageOps.autocontrast(ImageOps.grayscale(band), cutoff=(.6, .35))
+        graded = ImageOps.colorize(values, black="#233b48", mid="#71848d", white="#e4e9e9", midpoint=126)
+        graded.save(OUTPUT / "polar-sky.webp", quality=87, method=6)
+        graded.resize((2048, 512), Image.Resampling.LANCZOS).save(OUTPUT / "polar-sky-2k.webp", quality=86, method=6)
+
+
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as temporary:
         folder = Path(temporary)
         hdr = folder / "overcast.hdr"
-        hdr.write_bytes(source(SKY, "hdri", "2k", "hdr"))
+        hdr.write_bytes(source(LIGHT, "hdri", "2k", "hdr"))
         subprocess.run(["magick", hdr, "-resize", "512x256", OUTPUT / "overcast-light.hdr"], check=True)
         sky = folder / "sky.jpg"
         sky.write_bytes(source(SKY, "tonemapped"))
-        with Image.open(sky) as panorama:
-            image = panorama.crop((0, 0, panorama.width, panorama.height // 2)).resize((8192, 2048), Image.Resampling.LANCZOS)
-            band = ImageChops.offset(image, -int(image.width * .128), 0)
-            graded = ImageOps.colorize(ImageOps.grayscale(band), black="#0d2533", mid="#728594", white="#f5f7f7", midpoint=137)
-            graded.save(OUTPUT / "polar-sky.webp", quality=90, method=6)
-            graded.resize((2048,512), Image.Resampling.LANCZOS).save(OUTPUT / "polar-sky-2k.webp", quality=88, method=6)
+        grade_sky(sky)
         for name, asset, channel in [
             ("firn", "snow_02", "nor_gl"),
             ("cleavage", "marble_cliff_03", "nor_gl"),

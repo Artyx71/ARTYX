@@ -295,7 +295,7 @@ export function fishMaterial(swim: { value: number }, cod = false) {
 				"#include <begin_vertex>",
 				`#include <begin_vertex>
 				vFishSkin=position; vScaleMask=scaleMask;
-				float phase=instanceMatrix[3].x*1.17+instanceMatrix[3].z*.67;
+				float phase=fract(sin(float(gl_InstanceID)*45.71+1.3)*1918.41)*6.2832;
 				float s=smoothstep(-.19,.61,position.x);
 				transformed.z += s*.113*sin(uSwim*(5.9+.5*sin(phase))+phase-3.4*position.x);
 				transformed.x -= .023*s*(1.-cos(1.5*position.x))*abs(sin(uSwim*5.9+phase));`,

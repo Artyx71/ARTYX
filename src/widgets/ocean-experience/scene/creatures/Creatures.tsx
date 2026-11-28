@@ -5,6 +5,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { makeWhale, makeGull, swimPose } from "./anatomy";
 import { fishGeometry, fishMaterial } from "./fish";
+import { surfaceGust } from "../water/wind";
+import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
+import { hatchFishPose } from "./hatch-course";
 import { floorHeight } from "../environment/layout";
 import { whaleRoutePose, strokeEffort } from "./whale-route";
 import { makeJelly, pulseJelly } from "./jelly";
@@ -40,9 +43,11 @@ const gullFlight = new T.CatmullRomCurve3(
 	true,
 );
 const gullDistance = gullFlight.getLength();
+const shipRotation = new T.Quaternion().setFromEuler(new T.Euler(...SHIP_ROTATION));
+const shipOrigin = new T.Vector3(...SHIP_ORIGIN);
 const gullCount = 5;
 const jellyPos = [
-	[-2.75, -33.25, 14.15, 1.01],
+	[-1.71, -33.17, 16.15, .96],
 	[6.5, -33, -3, 0.85],
 	[1.7, -37, -8, 0.78],
 	[-9, -30, -6, 0.61],
@@ -53,7 +58,7 @@ function buildAnimals(count: number) {
 		whale = makeWhale(swim);
 	const gulls = Array.from({ length: gullCount }, (_, i) => makeGull(i === 0));
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
-		const jelly = makeJelly(i === 0);
+		const jelly = makeJelly(i === 0, i === 0);
 		jelly.group.position.set(x, y, z);
 		jelly.group.scale.setScalar(scale);
 		return jelly;
@@ -115,7 +120,7 @@ function buildAnimals(count: number) {
 	};
 }
 
-export default function Creatures({ position, bridge }: { position: number; bridge: boolean }) {
+export default function Creatures({ position, bridge, clock }: { position: number; bridge: boolean; clock?: { value: number } }) {
 	const width = useThree((s) => s.size.width);
 	const count = width < 700 ? 76 : 156;
 	const animals = useMemo(() => buildAnimals(count), [count]);
@@ -132,10 +137,12 @@ export default function Creatures({ position, bridge }: { position: number; brid
 		time: 0,
 		fishTime: 0,
 		accumulator: 0,
-		lastGull: -10,
+		nextGull: 2,
+		gullCalls: 0,
 		lastSchool: -4,
 		pass: 0,
 		passTime: 0,
+		whaleEpoch: null as number | null,
 		called: false,
 		inWhale: false,
 	});
@@ -144,6 +151,8 @@ export default function Creatures({ position, bridge }: { position: number; brid
 			m: new T.Object3D(),
 			r: new T.Raycaster(),
 			tangent: new T.Vector3(),
+		ahead: new T.Vector3(),
+		predator: new T.Vector3(),
 			ndc: new T.Vector2(),
 			schoolRay: new T.Ray(),
 			pan: new T.Vector3(),
@@ -231,9 +240,10 @@ export default function Creatures({ position, bridge }: { position: number; brid
 	);
 	useFrame(({ camera, gl }, delta) => {
 		if (document.hidden) return;
-		const dt = fixture === null ? Math.min(delta, 0.08) : 0,
-			s = state.current;
-		s.time = fixture ?? s.time + dt;
+		const s = state.current;
+		const now = fixture ?? clock?.value ?? s.time + Math.min(delta, .08);
+		const dt = fixture === null ? T.MathUtils.clamp(now - s.time, 0, .08) : 0;
+		s.time = now;
 		const emit = (kind: FaunaCue["kind"], p: T.Vector3) => {
 			tmp.pan.copy(p).project(camera);
 			window.dispatchEvent(
@@ -250,16 +260,20 @@ export default function Creatures({ position, bridge }: { position: number; brid
 			);
 		};
 		const { whale, gulls, jellies, school, fish } = animals;
+		const wind = surfaceGust(s.time);
 		gulls.forEach(({ group, wings, hands, tail }, i) => {
 			group.visible = position < 1.3;
 			if (!group.visible) return;
 			const a = s.time * (0.075 + i * 0.009) + i * 1.57 + 0.5;
+			const lift = wind * (.57 + .43 * Math.sin(.13 * s.time + i * 1.97));
 			if (i === 0) {
 				const arc = ((s.time * 1.42) / gullDistance) % 1;
 				gullFlight.getPointAt(arc, group.position);
 				gullFlight.getTangentAt(arc, tmp.tangent);
+				gullFlight.getTangentAt((arc + .013) % 1, tmp.ahead);
+				const turn = tmp.tangent.z * tmp.ahead.x - tmp.tangent.x * tmp.ahead.z;
 				group.rotation.set(
-					-0.23 + 0.28 * Math.sin(arc * Math.PI * 2 + 0.3),
+					T.MathUtils.clamp(-1.26 * turn, -.68, .68) + .095 * lift,
 					Math.atan2(tmp.tangent.z, -tmp.tangent.x),
 					-Math.asin(tmp.tangent.y),
 					"YXZ",
@@ -267,7 +281,7 @@ export default function Creatures({ position, bridge }: { position: number; brid
 			} else {
 				group.position.set(
 					-4 + Math.cos(a) * 12,
-					5 + i * 0.88 + 0.5 * Math.sin(1.9 * a),
+					(i === 1 ? 1.35 : 3.8 + i * .84) + .46 * Math.sin(1.9 * a),
 					-19 + 7 * Math.sin(a) - i * 1.18,
 				);
 				group.rotation.set(
@@ -277,8 +291,13 @@ export default function Creatures({ position, bridge }: { position: number; brid
 					"YXZ",
 				);
 			}
-			const beat = s.time * 5.7 + i * 0.71;
-			const burst = T.MathUtils.smoothstep(Math.sin(s.time * 0.61 + i), 0.06, 0.66);
+			group.position.x += (i === 0 ? .68 : 1.48) * lift;
+			group.position.z -= .39 * lift;
+			group.position.y += (i === 1 ? .14 : i === 2 ? 2.61 : .54) * lift;
+			const beat = s.time * (5.39 + .296 * i) + i * 1.97 + .31 * Math.sin(.39 * s.time + i);
+			const breathing = Math.sin(s.time * (.403 + .047 * i) + 2.21 * i)
+				+ .25 * Math.sin(s.time * .18 - i);
+			const burst = T.MathUtils.smoothstep(breathing - (i === 1 ? .44 : 0) - .27 * lift, .21, .77);
 			for (let n = 0; n < 2; n++) {
 				const side = n === 0 ? -1 : 1;
 				wings[n].rotation.x = side * (-0.15 + 0.52 * burst * Math.sin(beat));
@@ -287,9 +306,10 @@ export default function Creatures({ position, bridge }: { position: number; brid
 			}
 			tail.rotation.z = 0.055 * Math.sin(a) + 0.06 * burst * Math.cos(beat - 0.7);
 		});
-		if (position < 0.75 && s.time - s.lastGull > 12) {
-			emit("gull", gulls[s.pass % gulls.length].group.position);
-			s.lastGull = s.time;
+		if (fixture === null && position < .75 && s.time >= s.nextGull) {
+			emit("gull", gulls[(3 * s.gullCalls) % gulls.length].group.position);
+			s.gullCalls++;
+			s.nextGull = s.time + 13.5 + 8.4 * (.5 + .5 * Math.sin(s.gullCalls * 2.399));
 		}
 		const active = s.inWhale
 			? position > 1.38 && position < 2.67
@@ -303,21 +323,20 @@ export default function Creatures({ position, bridge }: { position: number; brid
 		s.inWhale = active;
 		// Смена главы перевзводит только зов. Положение и фаза гребка зависят от общих часов.
 		const throughWindow = bridge && position > 6.05;
-		whale.group.visible = position < 4.6 || throughWindow;
+		// Единый мировой путь проходит к окнам в дальней части оборота, смена главы его не переносит.
+		// Первый спуск открывает проход. Курс продолжается по собственным часам при любой дальнейшей прокрутке.
+		if (s.whaleEpoch === null && position > .42) s.whaleEpoch = now + 3.8;
+		const whaleTime = fixture ?? (s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
+		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
+		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;
 		if (whale.group.visible) {
-			const phase = whaleRoutePose(s.time, whale.group.position, tmp.tangent);
-			if (throughWindow) {
-				whale.group.position.x += 6;
-				whale.group.position.y -= 36.8;
-				whale.group.position.z -= 23;
-			}
 			whale.group.rotation.set(
-				0.06 + 0.12 * Math.sin(s.time * 0.23) + 0.045 * Math.cos(phase - 0.5),
+				0.06 + 0.12 * Math.sin(whaleTime * 0.23) + 0.045 * Math.cos(phase - 0.5),
 				Math.atan2(tmp.tangent.z, -tmp.tangent.x),
 				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
 				"YXZ",
 			);
-			swimPose(whale, phase, strokeEffort(s.time));
+			swimPose(whale, phase, strokeEffort(whaleTime), whale.group.rotation.x);
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);
 				s.called = true;
@@ -359,6 +378,17 @@ export default function Creatures({ position, bridge }: { position: number; brid
 		if (wreckFish.visible) {
 			// Косяки обходят мидель снаружи обоих бортов; за передним остеклением видна дальняя дуга.
 			for (let i = 0; i < wreckFish.count; i++) {
+				if (i < 5) {
+					hatchFishPose(s.time, i, tmp.m.position, tmp.tangent);
+					tmp.m.position.applyQuaternion(shipRotation).add(shipOrigin);
+					tmp.tangent.applyQuaternion(shipRotation);
+					tmp.m.rotation.set(.11 * Math.sin(s.time * .7 + i), Math.atan2(tmp.tangent.z, -tmp.tangent.x),
+						-Math.asin(tmp.tangent.y), "YXZ");
+					tmp.m.scale.setScalar(.25 + .021 * i);
+					tmp.m.updateMatrix();
+					wreckFish.setMatrixAt(i, tmp.m.matrix);
+					continue;
+				}
 				const t = 0.063 * s.time + (i % 3) * 2.094 + Math.sin(i * 47.2) * 0.58;
 				const spread = Math.sin(i * 34.3);
 				const x = (16.4 + 0.8 * spread) * Math.cos(t);
@@ -405,26 +435,37 @@ export default function Creatures({ position, bridge }: { position: number; brid
 				s.lastSchool = s.time;
 			}
 		}
+		tmp.predator.copy(whale.group.position).sub(school.position);
+		// Конец рострума проходит над ближней частью косяка.
+		tmp.ahead.set(-4.6, -.22, 0).applyQuaternion(whale.group.quaternion);
+		tmp.predator.add(tmp.ahead);
 		if (fixture !== null && s.fishTime !== fixture) {
 			for (let step = 1; step <= 90; step++)
-				advanceSchool(fish, fixture - 3 + step / 30, 1 / 30, null);
+				advanceSchool(fish, fixture - 3 + step / 30, 1 / 30, null, tmp.predator);
 			s.fishTime = fixture;
+		}
+		// После долгого отсутствия подводим форму стаи к текущему времени до нового кадра.
+		if (fixture === null && s.time - s.fishTime > 1.5) {
+			for (let step = 1; step <= 45; step++)
+				advanceSchool(fish, s.time - 1.5 + step / 30, 1 / 30, null, tmp.predator);
+			s.fishTime = s.time;
+			s.accumulator = 0;
 		}
 		s.accumulator += dt;
 		while (s.accumulator >= 1 / 30) {
 			s.fishTime += 1 / 30;
-			advanceSchool(fish, s.fishTime, 1 / 30, threat);
+			advanceSchool(fish, s.fishTime, 1 / 30, threat, tmp.predator);
 			s.accumulator -= 1 / 30;
 		}
 		fish.forEach((f, i) => {
 			tmp.m.position.copy(f.p);
 			const a = f.phase + s.fishTime * 0.145;
-			const vx = f.v.x - 0.5 * Math.sin(a),
-				vz = f.v.z + 0.34 * Math.cos(a);
+			const vx = f.v.x - 0.045 * Math.sin(a),
+				vz = f.v.z + 0.035 * Math.cos(a);
 			tmp.m.rotation.set(
 				0.42 * Math.sin(a * 1.85 + f.noise + s.fishTime * 0.63),
 				Math.atan2(vz, -vx),
-				-f.v.y * 0.16,
+				-Math.atan2(f.v.y, Math.max(.16, Math.hypot(vx, vz))),
 				"YXZ",
 			);
 			tmp.m.scale.setScalar(f.size);

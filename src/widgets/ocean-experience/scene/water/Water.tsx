@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { BufferGeometry, Float32BufferAttribute, DoubleSide, type Texture } from "three";
+import { windGLSL } from "./wind";
 import { waves } from "./waves";
 import { useClockUniform, atmosphere } from "../environment/optics";
 
@@ -49,6 +50,7 @@ varying vec3 world;
 varying vec2 swellSlope;
 ${atmosphere}
 ${waves}
+${windGLSL}
 void main(){
  vec2 p=world.xz;
  vec3 ray=world-cameraPosition;
@@ -64,7 +66,8 @@ void main(){
  vec2 micro=texture2D(grain,(ripple+.5)/256.).rg-.5;
  vec2 fine=texture2D(grain,(ripple*2.91+vec2(.18,-.66)*time)/256.).bg-.5;
  float ribbon=.83*uv.y+1.9*noise(uv*.4-vec2(0.,.16*time));
- float gust=.68+.48*noise(uv*.38-.075*time);
+ float front=surfaceGust(time-dot(p,vec2(.064,-.035)));
+ float gust=(.57+.32*noise(uv*.38-.075*time))*(.86+.83*front);
  vec2 slope=swellSlope+(.19*micro+.085*fine)*fade*gust;
  slope+=vec2(.037,.074)*sin(4.6*ribbon-1.83*time)*fade;
  slope+=vec2(-.029,.061)*sin(dot(uv,vec2(-3.1,6.8))+2.2*micro.x-2.3*time)*fade*gust;
@@ -83,27 +86,37 @@ void main(){
  vec4 clip=reflectionVP*vec4(projected,1.);
  vec2 mirrorUV=clip.xy/max(.001,clip.w)*.5+.5;
  if(eye>-.4 && kz>0. && all(greaterThan(mirrorUV,vec2(0.))) && all(lessThan(mirrorUV,vec2(1.)))){
-   vec4 ice=texture2D(iceReflection,mirrorUV);
+   vec4 ice=texture2D(iceReflection,mirrorUV,.75+1.6*(1.-resolved)+.85*front);
    reflectColor=mix(reflectColor,ice.rgb,ice.a);
  }
- vec3 water=vec3(.009,.058,.075)+vec3(.015,.046,.05)*max(0.,world.y+.24);
- float silver=pow(max(dot(normalize(vec3(-.40,.40,-1.)),refl),0.),69.);
- vec3 col=mix(water,reflectColor,fresnel)+silver*vec3(.43,.44,.42)*(.55+.45*fade);
- float lace=fbm(uv*vec2(2.4,5.1)-vec2(.15,1.21)*time);
- float breaking=smoothstep(.31,.55,world.y+.16*noise(uv*.82-.31*time));
- float froth=breaking*smoothstep(.41,.67,lace);
- float capillary=pow(clamp(1.-incidence*2.5,0.,1.),7.)*smoothstep(.35,.71,lace);
- col+=vec3(.14,.16,.15)*capillary*fade;
- float bubbles=noise(uv*vec2(32.,39.)-vec2(.55,1.2)*time);
- float whitecap=froth*(.65+.52*smoothstep(.3,.68,bubbles));
- col=mix(col,vec3(.66,.73,.74),whitecap*.74*fade);
- float glitter=pow(max(0.,dot(refl,normalize(vec3(-.19,.32,-.93)))),330.);
- col+=vec3(.53,.59,.62)*glitter*(.5+.5*resolved);
- vec3 underside=mix(vec3(.018,.10,.128),vec3(.40,.60,.62),
-    clamp(.29+incident.y*.75+.72*n.z+.36*n.x,0.,1.));
- float window=pow(max(0.,dot(incident,n)),3.);
- underside=mix(underside,reflectColor,.24*window);
- col=mix(underside,col,float(gl_FrontFacing));
+ vec3 col;
+ if(gl_FrontFacing){
+  vec3 water=vec3(.009,.058,.075)+vec3(.015,.046,.05)*max(0.,world.y+.24);
+  float silver=pow(max(dot(normalize(vec3(-.40,.40,-1.)),refl),0.),69.);
+  col=mix(water,reflectColor,fresnel)+silver*vec3(.43,.44,.42)*(.55+.45*fade);
+  // Свежий откол отсекает свет неба у подножия стенки. На открытой воде это влияние убывает.
+  vec2 foot=(p-vec2(17.,-26.))/vec2(18.8,13.3);
+  float shoreDistance=(length(foot)-1.)*13.;
+  float occlusion=1.-smoothstep(-.6,8.,shoreDistance);
+  col*=1.-.31*occlusion*(1.-.47*fresnel);
+  if(fade>0.){
+  float lace=fbm(uv*vec2(2.4,5.1)-vec2(.15,1.21)*time);
+  float breaking=smoothstep(.31,.55,world.y+.16*noise(uv*.82-.31*time));
+  float froth=breaking*smoothstep(.41,.67,lace);
+  float capillary=pow(clamp(1.-incidence*2.5,0.,1.),7.)*smoothstep(.35,.71,lace);
+  col+=vec3(.14,.16,.15)*capillary*fade;
+  float bubbles=noise(uv*vec2(32.,39.)-vec2(.55,1.2)*time);
+  float whitecap=froth*(.65+.52*smoothstep(.3,.68,bubbles));
+  col=mix(col,vec3(.66,.73,.74),whitecap*(.47+.33*front)*fade);
+  }
+  float glitter=pow(max(0.,dot(refl,normalize(vec3(-.19,.32,-.93)))),330.);
+  col+=vec3(.53,.59,.62)*glitter*(.5+.5*resolved);
+ } else {
+  vec3 underside=mix(vec3(.018,.10,.128),vec3(.40,.60,.62),
+     clamp(.29+incident.y*.75+.72*n.z+.36*n.x,0.,1.));
+  float window=pow(max(0.,dot(incident,n)),3.);
+  col=mix(underside,reflectColor,.24*window);
+ }
  float meniscus=exp(-max(0.,rimDistance)*4.4)*smoothstep(.2,1.4,rimRadius);
  col=mix(col,mix(vec3(.021,.093,.107),vec3(.58,.72,.71),fresnel),.63*meniscus);
  float transmission=(1.-smoothstep(.0,1.1,abs(eye)))*(1.-smoothstep(3.,20.,dist));

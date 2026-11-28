@@ -11,7 +11,9 @@ export function makeSchool(count: number, seed = schoolSeed) {
 	const rand = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
 	return Array.from({ length: count }, (_, i) => {
 		const near = i >= count - foregroundCount(count);
-		const t = near ? (i % 2 ? 1.09 : 3.63) + (rand() - 0.5) * 0.78 : rand() * Math.PI * 2,
+		const band = rand();
+		const t = near ? (i % 2 ? 1.09 : 3.63) + (rand() - .5) * .78
+			: band < .57 ? 1.84 + (rand() + rand() - 1) * 1.34 : rand() * Math.PI * 2,
 			radius = 7.9 + rand() * 2.4;
 		const home = new Vector3(
 			Math.cos(t) * radius,
@@ -32,6 +34,8 @@ export function makeSchool(count: number, seed = schoolSeed) {
 			size: near ? 0.39 + 0.17 * rand() : 0.31 + 0.35 * rand(),
 			phase: t,
 			noise: rand() * 6.28,
+			alarm: 0,
+			nextAlarm: 0,
 		};
 	});
 }
@@ -60,14 +64,18 @@ export function advanceSchool(
 	time: number,
 	dt: number,
 	threat: Ray | Vector3 | null,
+	predator: Vector3 | null = null,
 ) {
+	const course = time * .145 + .52 * Math.sin(time * .064);
+	const spread = 1 + .17 * Math.sin(time * .104 + .41);
+	const bend = 1.21 * Math.sin(time * .087);
 	for (let i = 0; i < fish.length; i++) {
 		const f = fish[i],
-			angle = f.phase + time * 0.145;
+			angle = f.phase + course + .11 * Math.sin(time * .102 + f.noise);
 		target.set(
-			Math.cos(angle) * (9.1 + 0.99 * Math.sin(f.noise)),
+			Math.cos(angle) * (9.1 + .99 * Math.sin(f.noise)) * spread,
 			2.4 * Math.sin(angle) + 1.62 * Math.sin(angle * 2 + 0.3) + 1.2 * Math.cos(f.noise),
-			4.9 * Math.sin(angle) + 1.5 * Math.cos(f.noise),
+			4.9 * Math.sin(angle) / spread + 1.5 * Math.cos(f.noise) + bend * Math.cos(angle),
 		);
 		if (f.near)
 			target.set(
@@ -76,17 +84,33 @@ export function advanceSchool(
 				foregroundDepth + 1.1 * Math.sin(angle) + 0.73 * Math.sin(f.noise),
 			);
 		force.copy(target).sub(f.p).multiplyScalar(4.4).addScaledVector(f.v, -3.35);
+		let neighbours = 0;
+		let strongest = 0;
 		// Ближайшие по расстоянию соседи ограничивают скучивание и согласуют повороты.
 		for (let j = 0; j < fish.length; j++) {
 			if (j === i) continue;
 			const n = fish[j],
 				dist = f.p.distanceToSquared(n.p);
-			if (dist > 0.98 || dist < 0.00001) continue;
+			if (dist > 5.76 || dist < .00001) continue;
+			strongest = Math.max(strongest, n.alarm * (1 - dist / 23.04));
+			neighbours++;
+			if (dist > .98) continue;
 			off.copy(f.p).sub(n.p);
 			if (dist < 0.18) force.addScaledVector(off, 0.55 / (dist + 0.012));
 			else force.addScaledVector(off, -0.07);
 			force.addScaledVector(n.v, 0.1);
 			force.addScaledVector(f.v, -0.1);
+		}
+		// Сигнал распространяется по соседям с задержкой шага симуляции и затихает на краях.
+		const distance = predator ? f.p.distanceTo(predator) : Infinity;
+		const direct = predator ? Math.max(0, 1 - distance / 10.8) : 0;
+		const response = Math.max(direct, neighbours ? strongest * .79 : 0);
+		f.nextAlarm = f.alarm + (response - f.alarm) * Math.min(1, dt * (response > f.alarm ? 9 : 1.9));
+		if (predator && f.alarm > .001) {
+			off.copy(f.p).sub(predator).normalize();
+			force.addScaledVector(off, 31 * f.alarm);
+			// Наружное плечо поворота опускается под проходящим животным.
+			force.y -= 7 * f.alarm;
 		}
 		if (threat) {
 			const stimulus =
@@ -102,4 +126,5 @@ export function advanceSchool(
 		f.v.addScaledVector(force.clampLength(0, 18), dt).clampLength(0, 4.6);
 		f.p.addScaledVector(f.v, dt);
 	}
+	for (const f of fish) f.alarm = f.nextAlarm;
 }

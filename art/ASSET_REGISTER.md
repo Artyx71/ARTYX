@@ -5,7 +5,8 @@
 | ID | Автор и исходник | Экспорт и использование |
 |---|---|---|
 | Полярный лёд | ARTYX, `scene/environment/build_iceberg.py` в океанском виджете | `public/models/iceberg.glb`, метры, обе стороны ватерлинии |
-| Небо и освещение | Greg Zaal, [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky), CC0 | [Подготовка](sky/clouds.py) верхней полусферы 8192×2048 и 2048×512. HDR для освещения материалов |
+| Экспозиция неба | Sergey Rudavin, Jarod Guest, [Mud Road Pure Sky](https://polyhaven.com/a/mud_road_puresky), CC0 | [Подготовка](sky/clouds.py) холодной верхней полусферы 8192×2048 и 2048×512 из фотографической панорамы |
+| Рассеянное освещение | Greg Zaal, [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky), CC0 | HDR 512×256 для отражений в металле, оперении и коже |
 | Разломы льда и снег | Amal Kumar, [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03), и Rob Tuytel, [Snow 02](https://polyhaven.com/a/snow_02), CC0 | Карты нормалей сканов, укладка в мировых координатах в зависимости от уклона льда |
 | Донные отложения | Rob Tuytel, [Coast Sand Rocks 02](https://polyhaven.com/a/coast_sand_rocks_02), CC0 | Фотографическая текстура гальки и песка, адаптированная для подводного освещения |
 | Прибрежные выступы на дне | Rob Tuytel и Rico Cilliers, [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02), CC0 | [Скрипт импорта и упрощения](seafloor/prepare.py), GLB `public/models/coastal-shelf.glb`. Девять копий скана с общими мешем и картами |
@@ -17,3 +18,5 @@
 | Поверхностные волны | ARTYX, [генератор](audio/surface.py) | Оригинальный стереосинтез семи накатов, петля `public/audio/surface-swell.ogg`, загрузка после включения звука |
 | Среда и события | ARTYX, `audio/Mix.ts` | Синтез Web Audio на устройстве, без семплов |
 | Постеры | ARTYX, [захват сцены](../scripts/capture.mjs) с флагом `--posters` | Десять видов в разрешениях 1280×720, 3840×2160 и 780×1688 для загрузки, reduced motion и отказа WebGL |
+
+Скальные уступы наружной ветки смоделированы в Blender для маршрута 49–115 м. Нормали и цвет камня взяты из фотоматериала Dario Barresi и Rico Cilliers (CC0). Исполняемая модель — `public/models/rift.glb`. [Rock Face 03](https://polyhaven.com/a/rock_face_03) · [Генератор уступов](../art/seafloor/build_rift.py).

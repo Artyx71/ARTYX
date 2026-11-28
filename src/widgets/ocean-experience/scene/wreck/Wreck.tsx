@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
 	AdditiveBlending,
@@ -9,8 +9,11 @@ import {
 	Group,
 	Mesh,
 	MeshStandardMaterial,
+	TubeGeometry,
 	Vector3,
 } from "three";
+import { underIceLight } from "../environment/underIce";
+import { WindowWater } from "./WindowWater";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export const SHIP_ORIGIN: [number, number, number] = [0, -49, -6];
@@ -28,6 +31,8 @@ const paintedSurfaces = new Set([
 	"Brass",
 	"Gunmetal",
 	"Piping",
+	"Keys",
+	"Key legends",
 ]);
 
 function projectWaterLight(material: MeshStandardMaterial, time: ShipClock) {
@@ -45,7 +50,9 @@ function projectWaterLight(material: MeshStandardMaterial, time: ShipClock) {
 			#include <project_vertex>`,
 			);
 		shader.fragmentShader =
-			"varying vec3 vPortLight; uniform float uShipTime;\n" +
+			`varying vec3 vPortLight; uniform float uShipTime;
+${underIceLight}
+` +
 			shader.fragmentShader.replace(
 				"#include <opaque_fragment>",
 				`vec3 p=vPortLight;
@@ -58,6 +65,13 @@ function projectWaterLight(material: MeshStandardMaterial, time: ShipClock) {
 			float crossWave=sin(q.y*3.66-q.x*.78+sin(q.x*1.8+slow*.38)-slow*.68);
 			float focus=pow(.5+.5*ribbon,5.)*(.40+.60*pow(.5+.5*crossWave,2.));
 			float caustic=reach*focus;
+			vec3 fromKeys=p-vec3(-.76,1.48,-1.97);
+			float spill=exp(-dot(fromKeys*vec3(1.49,4.8,2.65),fromKeys*vec3(1.49,4.8,2.65)));
+			outgoingLight+=vec3(.29,.113,.021)*spill*(.19+diffuseColor.rgb*1.6);
+			float outsideLight=iceOpening(p+vec3(0.,-49.,-6.),uShipTime)*smoothstep(3.1,4.4,max(abs(p.z),abs(p.x)*.63));
+			outgoingLight+=outsideLight*vec3(.032,.17,.21)*(.19+diffuseColor.rgb);
+			vec3 lampDistance=(p-vec3(1.,1.52,3.65))*vec3(1.25,.84,1.92);
+			outgoingLight+=vec3(.29,.096,.018)*exp(-dot(lampDistance,lampDistance))*(.18+diffuseColor.rgb);
 			outgoingLight+=caustic*(vec3(.020,.12,.145)*(.28+1.65*diffuseColor.rgb)+outgoingLight*vec3(.14,.27,.31));
 			#include <opaque_fragment>`,
 			);
@@ -131,6 +145,8 @@ function Model({ file, time }: { file: string; time: ShipClock }) {
 	});
 	const gl = useThree((state) => state.gl);
 	useLayoutEffect(() => {
+		const marker=file.endsWith("interior.glb")?"interiorReady":"vesselReady";
+		gl.domElement.dataset[marker]="true";
 		const lit = new Set<MeshStandardMaterial>();
 		scene.traverse((item) => {
 			if (!(item instanceof Mesh)) return;
@@ -145,21 +161,53 @@ function Model({ file, time }: { file: string; time: ShipClock }) {
 		const restore = [...lit].map((material) => projectWaterLight(material, time));
 		gl.shadowMap.needsUpdate = true;
 		return () => {
+			delete gl.domElement.dataset[marker];
 			for (const reset of restore) reset();
 			gl.shadowMap.needsUpdate = true;
 		};
-	}, [scene, gl, time]);
+	}, [scene, gl, time, file]);
 	return <primitive object={scene} />;
 }
 
-type Props = { position: number; bridge: boolean };
+function MooringLine({time,position}:{time:ShipClock;position:number}) {
+	const line=useRef<Mesh>(null);
+	const lastPull=useRef(0);
+	const rope=useMemo(()=>{
+		const nodes=[new Vector3(4.5,.46,3.52),new Vector3(5.1,-.85,4.23),new Vector3(6.7,-1.62,4.52),new Vector3(8.4,-1.06,4.13),new Vector3(9.4,.36,3.32)];
+		const base=new TubeGeometry(new CatmullRomCurve3(nodes),36,.034,7,false);
+		const loaded=nodes.map((v,i)=>v.clone().add(new Vector3(0,i===0||i===4?0:.48*Math.sin(i*.8),i===0||i===4?0:.31)));
+		const tension=new TubeGeometry(new CatmullRomCurve3(loaded),36,.034,7,false);
+		base.morphAttributes.position=[tension.attributes.position.clone()];
+		base.morphAttributes.normal=[tension.attributes.normal.clone()];
+		tension.dispose();
+		return base;
+	},[]);
+	useEffect(()=>()=>rope.dispose(),[rope]);
+	useFrame(()=>{
+		const t=time.value;
+		const pulse=Math.max(0,Math.sin(t*.168+Math.sin(t*.061)*.47))**6;
+		if(line.current?.morphTargetInfluences)line.current.morphTargetInfluences[0]=.16+.64*pulse+.08*Math.sin(t*.71);
+		if(position>=4.62&&position<7.7&&pulse>.74&&lastPull.current<=.74&&!document.hidden)
+			window.dispatchEvent(new Event("artyx:cable"));
+		lastPull.current=pulse;
+	});
+	return <mesh ref={line} name="Mooring line" args={[rope]}>
+		<meshStandardMaterial color="#565547" roughness={.91}/>
+	</mesh>;
+}
 
-export default function Wreck({ position, bridge }: Props) {
+type Props = { position: number; bridge: boolean; time: ShipClock };
+
+export default function Wreck({ position, bridge, time }: Props) {
 	const ship = useRef<Group>(null);
-	const time = useMemo<ShipClock>(() => ({ value: 0 }), []);
-	useFrame((_, delta) => {
-		if (!document.hidden && position > 2.7) time.value += Math.min(delta, 0.08);
-	}, -1);
+	const approach = position > 2.25;
+	const belowSchool = position > 3.15;
+	useEffect(() => {
+		if (approach) useLoader.preload(GLTFLoader, "/models/wreck-exterior.glb");
+	}, [approach]);
+	useEffect(() => {
+		if (belowSchool) useLoader.preload(GLTFLoader, "/models/wreck-interior.glb");
+	}, [belowSchool]);
 	const screen = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], []);
 	const projection = useRef({ position: -1, width: 0, height: 0 });
 	useFrame(({ camera, size }) => {
@@ -198,18 +246,21 @@ export default function Wreck({ position, bridge }: Props) {
 		);
 	});
 
-	if (position < 2.7) return null;
+	if (position < 2.7 || (!bridge && position > 8.55)) return null;
+	const nearCabin = position > 5.42 && (bridge || position < 6.75);
 	return (
 		<group ref={ship} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
+			{bridge && position > 5.85 && <WindowWater time={time} />}
+			<MooringLine time={time} position={position} />
 			<Suspense fallback={null}>
 				<Model file="/models/wreck-exterior.glb" time={time} />
 			</Suspense>
-			{position > 4.95 && (
+			{(nearCabin || (bridge && position > 4.45)) && (
 				<Suspense fallback={null}>
 					<Model file="/models/wreck-interior.glb" time={time} />
 				</Suspense>
 			)}
-			{position > 4.95 && (
+			{nearCabin && (
 				<>
 					<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />
 					<HangingLead anchor={[0.85, 2.5, 1.27]} phase={2.8} scale={0.81} time={time} />
@@ -240,7 +291,7 @@ export default function Wreck({ position, bridge }: Props) {
 				distance={5.2}
 				decay={1.65}
 			/>
-			{position > 4.95 && (
+			{nearCabin && (
 				<>
 					<pointLight
 						position={[-0.65, 2.31, 1.56]}
@@ -248,17 +299,17 @@ export default function Wreck({ position, bridge }: Props) {
 						intensity={2.6}
 						distance={4.5}
 					/>
-					<pointLight position={[-.87,1.31,-2.1]} color="#ffb866" intensity={.38} distance={1.32} />
+
 					<pointLight
 						position={[-1.94, 2.31, -1.65]}
 						color="#ffbe88"
-						intensity={10.5}
+						intensity={6.7}
 						distance={5.0}
 					/>
 					<pointLight
 						position={[1.66, 2.28, -1.15]}
 						color="#8dcdd3"
-						intensity={5.2}
+						intensity={6.1}
 						distance={6}
 					/>
 				</>

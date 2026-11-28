@@ -4,7 +4,7 @@ test("Прокрутка ведёт через люк в рубку, снару�
 	await page.getByRole("link", { name: "Начать погружение" }).click();
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S1");
 	await page.locator("#hatch").evaluate((el) => el.scrollIntoView());
-	await expect(page.getByRole("link", { name: /Войти/ })).toHaveCount(0);
+	await expect(page.locator("#hatch").getByRole("link", { name: "Войти" })).toBeInViewport();
 	const height = await page.locator("#hatch").evaluate((el) => el.clientHeight);
 	await page.mouse.wheel(0, height);
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S7");
@@ -152,4 +152,19 @@ test("При подходе и отходе текст остаётся на п�
 		});
 		expect(error).toBeLessThan(1);
 	}
+});
+
+test("От люка можно спуститься к разлому и вернуться по обеим веткам", async ({ page }) => {
+	await page.goto("/#hatch");
+	await page.getByRole("link", {name:"Продолжить снаружи"}).click();
+	await expect(page.locator("canvas")).toHaveAttribute("data-pose","7.000e");
+	await page.locator("#rift").evaluate(el=>el.scrollIntoView());
+	await expect(page.locator("footer .depth")).toHaveText(/115 м/);
+	await page.locator("#rift").getByRole("button",{name:"Контакты"}).click();
+	await expect(page.locator("dialog a")).toHaveCount(3);
+	await page.keyboard.press("Escape");
+	await page.locator("#rift").getByRole("link",{name:"К кораблю"}).click();
+	await expect(page.locator("#hatch")).toBeFocused();
+	await page.locator("#hatch").getByRole("link",{name:"Войти"}).click();
+	await expect(page.locator("canvas")).toHaveAttribute("data-pose","7.000b");
 });

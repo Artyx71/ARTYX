@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { contacts, email } from "../../shared/contacts";
-import { chapters, isBridge, depths } from "./model/route";
+import { chapters, isBridge, routeDepth, sceneIndex } from "./model/route";
 import { Mix } from "./audio/Mix";
 const Ocean = dynamic(() => import("./Ocean"), { ssr: false });
 const titles = [
@@ -15,7 +15,9 @@ const titles = [
 	"Люк",
 	"Коридор",
 	"Рубка",
-	"Внешний рейд",
+	"Корма",
+	"Склон",
+	"Край разлома",
 ];
 function Links() {
 	const [message, setMessage] = useState("");
@@ -57,10 +59,11 @@ export default function Experience() {
 	const dialog = useRef<HTMLDialogElement>(null),
 		mix = useRef<Mix | null>(null),
 		first = useRef<HTMLElement>(null);
+	const nativeProgress = useRef(0);
 	const failure = useCallback(() => setLive(false), []);
 	const route = chapters(bridge);
 	const index = Math.min(route.length - 1, Math.round(position)),
-		scene = !bridge && index === 7 ? 9 : index;
+		scene = sceneIndex(index, bridge);
 	useEffect(() => {
 		const media = matchMedia("(prefers-reduced-motion: reduce)");
 		const apply = () => setLive(!media.matches);
@@ -84,6 +87,7 @@ export default function Experience() {
 				window.scrollTo({top: progress * height, behavior: "instant"});
 			}
 			progress = Math.max(0, window.scrollY / height);
+			nativeProgress.current = progress;
 			setPosition(progress);
 		};
 		apply();
@@ -103,6 +107,18 @@ export default function Experience() {
 		};
 	}, []);
 	useEffect(() => mix.current?.update(position, bridge), [position, bridge]);
+	function takeBranch(event: React.MouseEvent<HTMLAnchorElement>, id: "exterior" | "corridor") {
+		if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		History.prototype.replaceState.call(history, history.state, "", "#hatch");
+		History.prototype.pushState.call(history, history.state, "", "#" + id);
+		setBridge(id === "corridor");
+		requestAnimationFrame(() => requestAnimationFrame(() => {
+			const section = document.getElementById(id);
+			section?.focus({ preventScroll: true });
+			section?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+		}));
+	}
 	async function toggle() {
 		setBusy(true);
 		try {
@@ -131,7 +147,7 @@ export default function Experience() {
 					} as React.CSSProperties
 				}
 			>
-				{live && <Ocean position={position} bridge={bridge} onFailure={failure} />}
+				{live && <Ocean position={position} nativeProgress={nativeProgress} bridge={bridge} onFailure={failure} />}
 			</div>
 			<div className="scrim" />
 			<header>
@@ -162,9 +178,9 @@ export default function Experience() {
 					className="chapter"
 					key={id}
 					id={id}
-					tabIndex={id === "hatch" ? -1 : undefined}
+					tabIndex={i >= 6 ? -1 : undefined}
 					ref={i === 0 ? first : undefined}
-					aria-label={titles[!bridge && i === 7 ? 9 : i]}
+					aria-label={titles[sceneIndex(i, bridge)]}
 				>
 					{i === 0 && (
 						<div className="hero">
@@ -175,6 +191,18 @@ export default function Experience() {
 							<a className="start" href="#waterline">
 								<b aria-hidden="true">↓</b>Начать погружение
 							</a>
+						</div>
+					)}
+					{id === "hatch" && (
+						<div className="exit">
+							<a className="action" href="#corridor" onClick={(event) => takeBranch(event,"corridor")}>Войти</a>
+							<a className="action" href="#exterior" onClick={(event) => takeBranch(event,"exterior")}>Продолжить снаружи</a>
+						</div>
+					)}
+					{id === "rift" && (
+						<div className="exit">
+							<a className="action" href="#hatch">К кораблю</a>
+							<button className="action" onClick={() => dialog.current?.showModal()}>Контакты</button>
 						</div>
 					)}
 					{id === "terminal" && (
@@ -205,7 +233,7 @@ export default function Experience() {
 			))}
 			<footer aria-label="Глубиномер">
 				<span className="depth">
-					<i /> {String(depths[index] || 0).padStart(3, "0")} м
+					<i /> {String(routeDepth(position, bridge)).padStart(3, "0")} м
 				</span>
 				<span>{titles[scene]}</span>
 			</footer>

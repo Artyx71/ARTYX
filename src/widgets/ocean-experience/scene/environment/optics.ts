@@ -39,9 +39,19 @@ float fbm(vec2 p) {
 uniform sampler2D clouds;
 vec3 sky(vec3 dir) {
   vec2 uv=vec2(.5+atan(dir.x,-dir.z)/6.283185, asin(clamp(dir.y,0.,1.))/1.570796);
-  uv.x+=time*.000135;
-  vec3 bank=texture2D(clouds,uv).rgb;
-  return mix(vec3(.64,.71,.74),bank,smoothstep(0.,.045,dir.y));
+  float height=uv.y;
+  // Нижняя гряда медленнее верхних перистых облаков; слои сходятся в воздушной дымке у горизонта.
+  uv.x+=.018+time*.000092;
+  uv.y=pow(height,.78);
+  vec3 high=texture2D(clouds,uv).rgb;
+  vec2 lowerUV=vec2(uv.x+.312-time*.00016,uv.y*.74+.018);
+  vec3 lower=texture2D(clouds,lowerUV).rgb;
+  float gap=dot(normalize(vec3(-.34,.47,-.91)),dir);
+  float shadow=(1.-smoothstep(.35,.55,dot(lower,vec3(.23,.64,.13))));
+  vec3 bank=mix(high,lower*.90,shadow*.38*(1.-smoothstep(.80,.99,gap)));
+  bank=(bank-vec3(.47,.51,.54))*1.13+vec3(.46,.50,.53);
+  bank+=vec3(.052,.051,.046)*smoothstep(.91,.998,gap);
+  return mix(vec3(.52,.61,.65),max(bank,vec3(.10)),smoothstep(0.,.07,dir.y));
 }
 vec3 seaMist(vec3 dir,float depth) {
   float trans=exp(-depth*.027);

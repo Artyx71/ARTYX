@@ -1,7 +1,7 @@
 import * as T from "three";
 
 const tau = 2 * Math.PI;
-export function makeJelly(detailed = true) {
+export function makeJelly(detailed = true, shallowSkylight = false) {
 	const group = new T.Group(),
 		bell = new T.Group(),
 		strips = new T.Group();
@@ -63,6 +63,7 @@ export function makeJelly(detailed = true) {
 		depthWrite: false,
 		forceSinglePass: true,
 	});
+	if (shallowSkylight) glass.defines = { ...glass.defines, SHALLOW_JELLY_SKYLIGHT: 1 };
 	glass.onBeforeCompile = (s) => {
 		s.vertexShader =
 			"varying vec3 jLocal;\n" +
@@ -83,6 +84,14 @@ export function makeJelly(detailed = true) {
 			granular*=clamp(1.-fwidth(jLocal.x)*100.,0.,1.);
 			diffuseColor.a = .115+.33*edge+.08*(1.-r)+.045*ribs;
 			outgoingLight += vec3(.105,.149,.13)*(.21+.79*edge+.25*ribs)+.018*granular;
+			#ifdef SHALLOW_JELLY_SKYLIGHT
+				// Рассеяние от просвета за левой стеной подчёркивает край купола и внутренние каналы.
+				vec3 key=normalize(mat3(viewMatrix)*normalize(vec3(-.55,.89,-.37)));
+				float lit=.20+.80*max(dot(normal,key),0.);
+				float crest=smoothstep(-.12,.20,jLocal.y);
+				outgoingLight+=vec3(.36,.61,.69)*lit*(.29*crest+.95*edge+.27*ribs);
+				diffuseColor.a += .06*crest + .10*edge*lit;
+			#endif
 			#include <opaque_fragment>
 		`,
 			);

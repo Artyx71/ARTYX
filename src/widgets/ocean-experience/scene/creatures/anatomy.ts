@@ -14,6 +14,11 @@ function mesh(vertices: number[], triangles: number[], colors: number[]) {
 	return g;
 }
 
+function headContour(x: number, s: number) {
+	const rostrum = 1 - T.MathUtils.smoothstep(x, -4.5, -2.5);
+	return s > 0 ? T.MathUtils.lerp(s, Math.pow(s, .73), rostrum) : s;
+}
+
 // Сечения задают высоту центра, полуоси и характерную плоскую верхнюю челюсть.
 function body(sections: Ring[], size: number, whale: boolean) {
 	const vertices: number[] = [],
@@ -39,7 +44,7 @@ function body(sections: Ring[], size: number, whale: boolean) {
 				: 0;
 			const grooves = (0.5 + 0.5 * Math.cos(a * 50 + 0.84 * Math.sin(3 * u) - 1.2 * u)) ** 3;
 			const radius = 1 - 0.038 * throat * grooves;
-			const y = ring.y + s * Math.max(0.007, ring.z) * radius;
+			const y = ring.y + (whale ? headContour(ring.x, s) : s) * Math.max(0.007, ring.z) * radius;
 			vertices.push(ring.x, y, co * Math.max(0.007, width) * radius);
 			const mottling = 0.045 * Math.sin(38 * u + 4 * a) * Math.cos(18 * a - 21 * u);
 			c.copy(low).lerp(
@@ -93,16 +98,16 @@ function blade(outline: Point[], center: Point, top: string, bottom: string, thi
 
 const whaleProfile: Ring[] = [
 	[-6.4, 0.45, 0.01, 0.015],
-	[-6.2, 0.44, 0.31, 0.52],
-	[-5.55, 0.36, 0.62, 1.02],
-	[-4.62, 0.23, 0.92, 1.31],
+	[-6.2, 0.42, 0.25, 0.60],
+	[-5.55, 0.34, 0.52, 1.13],
+	[-4.62, 0.20, 0.87, 1.38],
 	[-3.25, 0.1, 1.24, 1.55],
 	[-1.7, 0.03, 1.48, 1.63],
 	[0.08, -0.03, 1.51, 1.5],
 	[1.7, -0.065, 1.21, 1.12],
 	[3.2, 0.035, 0.88, 0.69],
-	[4.7, 0.2, 0.51, 0.39],
-	[5.9, 0.24, 0.32, 0.23],
+	[4.7, 0.2, 0.57, 0.31],
+	[5.9, 0.24, 0.36, 0.21],
 	[6.85, 0.26, 0.18, 0.16],
 	[7.28, 0.29, 0.05, 0.07],
 ];
@@ -151,6 +156,10 @@ function whaleSkin(clock: { value: number }) {
 			float pale=smoothstep(.40,.79,broad*.64+.36*marbling);
 			diffuseColor.rgb *= .84+.23*marbling+.17*pale+.16*grit;
 			diffuseColor.rgb+=vec3(.024,.030,.027)*pale*pale*(.3+.7*grit);
+			float flank=smoothstep(-.65,.58,p.y)*(1.-smoothstep(.45,1.5,p.y));
+			float fold=skinNoise(vec3(p.x*1.65,p.y*15.,p.z*8.)+broad*.8);
+			float healed=smoothstep(.67,.79,fold)*smoothstep(.51,.72,marbling)*flank;
+			diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.35,.33),.27*healed);
 			float freckle=smoothstep(.64,.82,grit)*smoothstep(.45,.73,marbling);
 			diffuseColor.rgb+=vec3(.065,.072,.064)*freckle;
 			vec2 water=oceanPoint.xz*vec2(.64,.81)+vec2(.13,-.095)*wakeTime;
@@ -273,7 +282,7 @@ export function makeWhale(clock = { value: 0 }) {
 			f = (x - a[0]) / (b[0] - a[0]);
 		return new T.Vector3(
 			x,
-			T.MathUtils.lerp(a[1], b[1], f) + Math.sin(angle) * T.MathUtils.lerp(a[2], b[2], f),
+			T.MathUtils.lerp(a[1], b[1], f) + headContour(x, Math.sin(angle)) * T.MathUtils.lerp(a[2], b[2], f),
 			Math.cos(angle) * T.MathUtils.lerp(a[3], b[3], f),
 		);
 	};
@@ -319,6 +328,11 @@ export function makeWhale(clock = { value: 0 }) {
 				}
 			}
 		}
+		// Две овальные створки дыхала утоплены в невысоких валиках темени.
+		const crown = at(-3.03, 1.39);
+		detail(crown, [.244, .065, .092], "#536064", .07);
+		crown.y += .047;
+		detail(crown, [.168, .023, .048], "#202e32", .07);
 		const eye = at(-2.85, 0.21);
 		eye.z += side * 0.018;
 		detail(eye, [0.21, 0.115, 0.058], "#3b4a4e", -0.08);
@@ -389,7 +403,7 @@ function tailWave(x: number, phase: number) {
 	return 1.29 * u ** 1.65 * Math.sin(phase - 1.38 * u);
 }
 
-export function swimPose(whale: ReturnType<typeof makeWhale>, phase: number, effort = 1) {
+export function swimPose(whale: ReturnType<typeof makeWhale>, phase: number, effort = 1, bank = 0) {
 	const stroke = phase + 0.12 * Math.sin(phase + 0.34);
 	whale.hull.morphTargetInfluences![0] = effort * Math.sin(stroke);
 	whale.hull.morphTargetInfluences![1] = effort * Math.cos(stroke);
@@ -405,7 +419,7 @@ export function swimPose(whale: ReturnType<typeof makeWhale>, phase: number, eff
 	whale.flippers.forEach((fin, i) => {
 		const side = i === 0 ? -1 : 1;
 		fin.rotation.set(
-			side *
+			bank * .42 + side *
 				(0.085 +
 					0.11 * (1 - effort) +
 					(0.07 + effort * 0.17) * Math.sin(stroke - 0.74 + i * 0.27)),

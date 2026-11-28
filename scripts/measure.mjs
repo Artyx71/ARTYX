@@ -16,7 +16,14 @@ const route = [
 	"exterior",
 	"corridor",
 	"terminal",
+	"shelf",
+	"rift",
 ];
+const checkpoints = {
+	school: { shot: "S3" },
+	wreck: { shot: "S5", ready: "vessel-ready" },
+	rift: { shot: "S11", ready: "rift-ready" },
+};
 
 async function measureHold(page, shot, duration) {
 	const snapshot = () => page.evaluate(() => {
@@ -25,7 +32,7 @@ async function measureHold(page, shot, duration) {
 		const gl = renderer.getContext();
 		const scene = window.perfScenes.find((scene) => scene.children.some((o) => o.isHemisphereLight));
 		const objects = {};
-		for (const name of ["Herring gull", "Atlantic herring", "Polar cod", "Suspended_hook", "Coastal shelf"]) {
+		for (const name of ["Herring gull", "Atlantic herring", "Polar cod", "Suspended_hook", "Coastal shelf", "Rift cliffs", "Rift moon jelly"]) {
 			const object = scene.getObjectByName(name);
 			if (!object?.visible) continue;
 			let visible = true;
@@ -95,7 +102,8 @@ async function measureHold(page, shot, duration) {
 			matrixDelta: +Math.max(...state.matrix.map((v, i) => Math.abs(v - prior.matrix[i]))).toFixed(5) };
 	}
 	if (shot === "S5" && !motion["Coastal shelf"]?.instances) throw Error("Скан скалы отсутствует на S5");
-	const expectedMotion = { S0: ["Herring gull"], S3: ["Atlantic herring"], S5: ["Suspended_hook", "Polar cod"] };
+	if (shot === "S11" && !motion["Rift cliffs"]?.instances) throw Error("Скальная кромка отсутствует на S11");
+	const expectedMotion = { S0: ["Herring gull"], S3: ["Atlantic herring"], S5: ["Suspended_hook", "Polar cod"], S11: ["Rift moon jelly"] };
 	for (const name of expectedMotion[shot]) {
 		if (!(motion[name]?.matrixDelta > 0)) throw Error("Отсутствует движение " + name + " на " + shot);
 	}
@@ -104,8 +112,16 @@ async function measureHold(page, shot, duration) {
 		const percentile = (p) => +gaps[Math.ceil(p * gaps.length)-1].toFixed(2);
 		return {frames: gaps.length, p50: percentile(.5), p95: percentile(.95), max: percentile(1)};
 	};
+	// Прежний прогон снимал S3 и S5 восемь секунд. Сохраняем такой же интервал из текущего замера.
+	let elapsed = 0;
+	const previousWindow = samples.gaps.filter(gap => {
+		const include = elapsed < 8000;
+		elapsed += gap;
+		return include;
+	});
 	return { shot, durationMs: +samples.duration.toFixed(2), ...timing(samples.gaps),
 		observedRenders: timing(samples.rendered), pose: after.pose, buffer: after.buffer,
+		firstEightSeconds: timing(previousWindow),
 		drawCalls: after.calls, triangles: after.triangles, motion, imageChangedPercent: imageDifference };
 }
 
@@ -160,6 +176,7 @@ async function measure(browser, width, height) {
 		});
 		const surface = await measureHold(page, "S0", 20_000);
 		const holds = [surface];
+		let previousPathBytes;
 		await page.getByRole("button", { name: "Включить звук" }).click();
 		await page.getByRole("button", { name: "Выключить звук" }).waitFor();
 		for (const [index, hash] of route.entries()) {
@@ -167,14 +184,23 @@ async function measure(browser, width, height) {
 			await page.evaluate((hash) => {
 				location.hash = hash;
 			}, hash);
-			const pose = (index >= 8 ? index - 1 : index).toFixed(3) + (hash === "exterior" ? "e" : "b");
+			const outer = ["exterior", "shelf", "rift"].includes(hash);
+			const position = {corridor: 7, terminal: 8, shelf: 8, rift: 9}[hash] ?? index;
+			const pose = position.toFixed(3) + (outer ? "e" : "b");
 			await page.waitForFunction(
 				(pose) => document.querySelector("canvas")?.dataset.pose === pose,
 				pose,
 			);
-			if (hash === "school" || hash === "wreck") {
+			const checkpoint = checkpoints[hash];
+			if (checkpoint) {
+				if (checkpoint.ready) await page.locator(`canvas[data-${checkpoint.ready}="true"]`).waitFor();
 				await page.waitForLoadState("networkidle");
-				holds.push(await measureHold(page, "S" + index, 8_000));
+				holds.push(await measureHold(page, checkpoint.shot, 20_000));
+			}
+			if (hash === "terminal") {
+				await page.locator('canvas[data-interior-ready="true"]').waitFor();
+				await page.waitForLoadState("networkidle");
+				previousPathBytes = total();
 			}
 		}
 		await page.waitForLoadState("networkidle");
@@ -182,6 +208,7 @@ async function measure(browser, width, height) {
 		const assets = [
 			"iceberg.glb",
 			"coastal-shelf.glb",
+			"rift.glb",
 			"wreck-exterior.glb",
 			"wreck-interior.glb",
 			"drone.ogg",
@@ -202,6 +229,7 @@ async function measure(browser, width, height) {
 			...gpu,
 			surfaceReadyMs: +surfaceReadyMs.toFixed(1),
 			coldBytes,
+			previousPathBytes,
 			routeBytes: total(),
 			shot: surface.shot,
 			durationMs: surface.durationMs,

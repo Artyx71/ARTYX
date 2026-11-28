@@ -4,8 +4,8 @@
 
 | ID | Экспорт | Размеры X × Y × Z, м | Треугольники | Подгрузка |
 |---|---|---|---:|---|
-| wreck-exterior | public/models/wreck-exterior.glb | 26,11 × 12,87 × 8,48 | 55 008 | На подходе к стае, progress главы 2,7 |
-| wreck-interior | public/models/wreck-interior.glb | 6,98 × 2,89 × 6,15 | 17 431 | При подходе к кораблю, progress главы 4,95 |
+| wreck-exterior | public/models/wreck-exterior.glb | 26,11 × 12,87 × 8,48 | 55 872 | На подходе к стае, progress главы 2,7 |
+| wreck-interior | public/models/wreck-interior.glb | 6,98 × 2,89 × 6,15 | 17 331 | При подходе к кораблю, progress главы 5,42 |
 | bathymetric-chart | chart.jpg, встроена в GLB интерьера | 384 × 480 px | — | Вместе с приборами |
 | green_metal_rust | Rob Tuytel, [Green Metal Rust](https://polyhaven.com/a/green_metal_rust), CC0 | 1024 × 1024 px | — | Окрашенный корпус, рамы, интерьер и консоль |
 | metal_plate_02 | Rob Tuytel, [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), CC0 | 1024 × 1024 px | — | Оголённые листы, палубное оборудование и основания оконных рам |

@@ -1,6 +1,6 @@
-import { useLoader } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { InstancedMesh, Mesh, MeshStandardMaterial, Object3D } from "three";
+import { Camera, DynamicDrawUsage, Frustum, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { floorHeight, ledges } from "./layout";
 
@@ -16,22 +16,43 @@ export function CoastalShelf() {
 		material.roughness = .85;
 		material.normalScale.setScalar(.8);
 		const mesh = new InstancedMesh(scan.geometry, material, ledges.length);
+		mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+		mesh.frustumCulled = false;
+		scan.geometry.computeBoundingBox();
 		const transform = new Object3D();
-		ledges.forEach(([x,z,angle,span,rise], i) => {
+		const placements = ledges.map(([x,z,angle,span,rise], i) => {
 			transform.position.set(x, floorHeight(x,z)-.38*rise, z);
 			transform.scale.set(span, rise, span);
 			transform.rotation.set(.027*Math.sin(i*3.2), angle, .042*Math.cos(i));
 			transform.updateMatrix();
-			mesh.setMatrixAt(i,transform.matrix);
+			return {
+				matrix: transform.matrix.clone(),
+				bounds: scan.geometry.boundingBox!.clone().applyMatrix4(transform.matrix),
+			};
 		});
 		mesh.name = "Coastal shelf";
 		mesh.receiveShadow = true;
-		mesh.computeBoundingSphere();
-		return mesh;
+		const frustum = new Frustum();
+		const view = new Matrix4(), previous = new Matrix4();
+		function update(camera: Camera) {
+			camera.updateMatrixWorld();
+			view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+			if (previous.equals(view)) return;
+			previous.copy(view);
+			frustum.setFromProjectionMatrix(view);
+			mesh.count = 0;
+			for (const {matrix, bounds} of placements) {
+				if (frustum.intersectsBox(bounds)) mesh.setMatrixAt(mesh.count++, matrix);
+			}
+			mesh.visible = mesh.count > 0;
+			mesh.instanceMatrix.needsUpdate = true;
+		}
+		return {mesh, update};
 	}, [asset]);
 	useEffect(() => () => {
-		shelf.material.dispose();
-		shelf.dispose();
+		shelf.mesh.material.dispose();
+		shelf.mesh.dispose();
 	}, [shelf]);
-	return <primitive object={shelf} />;
+	useFrame(({camera}) => shelf.update(camera));
+	return <primitive object={shelf.mesh} />;
 }

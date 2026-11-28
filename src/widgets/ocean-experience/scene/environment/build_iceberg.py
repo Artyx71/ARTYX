@@ -48,6 +48,31 @@ def ice_point(a, h):
     bowl = math.exp(-((x - 2.4) / 4.7)**2 - ((z + .8) / 6)**2)
     y -= 3.25 * lip_height * bowl
     notch = math.exp(-((h - .3) / .85)**2) * (.5 + .5 * math.cos(a * 4 + .8))
+    if h > 0:
+        # Северный срез смят при отколе. Горизонтальные уступы заканчиваются
+        # в трёх разных плоскостях излома, к западу гребень постепенно уходит в воду.
+        above = min(1., h / 2.5)
+        forward = max(0., math.sin(a))
+        dent = math.exp(-((a - 2.14) / .23)**2)
+        shelf = math.exp(-((a - 1.77) / .37)**2)
+        shoulder = math.exp(-((h - 5.6) / 2.4)**2)
+        undercut = math.exp(-((h - 2.2) / 1.65)**2)
+        lean = 2.7 * math.exp(-((x - .5) / 3.7)**2)
+        y += above * (.29 * x - 2.4 - 1.9 * dent - lean * forward)
+        z += above * (shelf * (3.8 * shoulder - 2.4 * undercut)
+                      - dent * (2.7 + .23 * h) + .085 * x * forward)
+        x += above * (.105 * h + 1.25 * math.sin(a * 3. + h * .115))
+        # Две плоскости крупного откола пересекают старый округлый край.
+        # Под полкой скол отступает вглубь, и ледяной козырёк перекрывает нижнюю стенку.
+        if math.sin(a) > .10:
+            joint = math.exp(-((x + .15 * h + 2.35) / .59)**2)
+            ledge = .5 + .5 * math.tanh((h - 3.6) / .32)
+            overhang = math.exp(-((x + 1.5) / 5.1)**2)
+            front = min(7.05 - .15 * x, 7.2 + .28 * x) + .16 * h
+            front += (2.6 * ledge - .85) * overhang - 1.2 * joint
+            front += .15 * math.sin(2.6 * x + .42 * h) + .07 * math.sin(5.8 * x - .33 * h)
+            z += min(0., front - z) * min(1., h / 1.25)
+
     return (x - .62 * notch * math.cos(a), y, z - .62 * notch * math.sin(a))
 
 

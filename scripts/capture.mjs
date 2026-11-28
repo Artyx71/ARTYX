@@ -15,6 +15,8 @@ const keys = [
 	"corridor",
 	"terminal",
 	"exterior",
+	"shelf",
+	"rift",
 ];
 for (const [mode, width, height] of posters
 		? [
@@ -47,7 +49,7 @@ for (const [mode, width, height] of posters
 			await page.locator("canvas[data-scene-ready=true]").waitFor({ timeout: 60000 });
 		if (posters)
 			await page.addStyleTag({
-				content: "header,footer,.chapter>*,.scrim{visibility:hidden!important}",
+				content: ".dive > :not(.stage),nextjs-portal{opacity:0!important}",
 			});
 		for (const [i, id] of keys.entries()) {
 			if (selected && !selected.includes(id)) continue;
@@ -63,9 +65,13 @@ for (const [mode, width, height] of posters
 				await page.waitForFunction(
 					([n, branch]) =>
 						document.querySelector("canvas")?.dataset.pose === n.toFixed(3) + branch,
-					[i === 9 ? 7 : i, i === 9 ? "e" : "b"],
+					[i >= 9 ? i - 2 : i, i >= 9 ? "e" : "b"],
 				);
-			if (i >= 5 && mode !== "static") await page.waitForLoadState("networkidle");
+			if (i >= 5 && mode !== "static") {
+				if (i >= 10) await page.locator("canvas[data-rift-ready]").waitFor({timeout:60000});
+				if (i <= 9) await page.locator(i>=6&&i<=8?"canvas[data-interior-ready]":"canvas[data-vessel-ready]").waitFor({timeout:60000});
+				await page.waitForLoadState("networkidle");
+			}
 			await page.waitForTimeout(i === 2 ? 1800 : 500);
 			await page.evaluate(
 				() =>
@@ -79,7 +85,7 @@ for (const [mode, width, height] of posters
 				...(posters ? { type: "png" } : { type: "jpeg", quality: 88 }),
 			});
 			if (mode !== "static") {
-				const pose = (i === 9 ? 7 : i).toFixed(3) + (i === 9 ? "e" : "b");
+				const pose = (i >= 9 ? i - 2 : i).toFixed(3) + (i >= 9 ? "e" : "b");
 				const capturedPose = await page.locator("canvas[data-scene-ready]").getAttribute("data-pose");
 				if (capturedPose !== pose) throw Error("Камера сменила положение во время захвата "+id);
 			}

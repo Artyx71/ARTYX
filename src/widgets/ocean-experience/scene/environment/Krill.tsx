@@ -58,9 +58,9 @@ export function Krill({balanced,time}:{balanced:boolean;time:{value:number}}) {
 				gl_Position=projectionMatrix*mvPosition;
 			`);
 		};
-		const count=balanced?74:145;
+		const count=balanced?108:208;
 		const mesh=new InstancedMesh(shrimp(),material,count);
-		const center=[[-2.1,-3.7,8.2],[5,-7.4,8.5],[-4,-11.4,5.5],[3,-16.8,8.3],[-3,-24.4,6.1]];
+		const center=[[-2.1,-3.7,8.2],[5,-7.4,8.5],[-4,-11.4,5.5],[3,-16.8,8.3],[-3,-24.4,6.1],[-3.8,-32.7,9.8],[3.2,-36.8,5.2],[8.1,-46.9,14.6]];
 		const transform=new Object3D();
 		let seed=7373;
 		const random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
@@ -69,7 +69,7 @@ export function Krill({balanced,time}:{balanced:boolean;time:{value:number}}) {
 			const u=random()-.5;
 			transform.position.set(x+6.8*u,y+Math.sin(4*u)*.8+(random()-.5)*1.32,z+u*2.9+(random()-.5)*3.4);
 			transform.rotation.set((random()-.5)*.42,-.84+random()*1.48,(random()-.5)*.58);
-			transform.scale.setScalar(.063+.046*random());
+			transform.scale.setScalar((.063+.046*random())*(y < -30 ? 1.55 : 1));
 			transform.updateMatrix();
 			mesh.setMatrixAt(i,transform.matrix);
 		}

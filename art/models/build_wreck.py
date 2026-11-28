@@ -39,6 +39,12 @@ paint('Brass',(.29,.19,.075),.64)
 paint('Rubber',(.018,.023,.021))
 paint('Porcelain',(.60,.55,.40),.18)
 paint('Keys',(.14,.13,.096),.16)
+paint('Key legends',(.18,.16,.12),.13)
+keys_tree=materials['Key legends'].node_tree
+keys_map=keys_tree.nodes.new('ShaderNodeTexImage')
+keys_map.image=data.images.load(str(ROOT/'keycaps.jpg'))
+keys_map.image.pack()
+keys_tree.links.new(keys_map.outputs['Color'],keys_tree.nodes.get('Principled BSDF').inputs['Base Color'])
 paint('Paper',(.48,.43,.29))
 chart = data.images.load(str(ROOT/'chart.jpg'))
 chart.pack()
@@ -72,7 +78,7 @@ for kind, filename, roughness in (
     if kind=='CRT':
         tree.links.new(node.outputs['Color'],shader.inputs['Emission Color'])
         shader.inputs['Coat Weight'].default_value=.48
-        shader.inputs['Coat Roughness'].default_value=.15
+        shader.inputs['Coat Roughness'].default_value=.25
         shader.inputs['IOR'].default_value=1.51
     if kind=='Dials':
         tree.links.new(node.outputs['Color'],shader.inputs['Emission Color'])
@@ -407,6 +413,13 @@ for left,right in zip((-3.84,-2.3,-.24,1.55),(-2.3,-.24,1.55,3.24)):
     cable(inset+[inset[0]],.025,'Rubber')
     for x,y,z in rim: bolt(x,y,z+.053,.030)
     face(inset,'Deadlight glass',[(0,0),(1,0),(1,1),(0,1)])
+    for x,y,z in (rim[0],rim[2]):
+        for dx in (-.047,.047):
+            box(x+dx,y,z+.064,.031,.088,.022,'Nickel')
+    for j in range(1,7):
+        u=j/7
+        px=rim[0][0]*(1-u)+rim[1][0]*u
+        rod((px,lower,-2.92),(px,lower,-2.884),.016,'Brass',8)
 box(-.32,.983,-2.96,7.06,.086,.22,'Marine paint')
 for x in (-2.30,-.24,1.55):
     cable([(x,2.52,-2.92),(x+.23,2.09,-2.884),(x+.50,1.86,-2.90)],.014,'Gunmetal')
@@ -732,7 +745,14 @@ for i in range(6):
 box(-.87,1.002,-2.18,1.33,.1,.43,'Rubber')
 for j in range(4):
     for i in range(14 if j<3 else 8):
-        box(-1.466+i*.089+j*.012,1.065,-2.32+j*.085,.074,.047,.064,'Keys')
+        x,z=-1.466+i*.089+j*.012,-2.32+j*.085
+        # Ступень у основания и фаска оставляют тень между отдельными колпачками.
+        foot=[(x+sx*.039,1.039,z+sz*.035) for sx,sz in ((-1,-1),(-1,1),(1,1),(1,-1))]
+        crown=[(x+(xx-x)*.80,1.097-.004*j,z+(zz-z)*.78) for xx,_,zz in foot]
+        for k in range(4):
+            n=(k+1)%4
+            face([foot[n],foot[k],crown[k],crown[n]],'Keys')
+        face(crown,'Key legends',[((i+u)/14,1-(j+v)/4) for u,v in ((0,0),(0,1),(1,1),(1,0))])
 box(-.63,1.065,-2.065,.47,.045,.065,'Keys')
 
 section='Instrument bank'

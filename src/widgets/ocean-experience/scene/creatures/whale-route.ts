@@ -1,16 +1,25 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 
-// Передняя дуга пересекает поле зрения, обратная проходит глубже вдоль открытой воды.
+// Горбач пересекает свет, обходит левый язык льда и ныряет к переднему остеклению судна.
 const course = new CatmullRomCurve3(
 	[
 		[8.3, -10.15, -4.9],
 		[1.5, -9.42, -1.8],
 		[-5.8, -9.75, -3.2],
-		[-8.05, -10.9, -7.25],
-		[-6.7, -13.35, -10.9],
-		[-2.75, -14.3, -9.85],
-		[3.2, -13.45, -7.55],
-		[7.5, -11.95, -6.85],
+		[-8.5, -11.7, -8.2],
+		[-10.4, -17.3, -16.8],
+		[-13.6, -18.2, -27],
+		[-11.4, -18.8, -37.8],
+		[-4.1, -19.7, -45.4],
+		[3.6, -23.5, -46.2],
+		[4.1, -31.9, -42.9],
+		[0.2, -38.1, -35.7],
+		[1.9, -44.7, -24.8],
+		[8.8, -46.4, -21.4],
+		[15.2, -43.1, -17.4],
+		[16.8, -32.8, -13.1],
+		[15.3, -23.3, -8.7],
+		[13.4, -15.4, -5.7],
 	].map((p) => new Vector3(...p)),
 	true,
 );
@@ -31,7 +40,7 @@ export function whaleRoutePose(seconds: number, point: Vector3, tangent: Vector3
 		phase = strokePhase(seconds);
 	const glide = ((seconds - 10.2) * Math.PI * 2) / 15.45;
 	const distance =
-		seconds * 0.82 + 0.12 * effort * Math.sin(phase - 1.15) - 0.23 * Math.sin(glide);
+		seconds * 1.02 + .38 * Math.sin(seconds * .071) + 0.12 * effort * Math.sin(phase - 1.15) - 0.23 * Math.sin(glide);
 	const fraction = (((distance % length) + length) % length) / length;
 	course.getPointAt(fraction, point);
 	// Направление определяется продольным отрезком корпуса, чтобы нос и хвост проходили поворот по дуге.
