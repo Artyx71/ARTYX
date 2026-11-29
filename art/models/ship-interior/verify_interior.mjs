@@ -1,5 +1,6 @@
 // Повторная проверка декодированных мешей, креплений, текстур и клипов всех трёх уровней.
 import assert from 'node:assert/strict';
+import {filteredRimIndices} from './rim_contract.mjs';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { createRequire } from 'node:module';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -74,10 +75,22 @@ function error(before,after){
 const baselineFile=resolve(baselinePath),baselineBytes=await readFile(baselineFile);
 const baseline=await io.read(baselineFile),root=baseline.getRoot(),oldNodes=root.listNodes();
 const baselineGeometry=geometry(baseline);assert.equal(baselineGeometry.triangles,17331);
+function materialSnapshot(material){
+ const factors=['getBaseColorFactor','getEmissiveFactor','getMetallicFactor','getRoughnessFactor','getAlphaMode','getAlphaCutoff','getDoubleSided','getNormalScale','getOcclusionStrength'];
+ const slots=['getBaseColorTexture','getMetallicRoughnessTexture','getNormalTexture','getOcclusionTexture','getEmissiveTexture'];
+ return {name:material.getName(),factors:factors.map(method=>[method,material[method]()]),
+  textures:slots.map(method=>[method,material[method]()?digest(material[method]().getImage()):null]),
+  extensions:material.listExtensions().map(extension=>({name:extension.extensionName,
+   values:['getClearcoatFactor','getClearcoatRoughnessFactor','getClearcoatNormalScale','getEmissiveStrength'].filter(method=>typeof extension[method]==='function').map(method=>[method,extension[method]()])}))};
+}
 const reports=[];
 for(const lod of selectedLods.length?selectedLods:['lod0','lod1','lod2']){
  const path=resolve(directory,'runtime',`wreck-interior-${lod}.glb`),bytes=await readFile(path),doc=await io.read(path);
  const nodes=doc.getRoot().listNodes();
+ for(const material of root.listMaterials()){
+  const counterpart=doc.getRoot().listMaterials().find(m=>m.getName()===material.getName());assert(counterpart);
+  assert.deepEqual(materialSnapshot(material),materialSnapshot(counterpart));
+ }
  assert.deepEqual(animations(doc),animations(baseline));
  for(let index=0;index<oldNodes.length;index++){
   const a=oldNodes[index],b=nodes[index];
@@ -87,7 +100,8 @@ for(const lod of selectedLods.length?selectedLods:['lod0','lod1','lod2']){
   const aa=a.getMesh().listPrimitives(),bb=b.getMesh().listPrimitives();assert.equal(aa.length,bb.length);
   for(let i=0;i<aa.length;i++){
    assert.equal(aa[i].getMaterial().getName(),bb[i].getMaterial().getName());
-   assert.deepEqual(aa[i].getIndices().getArray(),bb[i].getIndices().getArray());
+   if(a.getName()==='wreck-interior fittings'&&aa[i].getMaterial().getName()==='Nickel')assert.deepEqual(filteredRimIndices(a,aa[i]).kept,bb[i].getIndices().getArray());
+   else assert.deepEqual(aa[i].getIndices().getArray(),bb[i].getIndices().getArray());
    for(const semantic of aa[i].listSemantics())assert.deepEqual(aa[i].getAttribute(semantic).getArray(),bb[i].getAttribute(semantic).getArray());
   }
  }
@@ -96,7 +110,7 @@ for(const lod of selectedLods.length?selectedLods:['lod0','lod1','lod2']){
  const data=geometry(doc),dimensions=data.max.map((v,i)=>v-data.min[i]);
  const previousDimensions=baselineGeometry.max.map((v,i)=>v-baselineGeometry.min[i]);
  assert(dimensions.every((v,i)=>Math.abs(v-previousDimensions[i])<.025),'Изменение габарита');
- reports.push({lod,path,sha256:digest(bytes),baselineSha256:digest(baselineBytes),triangles:data.triangles,bounds:{min:data.min,max:data.max},dimensions,clipsExact:true,originalGeometryExact:true,screenExact:true,originalHierarchyExact:true,imageHashes:images(doc)});
+ reports.push({lod,path,sha256:digest(bytes),baselineSha256:digest(baselineBytes),triangles:data.triangles,bounds:{min:data.min,max:data.max},dimensions,clipsExact:true,originalGeometryExactExceptRim:true,removedOriginalRimTriangles:704,screenExact:true,originalMaterialsExact:root.listMaterials().length,originalHierarchyExact:true,imageHashes:images(doc)});
  console.log(lod,data.triangles,dimensions);
 }
 await writeFile(resolve(directory,'semantic-report.json'),JSON.stringify(reports,null,2)+'\n');

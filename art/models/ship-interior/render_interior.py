@@ -7,8 +7,8 @@ from mathutils import Vector
 
 ROOT=Path(__file__).resolve().parents[3]
 parser=argparse.ArgumentParser()
-parser.add_argument('--output',type=Path,default=ROOT/'review/HF-05/interior/studio')
-parser.add_argument('--model',type=Path,default=ROOT/'review/HF-05/interior/staging/interior-lod0.blend')
+parser.add_argument('--output',type=Path,default=ROOT/'review/HF-05/interior/revision2/studio')
+parser.add_argument('--model',type=Path,default=ROOT/'review/HF-05/interior/revision2/staging/interior-lod0.blend')
 parser.add_argument('--variant',choices=['before','after'],required=True)
 parser.add_argument('--shot',choices=['corridor','console','crt'],required=True)
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])

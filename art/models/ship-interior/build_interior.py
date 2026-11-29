@@ -13,7 +13,7 @@ from mathutils import Vector, Matrix
 ROOT = Path(__file__).resolve().parents[3]
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 parser = argparse.ArgumentParser()
-parser.add_argument('--output', type=Path, default=ROOT / 'review/HF-05/interior/staging')
+parser.add_argument('--output', type=Path, default=ROOT / 'review/HF-05/interior/revision2/staging')
 parser.add_argument('--lod', choices=['lod0', 'lod1', 'lod2'], default='lod0')
 args = parser.parse_args(argv)
 OUT = args.output.resolve()
@@ -193,6 +193,27 @@ def place_rod(a,b,radius,sides,radius2,material):
     ob.scale=(radius,(b-a).length,radius)
     ob['hf05_detail']=True
 
+# Исходный обод изолируется геометрически; прочие грани Nickel не затрагиваются.
+import bmesh
+removed_rim_triangles=0
+for ob in base.objects:
+    if ob.type!='MESH':continue
+    indices=[]
+    for poly in ob.data.polygons:
+        if ob.data.materials[poly.material_index].name!='Nickel':continue
+        def on_rim(index):
+            p=ob.matrix_world @ ob.data.vertices[index].co
+            source=(p.x,p.z,-p.y)
+            radial=math.hypot(source[0]-1.35,source[1]-1.20)
+            return abs(math.hypot(radial-.335,source[2]+1.214)-.029)<.00025
+        if all(on_rim(index) for index in poly.vertices):
+            indices.append(poly.index);removed_rim_triangles+=len(poly.vertices)-2
+    if indices:
+        mesh=bmesh.new();mesh.from_mesh(ob.data);mesh.faces.ensure_lookup_table()
+        bmesh.ops.delete(mesh,geom=[mesh.faces[index] for index in indices],context='FACES_ONLY')
+        mesh.to_mesh(ob.data);mesh.free();ob.data.update()
+assert removed_rim_triangles==704,removed_rim_triangles
+
 # Повторяемые кольца сохраняют общий меш; плоскости не получают лишних разбиений.
 builders={name:MeshBuilder('HF05 interior '+name,material) for name,material in [
  ('frames','Edges'),('castings','Gunmetal'),('enamel','Console enamel'),
@@ -329,6 +350,10 @@ for y,r in ((.23,.202),(.85,.216),(1.18,.213)):
 for j in range(8):
     a=j*math.tau/8
     bolt((1.35+.245*math.cos(a),.166,-1.52+.245*math.sin(a)),(0,1,0),.012)
+# Замкнутый круглый профиль обода сохраняет посадку исходных спиц и рукоятки.
+rim=MeshBuilder('HF05 reusable authored wheel rim','Nickel')
+rim.torus((1.35,1.20,-1.214),(0,0,1),.335,.029,(96,48,24)[LOD],(12,8,6)[LOD])
+rim.object()
 for builder in builders.values():
     if builder.faces:builder.object()
 # Архив сохраняет исходные проход, стекло и приборы; сокращаются только новые детали.
@@ -337,6 +362,7 @@ bpy.context.view_layer.update()
 for ob in extras.objects:
     if ob.type=='MESH':ob.data.calc_loop_triangles()
 report={'lod':args.lod,'blender':bpy.app.version_string,'seed':5002,'sourceSha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
+ 'removedOriginalRimTriangles':removed_rim_triangles,'authoredRimSegments':[(96,12),(48,8),(24,6)][LOD],
  'detailTriangles':sum(len(o.data.loop_triangles) for o in extras.objects if o.type=='MESH'),'instanceFamilies':len(instance_families),
  'groups':dict(Counter({name:sum(len(o.data.loop_triangles) for o in extras.objects if o.type=='MESH' and o.data.name==name) for name in {o.data.name for o in extras.objects if o.type=='MESH'}}))}
 bpy.ops.object.select_all(action='DESELECT')

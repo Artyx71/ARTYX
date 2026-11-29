@@ -1,5 +1,6 @@
 // Сжатие локальных кандидатов с проверкой текстур, анимации и экземпляров.
 import assert from 'node:assert/strict';
+import {removeOriginalRim,filteredRimIndices} from './rim_contract.mjs';
 import { createRequire } from 'node:module';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -107,6 +108,7 @@ await mkdir(resolve(output,'runtime'),{recursive:true});
 for(const lod of selectedLods.length?selectedLods:['lod0','lod1','lod2']){
  const baseline=await io.read(resolve(baselinePath));
  const baseSummary=summarize(baseline);
+ const rimRemoval=removeOriginalRim(baseline);
  const shared=new Map(baseline.getRoot().listTextures().filter(t=>t.getURI()).map(t=>[digest(t.getImage()),{uri:t.getURI(),bytes:t.getImage()}]));
  const details=await io.read(resolve(output,'staging',`interior-details-${lod}.glb`));
  for(const mesh of details.getRoot().listMeshes())for(const primitive of mesh.listPrimitives()){
@@ -138,11 +140,12 @@ for(const lod of selectedLods.length?selectedLods:['lod0','lod1','lod2']){
   if(!oldNode.getMesh())continue;
   for(let i=0;i<oldNode.getMesh().listPrimitives().length;i++){
    const a=oldNode.getMesh().listPrimitives()[i],b=newNode.getMesh().listPrimitives()[i];
-   assert.deepEqual(a.getIndices().getArray(),b.getIndices().getArray());
+   if(oldNode.getName()==='wreck-interior fittings'&&a.getMaterial().getName()==='Nickel')assert.deepEqual(filteredRimIndices(oldNode,a).kept,b.getIndices().getArray());
+   else assert.deepEqual(a.getIndices().getArray(),b.getIndices().getArray());
    for(const semantic of a.listSemantics())assert.deepEqual(a.getAttribute(semantic).getArray(),b.getAttribute(semantic).getArray());
   }
  }
- reports.push({lod,baseline:{path:baselinePath,sha256:digest(await readFile(baselinePath))},after,bytes:encoded.length,gzipBytes:gzipSync(encoded).length,sha256:digest(encoded),originalGeometryExact:true});
+ reports.push({lod,baseline:{path:baselinePath,sha256:digest(await readFile(baselinePath))},after,bytes:encoded.length,gzipBytes:gzipSync(encoded).length,sha256:digest(encoded),originalGeometryExactExceptRim:true,removedOriginalRimTriangles:rimRemoval.removedTriangles});
  console.log(lod,after.triangles,encoded.length,gzipSync(encoded).length);
 }
 await writeFile(resolve(output,'runtime-report.json'),JSON.stringify(reports,null,2)+'\n');
