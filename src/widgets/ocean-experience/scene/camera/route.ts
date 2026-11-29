@@ -43,6 +43,18 @@ const routes = {
 	exterior: [...surface, hatch, outside[2], outside[4], outside[6]],
 };
 
+// У двух углов раскрытия замедляем проход в малом окне, сохраняя исходную полилинию.
+function revealProgress(position:number) {
+	const width=.08;
+	for(const key of [4.62,5.52]) {
+		const delta=position-key;
+		if(Math.abs(delta)>=width)continue;
+		const u=Math.abs(delta)/width;
+		return key+Math.sign(delta)*width*u*u*(2-u);
+	}
+	return position;
+}
+
 export function cameraPose(
 	position: number,
 	bridge: boolean,
@@ -51,7 +63,7 @@ export function cameraPose(
 	target: Vector3,
 ) {
 	const path = bridge ? routes.bridge : routes.exterior;
-	const p = MathUtils.clamp(position, 0, path.length - 1);
+	const p = revealProgress(MathUtils.clamp(position, 0, path.length - 1));
 	const narrow = 1 - MathUtils.smoothstep(aspect, 0.65, 1.45);
 	if (!bridge && p >= 6) {
 		const t = (p - 6) / 3;
