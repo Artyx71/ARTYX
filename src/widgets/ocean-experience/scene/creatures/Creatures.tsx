@@ -28,6 +28,7 @@ export type FaunaCue = {
 	x: number;
 	y: number;
 	z: number;
+	point?: Readonly<{ x: number; y: number; z: number }>;
 	pan: number;
 	pass: number;
 };
@@ -248,6 +249,8 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 						x: p.x,
 						y: p.y,
 						z: p.z,
+						// Голос следует за источником, пока движется животное.
+						point: kind === "school" ? undefined : p,
 						pan: T.MathUtils.clamp(tmp.pan.x, -1, 1),
 						pass: s.pass,
 					},

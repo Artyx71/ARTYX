@@ -2821,13 +2821,15 @@
         "public/audio/",
         "docs/AUDIO.md",
         "art/ASSET_REGISTER.md",
-        "review/HF-08/"
+        "review/HF-08/",
+        "src/widgets/ocean-experience/scene/creatures/Creatures.tsx"
       ],
       "relevantFiles": [
         "src/widgets/ocean-experience/audio/",
         "art/audio/",
         "public/audio/",
-        "docs/AUDIO.md"
+        "docs/AUDIO.md",
+        "src/widgets/ocean-experience/scene/creatures/Creatures.tsx"
       ],
       "prohibitedModifications": [
         "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
