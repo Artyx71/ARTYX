@@ -19,7 +19,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { prepareAudio } from "./audio/assets";
-import { FaunaLoader, fishLodPaths, seabedFaunaLodPaths, whaleLodPaths } from "./scene/assets/fauna-loader";
+import { FaunaLoader, MeshoptModelLoader, fishLodPaths, seabedFaunaLodPaths, whaleLodPaths } from "./scene/assets/fauna-loader";
 import { gullLodPaths } from "./scene/creatures/gull-lod";
 import { jellyLodPaths } from "./scene/creatures/jelly-lod";
 import { buoyModelPath } from "./scene/buoy/Buoy";
@@ -42,7 +42,8 @@ import Wreck from "./scene/wreck/Wreck";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
-const models = ["iceberg","coastal-shelf","wreck-exterior","wreck-interior","rift"].map(name=>assetPath("/models/"+name+".glb")).concat(buoyModelPath);
+const models = [assetPath("/models/iceberg.glb"), buoyModelPath];
+const packedModels = ["coastal-shelf","wreck-exterior","wreck-interior","rift"].map(name=>assetPath("/models/"+name+".glb"));
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
 const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.webp" : "/textures/polar-sky.webp");
 
@@ -51,6 +52,7 @@ function fetchAssets(small:boolean) {
 	useLoader.preload(TextureLoader,skyTexture(small));
 	useLoader.preload(HDRLoader,lightMapPath);
 	for(const path of models) useLoader.preload(GLTFLoader,path);
+	for(const path of packedModels) useLoader.preload(MeshoptModelLoader,path);
 	for (const paths of faunaModels) useLoader.preload(FaunaLoader, paths);
 }
 function clearAssets(){
@@ -59,6 +61,7 @@ function clearAssets(){
 	useLoader.clear(TextureLoader,skyTexture(false));
 	useLoader.clear(HDRLoader,lightMapPath);
 	for(const path of models) useLoader.clear(GLTFLoader,path);
+	for(const path of packedModels) useLoader.clear(MeshoptModelLoader,path);
 	for (const paths of faunaModels) useLoader.clear(FaunaLoader, paths);
 }
 type Ref<T>={readonly current:T};

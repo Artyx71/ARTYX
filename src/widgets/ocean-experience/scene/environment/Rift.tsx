@@ -5,9 +5,8 @@ import {
 	AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedMesh, MathUtils, Mesh, Object3D,
 	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
-import { FaunaLoader } from "../assets/fauna-loader";
+import { FaunaLoader, MeshoptModelLoader } from "../assets/fauna-loader";
 import { useClockUniform } from "./optics";
 import { lightRock, RiftGlow } from "./RiftGlow";
 import { floorHeight } from "./layout";
@@ -66,12 +65,13 @@ function RiftBlooms({time,active}: {time: Clock; active:boolean}) {
 }
 
 function RiftStone({time}:{time:Clock}) {
-	const gltf = useLoader(GLTFLoader, rockFile);
-	const scan = useLoader(GLTFLoader, assetPath("/models/coastal-shelf.glb"));
+	const gltf = useLoader(MeshoptModelLoader, rockFile);
+	const scan = useLoader(MeshoptModelLoader, assetPath("/models/coastal-shelf.glb"));
 	const gl = useThree(s=>s.gl);
 	const crown = useMemo(()=>{
 		const source=scan.scene.children[0];
 		if(!(source instanceof Mesh) || !(source.material instanceof MeshStandardMaterial)) throw Error("Скан поверхности уступа недоступен");
+		scan.scene.updateMatrixWorld(true);
 		const material=source.material.clone();
 		material.color.setRGB(.34,.56,.62);material.roughness=.80;
 		material.name="Скальная кромка"; lightRock(material,time);
@@ -85,7 +85,7 @@ function RiftStone({time}:{time:Clock}) {
 		patches.forEach(([x,y,z,angle,size],i)=>{
 			transform.position.set(x,y,z);transform.rotation.set(.08*Math.sin(i),angle,-.085);
 			transform.scale.set(size,size*.72,size);transform.updateMatrix();
-			mesh.setMatrixAt(i,transform.matrix);
+			mesh.setMatrixAt(i,transform.matrix.multiply(source.matrixWorld));
 		});
 		mesh.name="Rift lip scree";mesh.computeBoundingSphere();return mesh;
 	},[scan,time]);
@@ -94,6 +94,7 @@ function RiftStone({time}:{time:Clock}) {
 		if (!(source instanceof Mesh) || !(source.material instanceof MeshStandardMaterial)) {
 			throw Error("В модели разлома отсутствуют скальные уступы");
 		}
+		gltf.scene.updateMatrixWorld(true);
 		const material = source.material.clone();
 		material.color.setRGB(.26,.54,.61);
 		material.onBeforeCompile=s=>{
@@ -107,6 +108,8 @@ function RiftStone({time}:{time:Clock}) {
 		if (material.map) material.map.anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), 8);
 		const cliff = new Mesh(source.geometry, material);
 		cliff.name = "Rift cliffs";
+		cliff.matrix.copy(source.matrixWorld);
+		cliff.matrixAutoUpdate = false;
 		return cliff;
 	}, [gltf,gl,time]);
 	useLayoutEffect(()=>{

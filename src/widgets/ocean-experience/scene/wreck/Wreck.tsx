@@ -15,7 +15,7 @@ import {
 } from "three";
 import { underIceLight } from "../environment/underIce";
 import { WindowWater } from "./WindowWater";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptModelLoader } from "../assets/fauna-loader";
 
 export const SHIP_ORIGIN: [number, number, number] = [0, -49, -6];
 export const SHIP_ROTATION: [number, number, number] = [0.16, 0, -0.1];
@@ -132,7 +132,7 @@ function HangingLead({
 }
 
 function Model({ file, time }: { file: string; time: ShipClock }) {
-	const { scene, animations } = useLoader(GLTFLoader, file);
+	const { scene, animations } = useLoader(MeshoptModelLoader, file);
 	const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
 	useLayoutEffect(() => {
 		for (const clip of animations) mixer.clipAction(clip).play();
