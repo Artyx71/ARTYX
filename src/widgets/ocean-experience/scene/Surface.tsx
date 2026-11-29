@@ -92,7 +92,8 @@ export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFa
 		const film=introVideo.current;
 		if(!film || !film.loop || film.paused || film.playbackRate<=0 || film.dataset.playing!=="true"
 			|| film.readyState<HTMLMediaElement.HAVE_CURRENT_DATA || !Number.isFinite(film.duration))return true;
-		if(film.seeking)return false;
+		// После перемотки currentTime может опередить первый кадр нового цикла.
+		if(film.seeking || (stopFilmFrames.current!==null && filmFrame.current===null))return false;
 		// Перекрытие должно закончиться до последних десяти смешанных кадров петли.
 		const phase=Math.max(film.currentTime,filmFrame.current ?? 0);
 		const overlap=(filmFadeMs/1000+filmFrameSeconds)*film.playbackRate;
