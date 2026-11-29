@@ -17,12 +17,10 @@
   ],
   "lastAcceptedCommit": "21a694e69fff15f7020ac399d56d7d88d2f18640",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf07_optics"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Завершить браузерные сценарии и CPU/GPU пробу преломления 6926c4d. Подготовить отдельную проверку углового рассеяния световых пучков S4 на точной сборке.",
+  "nextAction": "Проверить рассеяние 9d6ef1b в W/P и интегрированную экспедицию. После точной записи обеих веток и стыка лоадера выполнить фазовый Performance на Intel UHD.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

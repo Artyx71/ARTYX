@@ -2720,9 +2720,14 @@
         "review/HF-07/key-light/comparison/comparison.json",
         "review/HF-07/key-light/gate/profile-comparison.json",
         "review/HF-07/waterline/waterline/comparison/comparison.json",
-        "review/HF-07/loader/assessment.md"
+        "review/HF-07/loader/assessment.md",
+        ".orchestration/reports/HF-07-WATERLINE.md",
+        "review/HF-07/waterline/gate/manifest.txt",
+        "review/HF-07/waterline/gate/profile-comparison.json",
+        "review/HF-07/waterline/gate/e2e.log",
+        "review/HF-07/volume/assessment.md"
       ],
-      "resultingCommit": "6926c4d8e9e54ada3d2277333a554f2f84b7a56e",
+      "resultingCommit": "9d6ef1b6d268d41f5daa0cc35a6b991c68cf4912",
       "inputCommit": "a44a01a10856f0330a2a0759dc428a42426a1344"
     },
     {
