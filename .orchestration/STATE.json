@@ -2,23 +2,23 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "High Fidelity Update",
-  "status": "blocked",
+  "status": "running",
   "branch": "feat/high-fidelity",
-  "currentPhase": "HF-04",
-  "currentTask": "HF-04-009",
+  "currentPhase": "HF-05",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
     "HF-01",
     "HF-02",
-    "HF-03"
+    "HF-03",
+    "HF-04"
   ],
-  "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
+  "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [],
   "blockers": [
-    "HF-B02",
-    "HF-B03"
+    "HF-B02"
   ],
-  "nextAction": "Отсечение полностью закрытых колоний принято, preview 4185 обновлён до 0530126. Требуется выбрать цель для Intel UHD. Полный кадр превышает 18 мс в S2/S3/S4/S9 и первом окне S10. При 30 FPS диагностически подтверждены нативный буфер, 4× MSAA и максимальный LOD 0.",
+  "nextAction": "HF-04 принят на 0530126 по решению владельца с документированным исключением W Intel UHD. Открыть HF-05-001, снять нейтральные пары экстерьера в S5/S6/S9 и сохранить узлы, маркеры и клипы.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

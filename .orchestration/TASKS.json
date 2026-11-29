@@ -2319,7 +2319,7 @@
         "HF-04-037"
       ],
       "role": "hf-graphics-engineer",
-      "status": "failed",
+      "status": "accepted",
       "required": true,
       "attempts": 4,
       "maxAttempts": 4,
@@ -2388,7 +2388,9 @@
         "review/HF-04/double-detail/optimized/production/whale-trace-tall.json",
         "review/HF-04/double-detail/occlusion/independent/0530126.md",
         "review/HF-04/double-detail/occlusion/gate/thresholds.log",
-        "review/HF-04/double-detail/occlusion/gate/data/portrait-baseline.json"
+        "review/HF-04/double-detail/occlusion/gate/data/portrait-baseline.json",
+        "review/HF-04/phase-acceptance-0530126.md",
+        ".orchestration/DECISIONS.md"
       ],
       "resultingCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
