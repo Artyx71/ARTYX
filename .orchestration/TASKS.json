@@ -2405,9 +2405,9 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/ship-remaster/",
@@ -2441,9 +2441,13 @@
       "stopCondition": "Люк, проход, терминал или внешняя ветка ломаются.",
       "evidence": [
         "review/HF-05/baseline/assets.json",
-        "review/HF-05/baseline/ship-anchors.jpg"
+        "review/HF-05/baseline/ship-anchors.jpg",
+        "review/HF-05/checks/independent-first.md",
+        "review/HF-05/exterior/revision2/runtime-report.json",
+        "review/HF-05/exterior/revision2/semantic-report.json",
+        "review/HF-05/checks/revision2-clearance.json"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "40c7645e85e7a1bbc05bd3271977fcec82b8a463",
       "inputCommit": "9341c755584e8c8a03a742db4da65c76255eea64"
     },
     {
@@ -2455,7 +2459,7 @@
         "HF-04-009"
       ],
       "role": "hf-graphics-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2481,8 +2485,12 @@
         "Точное положение инстанса в GLSL и сопоставимые кадры на интегрированном ассете."
       ],
       "stopCondition": "Варианты инициализации shader на обычном и инстансированном Mesh проходят, исходные кадры освещаются прежним образом.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-05/checks/instance-port-light.json",
+        "review/HF-05/checks/instance-port-light-baseline.json",
+        "review/HF-05/checks/independent-first.md"
+      ],
+      "resultingCommit": "42ca363a101942671e6f1d216a09d198bde9b798",
       "inputCommit": "970ed4c2c02871c955c3efa1e70315a189e5c541"
     },
     {
