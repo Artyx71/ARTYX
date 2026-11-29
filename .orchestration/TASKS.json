@@ -2811,7 +2811,7 @@
         "HF-08-001"
       ],
       "role": "hf-audio-engineer",
-      "status": "review",
+      "status": "blocked",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2859,7 +2859,8 @@
         "review/HF-08/audio-final/gate/intel-uhd-acceptance.json",
         "review/HF-08/audio-final/gate/profile-comparison.json",
         "review/HF-08/audio-final/recordings/gull-in-mix.mp3",
-        "review/HF-08/audio-final/recordings/humpback-in-mix.mp3"
+        "review/HF-08/audio-final/recordings/humpback-in-mix.mp3",
+        ".orchestration/BLOCKERS.md#блокеры-и-предпосылки"
       ],
       "resultingCommit": "b4c08d1b97bdd298e050b637987d254715b8974b",
       "inputCommit": "2b9507eeb230c42c5ffaff47713a34fbf9b5097b"

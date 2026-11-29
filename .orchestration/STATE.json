@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "High Fidelity Update",
-  "status": "running",
+  "status": "blocked",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-08",
   "currentTask": "HF-08-002",
@@ -20,8 +20,9 @@
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [],
   "blockers": [
-    "HF-B02"
+    "HF-B02",
+    "HF-B05"
   ],
-  "nextAction": "Подтвердить на слух различимость пения горбача и криков чаек в записи штатного микса, затем закрыть приёмку HF-08.",
+  "nextAction": "HF-B05. Получить оценку слышимости обоих голосов в штатном миксе и завершить независимую приёмку HF-08.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
