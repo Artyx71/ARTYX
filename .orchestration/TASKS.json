@@ -834,7 +834,7 @@
       "role": "hf-asset-engineer",
       "status": "accepted",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/fauna/benthos-krill/",
@@ -867,10 +867,13 @@
         "review/HF-04/quality-benthos-krill/reframed/anemone-comparison.jpg",
         "review/HF-04/quality-benthos-krill/krill-comparison.jpg",
         "review/HF-04/quality-benthos-krill/reframed/meshopt/lod0-validate.log",
-        "review/HF-04/quality-benthos-krill/reframed/meshopt/lod2-validate.log"
+        "review/HF-04/quality-benthos-krill/reframed/meshopt/lod2-validate.log",
+        "review/HF-04/quality-benthos-krill/attempt2/REPORT.md",
+        "review/HF-04/quality-benthos-krill/attempt2/root-cups-comparison.jpg",
+        "review/HF-04/quality-benthos-krill/attempt2/three-quarter-comparison.jpg"
       ],
-      "resultingCommit": "c49f20dc98b564955f347285abe4b728b2e45a3f",
-      "inputCommit": "a20c04fba387ef4cf720a60f1e1769bb4f417ec1"
+      "resultingCommit": "5b3a118338d05b12a1265ee17968fd90d836ff20",
+      "inputCommit": "ede9d363cb5dd650a8882769fae580296c00fa5c"
     },
     {
       "id": "HF-04-010",
@@ -982,7 +985,7 @@
       "role": "hf-graphics-engineer",
       "status": "accepted",
       "required": true,
-      "attempts": 1,
+      "attempts": 3,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/creatures/",
@@ -1016,10 +1019,12 @@
         "review/HF-04/quality-runtime/fish-fixture/probe.json",
         "review/HF-04/quality-runtime/fish-preview/smoke.json",
         "review/HF-04/quality-runtime/fauna-review-fixed/fish-pairs.json",
-        "review/HF-04/quality-runtime/fish-fixture/pixels.tsv"
+        "review/HF-04/quality-runtime/fish-fixture/pixels.tsv",
+        "review/HF-04/warmup/05aab38-fixture/herring-transition.log",
+        "review/HF-04/revision-2/fixture/herring-transition.json"
       ],
-      "resultingCommit": "80c9602efb84f44f96e44ff19a4558b58dfd794d",
-      "inputCommit": "25873faee6f11a73b5ad097cdda2fb61aede47a0"
+      "resultingCommit": "96d0ecfe494deaae23e1a880860011dae1d109ee",
+      "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
     },
     {
       "id": "HF-04-014",
@@ -1030,9 +1035,9 @@
         "HF-04-008"
       ],
       "role": "hf-graphics-engineer",
-      "status": "accepted",
+      "status": "review",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
@@ -1040,7 +1045,8 @@
         "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
         "public/models/fauna/benthos-krill-lod0.glb",
         "public/models/fauna/benthos-krill-lod2.glb",
-        "review/HF-04/quality-benthos-krill/"
+        "review/HF-04/quality-benthos-krill/",
+        "public/models/fauna/benthos-krill-lod1.glb"
       ],
       "relevantFiles": [
         "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
@@ -1058,8 +1064,9 @@
         "artyx-asset-optimization"
       ],
       "acceptance": [
-        "Ближние экземпляры показывают анатомические формы Blender, средние используют прежнюю сетку, дальние используют Blender LOD 2.",
-        "Сохранены расположение, анимированные ткани и течение, подтверждены число инстансов и сравнимые кадры."
+        "Для двух кораллов и двух губок три согласованных Blender формы с общей опорой. Остальной бентос и криль используют Blender LOD 0/2 и существующий LOD 1.",
+        "Сохранены расположение, анимированные ткани и течение, подтверждены число инстансов и сравнимые кадры.",
+        "Проверены одинаковая посадка и плавная смена видимой модели у одного экземпляра."
       ],
       "requiredEvidence": [
         "Коммит, воспроизводимые команды, точные кадры и замеры, остаточные ограничения."
@@ -1068,10 +1075,13 @@
       "evidence": [
         "review/HF-04/quality-benthos-krill/runtime/probe.json",
         "review/HF-04/quality-benthos-krill/runtime/pairs.json",
-        "review/HF-04/quality-benthos-krill/runtime/wide-coral-pairs.jpg"
+        "review/HF-04/quality-benthos-krill/runtime/wide-coral-pairs.jpg",
+        "review/HF-04/revision-2/fixture/benthos-transition.json",
+        "review/HF-04/revision-2/fixture/wide-approach.png",
+        "review/HF-04/revision-2/fixture/tall-approach.png"
       ],
-      "resultingCommit": "8df13167d49b8c48284d201cbd54da9d3d066d71",
-      "inputCommit": "c49f20dc98b564955f347285abe4b728b2e45a3f"
+      "resultingCommit": "a6fd010eb572a5852f2c90a0672eff58f102c474",
+      "inputCommit": "5b3a118338d05b12a1265ee17968fd90d836ff20"
     },
     {
       "id": "HF-04-015",
@@ -1236,6 +1246,54 @@
       "inputCommit": "72d2ba7581192acefecaa0ebcfb3c14f97393923"
     },
     {
+      "id": "HF-04-018",
+      "phase": "HF-04",
+      "objective": "Довести тёплый запуск после расширения фауны до опубликованного предела, сохранив постановку и прогрев.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-016"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "review",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/wreck/Wreck.tsx",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "src/widgets/ocean-experience/scene/warmup.ts",
+        "review/HF-04/warmup/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/wreck/Wreck.tsx",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "src/widgets/ocean-experience/scene/warmup.ts"
+      ],
+      "prohibitedModifications": [
+        "Не менять пороги, исполняемые проверки приёмки, видимое освещение, маршрут, режимы качества и офлайн-доступность."
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-shaders"
+      ],
+      "acceptance": [
+        "W/P укладываются в бюджет тёплого и холодного старта на неизменных browser flags.",
+        "Кадры, p95, GPU, тени, непрерывная прокрутка, оба всплытия и поведение офлайн подтверждены."
+      ],
+      "requiredEvidence": [
+        "Сопоставимые build, команды и замеры, разбиение прогрева, shader variants и визуальные пары."
+      ],
+      "stopCondition": "Стоимость и световые контракты входят в утверждённый gate.",
+      "evidence": [
+        "review/HF-04/gate/expanded-fe02e6f/thresholds.log",
+        "review/HF-04/warmup/05aab38-target-default.json"
+      ],
+      "resultingCommit": "05aab3888c514209da93e347dc0e3224260db549",
+      "inputCommit": "929ad8d8d49a4419d89a18ed42f4cd6e4833e4e0"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Подключить Blender LOD в действующую сцену и повторно принять HF-04 по качеству, поведению и бюджету.",
@@ -1252,10 +1310,11 @@
         "HF-04-014",
         "HF-04-015",
         "HF-04-016",
-        "HF-04-017"
+        "HF-04-017",
+        "HF-04-018"
       ],
       "role": "hf-graphics-engineer",
-      "status": "in_progress",
+      "status": "pending",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1301,7 +1360,9 @@
       "evidence": [
         "review/HF-04/quality-runtime/REPORT.md",
         "review/HF-04/preview-verified.txt",
-        "review/HF-04/gate/expanded-fe02e6f/manifest.txt"
+        "review/HF-04/gate/expanded-fe02e6f/manifest.txt",
+        "review/HF-04/independent-review/REPORT.md",
+        "review/HF-04/revision-2/gate/manifest.txt"
       ],
       "resultingCommit": null,
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
