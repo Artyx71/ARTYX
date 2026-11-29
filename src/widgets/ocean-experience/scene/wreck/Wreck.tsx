@@ -47,7 +47,11 @@ function projectWaterLight(material: MeshStandardMaterial, time: ShipClock) {
 			"varying vec3 vPortLight;\n" +
 			shader.vertexShader.replace(
 				"#include <project_vertex>",
-				`vPortLight=(modelMatrix*vec4(transformed,1.)).xyz-vec3(0.,-49.,-6.);
+				`vec4 portPosition=vec4(transformed,1.);
+				#ifdef USE_INSTANCING
+					portPosition=instanceMatrix*portPosition;
+				#endif
+				vPortLight=(modelMatrix*portPosition).xyz-vec3(0.,-49.,-6.);
 			#include <project_vertex>`,
 			);
 		shader.fragmentShader =
@@ -77,7 +81,7 @@ ${underIceLight}
 			#include <opaque_fragment>`,
 			);
 	};
-	material.customProgramCacheKey = () => key + "/port-light-v1";
+	material.customProgramCacheKey = () => key + "/port-light-v2";
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;
