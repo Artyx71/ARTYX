@@ -139,7 +139,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const fog = useMemo(() => new FogExp2("#0b2934", 0.018), []);
 	const air = useMemo(() => new Color("#a5bcc4"), []);
 	const shallow = useMemo(() => new Color("#144151"), []);
-	const canyon = useMemo(() => new Color("#09232d"), []);
+	const canyon = useMemo(() => new Color("#081f2a"), []);
 	const abyss = useMemo(() => new Color("#112b35"), []);
 	const lastWind = useRef(-1);
 	useLayoutEffect(()=>{
@@ -215,9 +215,10 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			.lerp(abyss, MathUtils.smoothstep(depth, 2, 42))
 			.lerp(canyon,deepRift)
 			.lerp(air, MathUtils.smoothstep(camera.position.y, -1, 1.4));
-		// У нижнего края айсберга боковой свет отделяет грани от синей глубины.
+		// В верхнем слое рассеяние отделяет дальний лёд и редеет у судна.
+		const upperScatter = MathUtils.smoothstep(depth, .5, 4) * (1 - MathUtils.smoothstep(depth, 20, 46));
 		const passage = MathUtils.smoothstep(depth, 18, 30) * (1 - MathUtils.smoothstep(depth, 49, 55));
-		const seaDensity = .025 + .008 * MathUtils.smoothstep(depth, 3, 36) - .012*passage - .009*deepRift;
+		const seaDensity = .025 + .008 * MathUtils.smoothstep(depth, 3, 36) + .004 * upperScatter - .012 * passage - .007 * deepRift;
 		fog.density = MathUtils.lerp(.005, seaDensity, 1 - MathUtils.smoothstep(camera.position.y, -.7, 1.25));
 		if (!warming && position < 1.35 && uniforms.time.value-lastWind.current >= .4) {
 			lastWind.current=uniforms.time.value;
