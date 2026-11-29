@@ -28,21 +28,18 @@ const bloom = [
 ];
 
 function RiftBlooms({time,active}: {time: Clock; active:boolean}) {
-	const [close, far] = useLoader(FaunaLoader, jellyLodPaths);
+	const [close] = useLoader(FaunaLoader, jellyLodPaths);
 	const { animals, factory } = useMemo(() => {
-		const factory = jellyLodFactory(close.scene, far.scene, "rift");
+		const factory = jellyLodFactory(close.scene, "rift");
 		const animals = bloom.map((_, i) => {
-			const animal = factory.create(i === 0);
+			const animal = factory.create();
 			animal.group.name = i === 0 ? "Rift moon jelly" : `Rift jelly ${i}`;
 			return animal;
 		});
 		return { animals, factory };
-	}, [close, far]);
-	useEffect(() => () => {
-		for (const animal of animals) animal.dispose();
-		factory.dispose();
-	}, [animals, factory]);
-	useFrame(({ camera, gl, size }, delta) => {
+	}, [close]);
+	useEffect(() => () => factory.dispose(), [factory]);
+	useFrame(() => {
 		const t = time.value;
 		for (const [i, jelly] of animals.entries()) {
 			jelly.group.visible = active;
@@ -60,8 +57,7 @@ function RiftBlooms({time,active}: {time: Clock; active:boolean}) {
 			}
 			// Вскрывшийся купол уже расслабился, а длинные нити ещё вытянуты восходящим течением.
 			jelly.update({
-				phase, camera, height: size.height, delta: Math.min(delta, .08),
-				animate: gl.domElement.dataset.sceneReady === "true",
+				phase,
 				stretch: i === 0 ? 1.54 : 1.23, trailingTilt: -.12 + .10 * Math.sin(phase * .49 - .91),
 			});
 		}
