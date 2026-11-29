@@ -63,21 +63,27 @@ def main():
     records = []
     collections = {0: [], 1: [], 2: []}
     for name, build, variants, low, high, distant in (
-        ("krill", lambda detail, _: detailed_krill() if detail else distant_krill(), (None,), 800, 1000, 40),
-        ("coral", reef_coral, (31, 632), 12000, 15000, 500),
-        ("sponge", sponge, (True, False), 6400, 8000, 400),
-        ("gorgonian", gorgonian, (None,), 12000, 15000, 500),
-        ("anemone", anemone, (None,), 4200, 6000, 350),
-        ("brittle-star", brittle_star, (None,), 2700, 3400, 430),
+        ("krill", lambda detail, _, enhanced=False: detailed_krill(enhanced=enhanced) if detail else distant_krill(),
+         (None,), 1600, 2000, 40),
+        ("coral", reef_coral, (31, 632), 22400, 28000, 500),
+        ("sponge", sponge, (True, False), 12000, 15000, 400),
+        ("gorgonian", gorgonian, (None,), 22400, 28000, 500),
+        ("anemone", anemone, (None,), 8000, 10000, 350),
+        ("brittle-star", brittle_star, (None,), 5280, 6600, 430),
     ):
         if args.only and args.only != name:
             continue
         for variant in variants:
-            close_model = build(True, variant)
             if name in ("coral", "sponge"):
-                middle_model = reduced_copy(close_model, 1, 3000 if name == "coral" else 2000)
+                # Средняя сетка остаётся потомком прежней формы, с тем же распределением и посадкой.
+                archived = build(True, variant)
+                middle_model = reduced_copy(archived, 1, 3000 if name == "coral" else 2000)
                 collections[1].append(middle_model)
                 records.append(export(middle_model, output))
+                archived_mesh = archived.data
+                bpy.data.objects.remove(archived, do_unlink=True)
+                bpy.data.meshes.remove(archived_mesh)
+                close_model = build(True, variant, enhanced=True)
                 far_model = build(False, variant)
                 far_model.data.calc_loop_triangles()
                 if len(far_model.data.loop_triangles) > distant:
@@ -89,6 +95,7 @@ def main():
                     far_model.name = close_model.name.rsplit("_lod", 1)[0] + "_lod2"
                     far_model.data.name = far_model.name
             else:
+                close_model = build(True, variant, enhanced=True)
                 far_model = build(False, variant)
             collections[0].append(close_model)
             collections[2].append(far_model)
