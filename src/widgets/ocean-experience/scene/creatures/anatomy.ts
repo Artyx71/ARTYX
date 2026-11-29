@@ -42,7 +42,8 @@ function body(sections: Ring[], size: number, whale: boolean) {
 				? (1 - T.MathUtils.smoothstep(s, -0.16, -0.005)) *
 					(1 - T.MathUtils.smoothstep(ring.x, -1.2, 1.8))
 				: 0;
-			const grooves = (0.5 + 0.5 * Math.cos(a * 50 + 0.84 * Math.sin(3 * u) - 1.2 * u)) ** 3;
+			// Восемнадцать вентральных складок разрешаются сеткой и идут вдоль горла к пупку.
+			const grooves = (0.5 + 0.5 * Math.cos(a * 36 + 0.12 * Math.sin(3 * u))) ** 3;
 			const radius = 1 - 0.038 * throat * grooves;
 			const y = ring.y + (whale ? headContour(ring.x, s) : s) * Math.max(0.007, ring.z) * radius;
 			vertices.push(ring.x, y, co * Math.max(0.007, width) * radius);
@@ -194,7 +195,7 @@ function foil(pectoral: boolean, side: number) {
 			: (1.13 + 0.47 * Math.sin(Math.PI * t)) * taper;
 		const axis = pectoral ? -0.23 + 0.42 * t + 2.54 * t * t : -0.34 + 0.42 * t + 1.81 * t * t;
 		const lobes = pectoral
-			? 0.11 * (0.5 + 0.5 * Math.cos(37 * t + 5 * t * t)) * Math.sin(t * Math.PI) ** 0.6
+			? 0.125 * (0.5 + 0.5 * Math.cos(47 * t + 3 * t * t)) * Math.sin(t * Math.PI) ** 0.6
 			: 0;
 		const y = pectoral
 			? -0.18 - 2.0 * t + 0.28 * Math.sin(Math.PI * 2 * t)
@@ -274,17 +275,20 @@ export function makeWhale(clock = { value: 0 }) {
 	}
 	group.add(flukes);
 
+	const headSpine = new T.CatmullRomCurve3(whaleProfile.map(([x, y, h]) => new T.Vector3(x, y, h)));
+	const headWidth = new T.CatmullRomCurve3(whaleProfile.map(([x, y, , w]) => new T.Vector3(x, y, w)));
+	// Бугорки, глаза и губа следуют той же сплайн-поверхности, что и корпус.
 	const surface = (x: number, angle: number) => {
-		let i = 0;
-		while (i < whaleProfile.length - 2 && whaleProfile[i + 1][0] < x) i++;
-		const a = whaleProfile[i],
-			b = whaleProfile[i + 1],
-			f = (x - a[0]) / (b[0] - a[0]);
-		return new T.Vector3(
-			x,
-			T.MathUtils.lerp(a[1], b[1], f) + headContour(x, Math.sin(angle)) * T.MathUtils.lerp(a[2], b[2], f),
-			Math.cos(angle) * T.MathUtils.lerp(a[3], b[3], f),
-		);
+		let low = 0, high = 1;
+		for (let i = 0; i < 24; i++) {
+			const u = (low + high) / 2;
+			if (headSpine.getPoint(u).x < x) low = u;
+			else high = u;
+		}
+		const u = (low + high) / 2,
+			ring = headSpine.getPoint(u),
+			width = headWidth.getPoint(u).z;
+		return new T.Vector3(x, ring.y + headContour(x, Math.sin(angle)) * ring.z, Math.cos(angle) * width);
 	};
 	const features: T.BufferGeometry[] = [];
 	const form = new T.Object3D();
@@ -478,8 +482,8 @@ function flightFeather(
 						blackStart + 0.07,
 					),
 				);
-				const whiten = primary > 0.55 ? Math.exp(-((t - 0.861) ** 2) / 0.0025) : 0;
-				shade.lerp(mirror, Math.max(whiten, T.MathUtils.smoothstep(t, 0.94, 1)) * 0.93);
+				const whiten = primary > 0.82 ? Math.exp(-((t - 0.861) ** 2) / 0.00075) : 0;
+				shade.lerp(mirror, Math.max(whiten, T.MathUtils.smoothstep(t, 0.98, 1)) * 0.93);
 			}
 			shade.multiplyScalar(0.85 + 0.13 * (1 - Math.abs(across)) + 0.1 * Math.sin(a) * arch);
 			colors.push(shade.r, shade.g, shade.b);
@@ -810,10 +814,10 @@ export function makeGull(detailed = true) {
 					[0.025, -0.038, 0.214, 0.008, 0.031],
 					[0.12, -0.036, 0.274, 0.015, 0.03],
 					[0.24, 0.017, 0.324, -0.006, 0.025],
-					[0.34, 0.072, 0.319, -0.036, 0.019],
-					[0.46, 0.159, 0.303, -0.066, 0.012],
-					[0.53, 0.227, 0.303, -0.096, 0.007],
-					[0.573, 0.265, 0.285, -0.108, 0.003],
+					[0.34, 0.072, 0.175, -0.036, 0.019],
+					[0.46, 0.159, 0.21, -0.066, 0.012],
+					[0.53, 0.227, 0.25, -0.096, 0.007],
+					[0.557, 0.258, 0.273, -0.104, 0.003],
 				],
 				side,
 			),
@@ -846,8 +850,12 @@ export function makeGull(detailed = true) {
 			feather(
 				outer,
 				b(0.118 - 0.17 * t, 0.005 + 0.022 * t, 0.018 + 0.17 * t),
-				b(0.359 + 0.04 * Math.cos(t * Math.PI), -0.026 - 0.115 * t, 0.205 + 0.439 * t),
-				0.064 - 0.028 * t,
+				b(
+					0.399 - 0.08 * t - 0.065 * Math.sin(Math.PI * t),
+					-0.026 - 0.115 * t,
+					0.205 + 0.439 * t - 0.032 * T.MathUtils.smoothstep(t, 0.85, 1),
+				),
+				0.064 - 0.033 * t,
 				"#a0aab1",
 				t,
 			);
