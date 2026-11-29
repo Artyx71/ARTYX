@@ -16,12 +16,27 @@ const views = {
 const riftStart = new Vector3(), riftView = new Vector3();
 const end = new Vector3(), endView = new Vector3(), cross = new Vector3(0,0,18), light = new Vector3(0,4,-18);
 
+// Локальный разгон и торможение сохраняют кривую и её середину, убирая рывки на стыках.
+function climbProgress(u:number) {
+	const edge=.12;
+	if(u<edge) {
+		const x=u/edge;
+		return edge*x*x*(2-x);
+	}
+	const finish=.03;
+	if(u>1-finish) {
+		const x=(1-u)/finish;
+		return 1-finish*x*x*(2-x);
+	}
+	return u;
+}
+
 export function ascentPose(t:number, origin:AscentOrigin, aspect:number, eye:Vector3, target:Vector3) {
 	const narrow = 1-MathUtils.smoothstep(aspect,.65,1.45);
 	const leaveCabin = origin==="terminal" ? .22 : 0;
 	if(t<leaveCabin) return cameraPose(8-2*MathUtils.smoothstep(t,0,leaveCabin),true,aspect,eye,target);
 	if(t<=.83) {
-		const u=MathUtils.clamp((t-leaveCabin)/(.83-leaveCabin),0,1);
+		const u=climbProgress(MathUtils.clamp((t-leaveCabin)/(.83-leaveCabin),0,1));
 		climbs[origin].getPoint(u,eye);
 		views[origin].getPoint(u,target);
 		if(origin==="rift") {
