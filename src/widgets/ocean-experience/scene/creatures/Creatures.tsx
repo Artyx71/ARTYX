@@ -14,7 +14,7 @@ import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
 import { hatchFishPose } from "./hatch-course";
 import { floorHeight } from "../environment/layout";
 import { whaleRoutePose, strokeEffort } from "./whale-route";
-import { makeJelly, pulseJelly } from "./jelly";
+import { jellyLodFactory, jellyLodPaths } from "./jelly-lod";
 import {
 	advanceSchool,
 	makeSchool,
@@ -61,14 +61,18 @@ function buildAnimals(
 	whaleModels: [T.Object3D, T.Object3D],
 	fishModels: [T.Object3D, T.Object3D],
 	gullModels: [T.Object3D, T.Object3D],
+	jellyModels: [T.Object3D, T.Object3D],
 ) {
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
 	const whaleLods = bindWhaleLods(whale, ...whaleModels, swim);
 	const gulls = makeGulls(gullCount, ...gullModels);
+	const litJellies = jellyLodFactory(...jellyModels, "shallow");
+	const dimJellies = jellyLodFactory(...jellyModels, "water");
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
-		const jelly = makeJelly(i === 0, i === 0);
+		const jelly = (i === 0 ? litJellies : dimJellies).create(i === 0);
+		jelly.group.name = i === 0 ? "Moon jelly" : `Moon jelly ${i}`;
 		jelly.group.position.set(x, y, z);
 		jelly.group.scale.setScalar(scale);
 		return jelly;
@@ -131,6 +135,11 @@ function buildAnimals(
 		whaleLods,
 		gulls,
 		jellies,
+		disposeJellies() {
+			for (const jelly of jellies) jelly.dispose();
+			litJellies.dispose();
+			dimJellies.dispose();
+		},
 		school,
 		wreckFish,
 		fish,
@@ -143,9 +152,13 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 	const [closeWhale, distantWhale] = useLoader(FaunaLoader, whaleLodPaths);
 	const [herring, cod] = useLoader(FaunaLoader, fishLodPaths);
 	const [closeGull, distantGull] = useLoader(FaunaLoader, gullLodPaths);
+	const [closeJelly, distantJelly] = useLoader(FaunaLoader, jellyLodPaths);
 	const animals = useMemo(
-		() => buildAnimals(count, [closeWhale.scene, distantWhale.scene], [herring.scene, cod.scene], [closeGull.scene, distantGull.scene]),
-		[count, closeWhale, distantWhale, herring, cod, closeGull, distantGull],
+		() => buildAnimals(
+			count, [closeWhale.scene, distantWhale.scene], [herring.scene, cod.scene],
+			[closeGull.scene, distantGull.scene], [closeJelly.scene, distantJelly.scene],
+		),
+		[count, closeWhale, distantWhale, herring, cod, closeGull, distantGull, closeJelly, distantJelly],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -247,6 +260,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 	useEffect(
 		() => () => {
 			animals.whaleLods.dispose();
+			animals.disposeJellies();
 			animals.root.traverse((obj) => {
 				if (obj instanceof T.Mesh || obj instanceof T.LineSegments) {
 					obj.geometry.dispose();
@@ -379,12 +393,13 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		jellies.forEach((jelly, i) => {
 			const { group } = jelly;
 			group.visible = position > 2.9 && position < 5.25;
-			if (!group.visible) return;
 			const a = s.time * 0.9 + i * 1.8;
-			group.position.y = jellyPos[i][1] + 0.31 * Math.sin(a * 0.4);
-			group.position.x = jellyPos[i][0] + 0.29 * Math.sin(a * 0.32);
-			group.rotation.z = 0.14 * Math.sin(a * 0.25) + 0.12;
-			pulseJelly(jelly, a);
+			if (group.visible) {
+				group.position.y = jellyPos[i][1] + 0.31 * Math.sin(a * 0.4);
+				group.position.x = jellyPos[i][0] + 0.29 * Math.sin(a * 0.32);
+				group.rotation.z = 0.14 * Math.sin(a * 0.25) + 0.12;
+			}
+			jelly.update({ phase: a, camera, height: size.height, delta: Math.min(delta, .08), animate: !warming && fixture === null });
 		});
 		const { bottomFish, wreckFish } = animals;
 		bottomFish.visible = position > 3.45 && !throughWindow;

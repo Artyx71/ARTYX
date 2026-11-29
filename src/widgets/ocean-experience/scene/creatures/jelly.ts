@@ -316,7 +316,9 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 	return { group, bell, strips, oral, veil };
 }
 
-export function pulseJelly(jelly: ReturnType<typeof makeJelly>, a: number) {
+export function pulseJelly(jelly: {
+	bell: T.Object3D; strips: T.Object3D; oral: T.Mesh; veil: T.Mesh;
+}, a: number) {
 	const stroke = 0.68 * Math.sin(a) + 0.32 * Math.sin(2 * a - 0.68);
 	const width = 1 + 0.096 * stroke;
 	jelly.bell.scale.set(width, 1 - 0.134 * stroke, width);

@@ -2,11 +2,12 @@ import { assetPath } from "../../../../shared/asset";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import {
-	AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, LineSegments, MathUtils, Mesh, Object3D,
+	AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedMesh, MathUtils, Mesh, Object3D,
 	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { makeJelly, pulseJelly } from "../creatures/jelly";
+import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
+import { FaunaLoader } from "../assets/fauna-loader";
 import { useClockUniform } from "./optics";
 import { lightRock, RiftGlow } from "./RiftGlow";
 import { floorHeight } from "./layout";
@@ -27,49 +28,42 @@ const bloom = [
 ];
 
 function RiftBlooms({time,active}: {time: Clock; active:boolean}) {
-	const animals = useMemo(() => {
-		const prototypes = [makeJelly(true),makeJelly(false)];
-		for (const jelly of prototypes) {
-			jelly.oral.material.opacity *= .66;
-			jelly.oral.material.color.multiply(new Color(.53,.77,.82));
-			jelly.veil.material.color.multiply(new Color(.58,.82,.85));
-		}
-		return bloom.map((_,i)=>{
-			const source=prototypes[i===0?0:1];
-			const group=source.group.clone(false), bell=source.bell.clone(true), strips=source.strips.clone(false);
-			const oral=source.oral.clone(), veil=source.veil.clone();
-			strips.add(oral,veil);group.add(bell,strips);
-			group.name = i === 0 ? "Rift moon jelly" : "Rift jelly " + i;
-			return {group,bell,strips,oral,veil};
+	const [close, far] = useLoader(FaunaLoader, jellyLodPaths);
+	const { animals, factory } = useMemo(() => {
+		const factory = jellyLodFactory(close.scene, far.scene, "rift");
+		const animals = bloom.map((_, i) => {
+			const animal = factory.create(i === 0);
+			animal.group.name = i === 0 ? "Rift moon jelly" : `Rift jelly ${i}`;
+			return animal;
 		});
-	}, []);
-	useEffect(()=>()=>{
-		// У дальних медуз общие буферы и материалы, индивидуальны только веса морфинга.
-		for(const {group} of animals.slice(0,2)) group.traverse(part=>{
-			if(!(part instanceof Mesh || part instanceof LineSegments)) return;
-			part.geometry.dispose();
-			const materials=Array.isArray(part.material) ? part.material : [part.material];
-			for(const material of materials)material.dispose();
-		});
-	},[animals]);
-	useFrame(() => {
-		if (!active) return;
+		return { animals, factory };
+	}, [close, far]);
+	useEffect(() => () => {
+		for (const animal of animals) animal.dispose();
+		factory.dispose();
+	}, [animals, factory]);
+	useFrame(({ camera, gl, size }, delta) => {
 		const t = time.value;
 		for (const [i, jelly] of animals.entries()) {
+			jelly.group.visible = active;
 			const [x,y,z,scale,rate] = bloom[i];
 			const phase = i * 2.413 + t * rate + .27 * Math.sin(t*.31 + i);
 			const approach = i === 0 ? MathUtils.smoothstep(Math.sin(t*.083 - 1.75), .18, .96) : 0;
-			jelly.group.position.set(
-				x + .32 * Math.sin(t*(.105+i*.009)+i) - .33*approach,
-				y + .35 * Math.sin(t*(.137+i*.008)+i*1.6) + .08*Math.sin(phase-.45) + 1.12*approach,
-				z + .61 * Math.sin(t*.076 + 5*i) + 1.07*approach,
-			);
-			jelly.group.rotation.set(-.29+.09*Math.cos(t*.14+i), .83+i*.92+t*.019, -.26+.09*Math.sin(t*.20+i));
-			jelly.group.scale.setScalar(scale);
-			pulseJelly(jelly, phase);
+			if (active) {
+				jelly.group.position.set(
+					x + .32 * Math.sin(t*(.105+i*.009)+i) - .33*approach,
+					y + .35 * Math.sin(t*(.137+i*.008)+i*1.6) + .08*Math.sin(phase-.45) + 1.12*approach,
+					z + .61 * Math.sin(t*.076 + 5*i) + 1.07*approach,
+				);
+				jelly.group.rotation.set(-.29+.09*Math.cos(t*.14+i), .83+i*.92+t*.019, -.26+.09*Math.sin(t*.20+i));
+				jelly.group.scale.setScalar(scale);
+			}
 			// Вскрывшийся купол уже расслабился, а длинные нити ещё вытянуты восходящим течением.
-			jelly.strips.scale.y *= i === 0 ? 1.54 : 1.23;
-			jelly.strips.rotation.z = -.12+.10*Math.sin(phase*.49-.91);
+			jelly.update({
+				phase, camera, height: size.height, delta: Math.min(delta, .08),
+				animate: gl.domElement.dataset.sceneReady === "true",
+				stretch: i === 0 ? 1.54 : 1.23, trailingTilt: -.12 + .10 * Math.sin(phase * .49 - .91),
+			});
 		}
 	});
 	return <group>{animals.map((a,i)=><primitive key={i} object={a.group} />)}</group>;
