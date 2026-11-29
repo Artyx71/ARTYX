@@ -5,7 +5,8 @@ import { ascentPose } from "../scene/camera/ascent";
 import type { AscentOrigin } from "../model/ascent";
 
 type Point = { x: number; y: number; z: number };
-type Call = Point & { kind: "whale" | "gull" | "school" };
+type Call = Point & { kind: "whale" | "gull" | "school"; pass: number; point?: Readonly<Point> };
+type Voice = { source: AudioBufferSourceNode; space: PannerNode; point: Readonly<Point>; release: () => void };
 const hull = new Vector3(0, -49, -6);
 const screen = new Vector3(-0.87, 1.35, -2.65).applyEuler(new Euler(0.16, 0, -0.1)).add(hull);
 export class Mix {
@@ -22,6 +23,10 @@ export class Mix {
 	private droneLevel = 0;
 	private stems = Array.from({ length: 3 }, () => this.ctx.createGain());
 	private sources: AudioScheduledSourceNode[] = [];
+	private voices = new Set<Voice>();
+	private voiceBuffers: AudioBuffer[] = [];
+	private voiceFrame = 0;
+	private whalePass = -1;
 	private load: Promise<void>;
 	private enabled = false;
 	private under = false;
@@ -81,7 +86,8 @@ export class Mix {
 		).then((buffers) => {
 			if (this.closed) return;
 			const start = this.ctx.currentTime + 0.06;
-			buffers.forEach((buffer, index) => {
+			this.voiceBuffers = buffers.slice(4);
+			buffers.slice(0, 4).forEach((buffer, index) => {
 				const source = this.ctx.createBufferSource();
 				source.buffer = buffer;
 				source.loop = true;
@@ -108,16 +114,70 @@ export class Mix {
 		const { kind } = call;
 		if (!this.enabled || document.hidden) return;
 		if (kind === "whale") {
-			this.tone(201, 69, 3.45, .17, call, true);
-			this.tone(392, 142, 2.85, .055, call, true);
-			this.duckUntil = this.ctx.currentTime + 2.6;
+			if (call.pass === this.whalePass) return;
+			this.whalePass = call.pass;
+			const duration = this.voice(call, 0, .58, 24);
+			if (!duration) return;
+			this.duckUntil = this.ctx.currentTime + duration;
 			this.stems[0].gain.cancelScheduledValues(this.ctx.currentTime);
-			this.stems[0].gain.setTargetAtTime(0.08, this.ctx.currentTime, 0.18);
+			this.stems[0].gain.setTargetAtTime(0.065, this.ctx.currentTime, 0.18);
 			this.stems[0].gain.setTargetAtTime(this.droneLevel, this.duckUntil, 0.65);
 		} else if (kind === "gull") {
-			this.tone(1390, 950, 0.38, 0.044, call);
+			this.voice(call, 1, .40, 12);
 		} else this.rustle(0.23, 0.09, 1900);
 	};
+	private trackVoices = () => {
+		this.voiceFrame = 0;
+		if (this.closed || !this.enabled || document.hidden || !this.voices.size) return;
+		for (const { space, point } of this.voices) {
+			space.positionX.setTargetAtTime(point.x, this.ctx.currentTime, .025);
+			space.positionY.setTargetAtTime(point.y, this.ctx.currentTime, .025);
+			space.positionZ.setTargetAtTime(point.z, this.ctx.currentTime, .025);
+		}
+		this.voiceFrame = requestAnimationFrame(this.trackVoices);
+	};
+	private voice(call: Call, index: number, volume: number, distance: number) {
+		const buffer = this.voiceBuffers[index];
+		if (!buffer) return 0;
+		// Новый проход заменяет предыдущую фразу, не накапливая источники при обратной прокрутке.
+		for (const voice of this.voices) {
+			if (voice.source.buffer === buffer) {
+				voice.source.stop();
+				voice.release();
+			}
+		}
+		const source = this.ctx.createBufferSource();
+		const space = this.ctx.createPanner();
+		const level = this.ctx.createGain();
+		const point = call.point ?? call;
+		source.buffer = buffer;
+		space.panningModel = "HRTF";
+		space.distanceModel = "inverse";
+		space.refDistance = distance;
+		space.rolloffFactor = .7;
+		space.positionX.value = point.x;
+		space.positionY.value = point.y;
+		space.positionZ.value = point.z;
+		level.gain.value = volume;
+		source.connect(level).connect(space).connect(this.master);
+		const release = () => {
+			if (!this.voices.delete(voice)) return;
+			source.disconnect();
+			space.disconnect();
+			level.disconnect();
+			if (!this.voices.size) {
+				cancelAnimationFrame(this.voiceFrame);
+				this.voiceFrame = 0;
+			}
+		};
+		const voice: Voice = { source, space, point, release };
+		this.voices.add(voice);
+		source.onended = release;
+		source.start();
+		if (!this.voiceFrame) this.trackVoices();
+		return buffer.duration;
+	}
+
 	private rustle(duration: number, volume: number, cutoff: number) {
 		const source = this.ctx.createBufferSource();
 		source.buffer = this.noise;
@@ -136,7 +196,7 @@ export class Mix {
 			env.disconnect();
 		};
 	}
-	private tone(from: number, to: number, duration: number, volume: number, point: Point, vocal = false) {
+	private tone(from: number, to: number, duration: number, volume: number, point: Point) {
 		const osc = this.ctx.createOscillator(),
 			env = this.ctx.createGain(),
 			space = this.ctx.createPanner(),
@@ -145,21 +205,11 @@ export class Mix {
 		space.positionX.value = point.x;
 		space.positionY.value = point.y;
 		space.positionZ.value = point.z;
-		osc.type = vocal ? "sine" : "triangle";
-		if (vocal) {
-			const contour = Float32Array.from({ length: 96 }, (_, i) => {
-				const f = i / 95;
-				const bend = f * f * (3 - 2 * f);
-				return from * (to / from) ** bend * (1 + .034 * Math.sin(9 * f) + .009 * Math.sin(59 * f));
-			});
-			osc.frequency.setValueCurveAtTime(contour, now, duration);
-		} else {
-			osc.frequency.setValueAtTime(from, now);
-			osc.frequency.exponentialRampToValueAtTime(to, now + duration);
-		}
+		osc.type = "triangle";
+		osc.frequency.setValueAtTime(from, now);
+		osc.frequency.exponentialRampToValueAtTime(to, now + duration);
 		env.gain.setValueAtTime(0.0001, now);
-		env.gain.exponentialRampToValueAtTime(volume, now + duration * (vocal ? .23 : .18));
-		if (vocal) env.gain.exponentialRampToValueAtTime(volume * .65, now + duration * .67);
+		env.gain.exponentialRampToValueAtTime(volume, now + duration * .18);
 		env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 		osc.connect(env).connect(space).connect(this.master);
 		osc.start();
@@ -231,14 +281,31 @@ export class Mix {
 		}
 		if (this.closed) return;
 		this.enabled = on;
+		if (on) {
+			if (!this.voiceFrame) this.trackVoices();
+		} else {
+			cancelAnimationFrame(this.voiceFrame);
+			this.voiceFrame = 0;
+		}
 		this.master.gain.setTargetAtTime(on ? 0.78 : 0, this.ctx.currentTime, 0.035);
 	}
 	private visibility = () => {
-		if (document.hidden) void this.ctx.suspend();
-		else if (this.enabled) void this.ctx.resume();
+		if (document.hidden) {
+			cancelAnimationFrame(this.voiceFrame);
+			this.voiceFrame = 0;
+			void this.ctx.suspend();
+		} else if (this.enabled) {
+			void this.ctx.resume();
+			if (!this.voiceFrame) this.trackVoices();
+		}
 	};
 	dispose() {
 		this.closed = true;
+		cancelAnimationFrame(this.voiceFrame);
+		for (const voice of this.voices) {
+			voice.source.stop();
+			voice.release();
+		}
 		document.removeEventListener("visibilitychange", this.visibility);
 		window.removeEventListener("artyx:fauna", this.fauna);
 		window.removeEventListener("artyx:wind",this.wind);
