@@ -88,12 +88,22 @@ void main(){
  // У буя сохраняется профиль моря исходного клипа.
  float fresnel=mix(.0204,.025,beaconView)
    +mix(.9796,.935,beaconView)*pow(1.-incidence,mix(5.,4.6,beaconView));
- vec3 reflectColor=sky(vec3(refl.x,abs(refl.y),refl.z));
+ vec3 skyRay=vec3(refl.x,abs(refl.y),refl.z);
+ float airWindow=0.;
+ if(!gl_FrontFacing && facing>0.){
+   // Преломление из воды в воздух. При полном отражении направление остаётся касательным, а вклад неба исчезает.
+   const float waterToAir=1.333;
+   float transmittedCos2=1.-waterToAir*waterToAir*(1.-incidence*incidence);
+   vec3 tangent=incident-facing*n;
+   skyRay=normalize(waterToAir*tangent+sqrt(max(0.,transmittedCos2))*n);
+   airWindow=smoothstep(0.,.08,transmittedCos2);
+ }
+ vec3 reflectColor=sky(skyRay);
  float kz=(-24.-world.z)/min(-.01,refl.z);
  vec3 projected=world+refl*kz;
  vec4 clip=reflectionVP*vec4(projected,1.);
  vec2 mirrorUV=clip.xy/max(.001,clip.w)*.5+.5;
- if(eye>-.4 && refl.z<-.01 && kz>0. && clip.w>0.
+ if(gl_FrontFacing && eye>-.4 && refl.z<-.01 && kz>0. && clip.w>0.
      && all(greaterThan(mirrorUV,vec2(0.))) && all(lessThan(mirrorUV,vec2(1.)))){
    vec4 ice=texture2D(iceReflection,mirrorUV,.75+1.6*(1.-resolved)+.85*front);
    reflectColor=mix(reflectColor,ice.rgb,ice.a);
@@ -127,7 +137,7 @@ void main(){
   vec3 underside=mix(vec3(.018,.10,.128),vec3(.40,.60,.62),
      clamp(.29+incident.y*.75+.72*n.z+.36*n.x,0.,1.));
   float window=max(0.,facing);
-  col=mix(underside,reflectColor,.24*window*window*window);
+  col=mix(underside,reflectColor,.24*window*window*window*airWindow);
  }
  // Смешиваем тонкую кромку гребня в том же проходе, с шириной по экранному следу.
  float rimPresence=smoothstep(.2,1.4,rimRadius);
