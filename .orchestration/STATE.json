@@ -17,11 +17,12 @@
   "lastAcceptedCommit": "277d9bd0d1463b78c68ef28ccc2acb7da09763e9",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf05_exterior"
+    "/root/hf05_exterior",
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Новая загрузка групп разлома принята на 61c4a2f. Ранний LOD 0 содержит 513 469 треугольников и сохраняет клиренс. Уточнить видимую бровку P и сетевой размер перед интеграцией точного GLB.",
+  "nextAction": "Исправить ориентацию граней 16 замкнутых авторских форм. Геометрия, UV, расстановка, высокий LOD 0 и маршрут 115 м сохраняются. Переснять затронутые пары и проверить точный runtime.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

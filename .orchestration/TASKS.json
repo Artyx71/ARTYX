@@ -2596,7 +2596,7 @@
       "role": "hf-asset-engineer",
       "status": "in_progress",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/seafloor/",
@@ -2637,9 +2637,14 @@
         "review/HF-06/tree-regression/ownership/independent.md",
         "review/HF-06/checks/tree-texture-ownership-check.log",
         "review/HF-06/early-shape/frames/rift-frames.json",
-        "review/HF-06/early-shape/clearance.json"
+        "review/HF-06/early-shape/clearance.json",
+        "review/HF-06/filter-shape/pixel-comparison.json",
+        "review/HF-06/checks/filter-contract.json",
+        "review/HF-06/integrated/gate/manifest.txt",
+        "review/HF-06/integrated/gate/e2e.log",
+        "review/HF-06/integrated/gate/clearance.json"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "84d897185995d0ea1d841bcfcb6ab6327eb2eede",
       "inputCommit": "0dc93e0dc75e24dd22683224ae79c2b5c81b920d"
     },
     {
