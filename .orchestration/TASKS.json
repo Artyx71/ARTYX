@@ -2811,7 +2811,7 @@
         "HF-08-001"
       ],
       "role": "hf-audio-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2848,9 +2848,14 @@
       "stopCondition": "Потеря контроля, скачок камеры, несинхронный звук или утечка.",
       "evidence": [
         "review/HF-08/audio-reference/SOURCES.md",
-        "review/HF-08/audio-reference/CANDIDATES.md"
+        "review/HF-08/audio-reference/CANDIDATES.md",
+        ".orchestration/reports/HF-08-AUDIO.md",
+        "review/HF-08/audio-final/gate/manifest.txt",
+        "review/HF-08/audio-final/gate/e2e.log",
+        "review/HF-08/audio-final/recordings/mix-measurements.json",
+        "review/HF-08/audio-final/gate/independent-audio.json"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "b4c08d1b97bdd298e050b637987d254715b8974b",
       "inputCommit": "2b9507eeb230c42c5ffaff47713a34fbf9b5097b"
     },
     {
