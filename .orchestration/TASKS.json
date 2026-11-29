@@ -1709,7 +1709,7 @@
         "HF-04-020"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1738,8 +1738,12 @@
         "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
       ],
       "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/double-detail/whale/REPORT.md",
+        "review/HF-04/double-detail/whale/motion-contact.jpg",
+        "review/HF-04/double-detail/whale/runtime-contract.json"
+      ],
+      "resultingCommit": "ace9a27e1aa847e796ea657ed9edf359fe851d0d",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
     },
     {
@@ -1751,7 +1755,7 @@
         "HF-04-006"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1782,8 +1786,12 @@
         "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
       ],
       "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/double-detail/fish/revision2/semantic-report.json",
+        "review/HF-04/double-detail/fish/revision2/runtime-compression.json",
+        "review/HF-04/double-detail/fish/revision2/studio/silver-fish-head-after.png"
+      ],
+      "resultingCommit": "6c36767e782d41ee3167b7886ea778420703d4ea",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
     },
     {
@@ -1795,7 +1803,7 @@
         "HF-04-021"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1828,8 +1836,11 @@
         "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
       ],
       "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/double-detail/gull/wing-detail.jpg",
+        "review/HF-04/double-detail/medusa/final-preview.jpg"
+      ],
+      "resultingCommit": "46d2d39845968b8446bfddcd7039ce45047eac44",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
     },
     {
@@ -1842,7 +1853,7 @@
         "HF-04-022"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1872,8 +1883,12 @@
         "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
       ],
       "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/double-detail/benthos/contracts.json",
+        "review/HF-04/double-detail/benthos/comparison-review.jpg",
+        "review/HF-04/double-detail/benthos/staging/manifest.json"
+      ],
+      "resultingCommit": "0a6c18ec4090b3f4fb8db8f45823c182bbc4f2ea",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
     },
     {
@@ -1927,6 +1942,104 @@
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
     },
     {
+      "id": "HF-04-032",
+      "phase": "HF-04",
+      "objective": "Собрать и сверить актуальные LOD 0 всей фауны с локальным preview.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-022",
+        "HF-04-031"
+      ],
+      "role": "hf-reviewer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/REGISTER.md"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/REGISTER.md",
+        "docs/high-fidelity/ASSET_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Маршрут, материалы и геометрия вне утверждённых Blender-экспортов."
+      ],
+      "requiredSkills": [
+        "artyx-visual-review",
+        "artyx-regression",
+        "artyx-performance"
+      ],
+      "acceptance": [
+        "Все шесть пакетов LOD 0 проверены в реальном WebGL и в фиксированных сценах W/P.",
+        "Реестр совпадает с runtime счётчиками, а preview 4185 переключён на проверенный Build ID."
+      ],
+      "requiredEvidence": [
+        "Точный SHA и Build ID. Браузерные кадры W/P и счётчики активных моделей."
+      ],
+      "stopCondition": "Все формы присутствуют с подтверждённой максимальной геометрией.",
+      "evidence": [
+        "review/HF-04/double-detail/fixture/scene-stats.json",
+        "review/HF-04/double-detail/production/smoke.json",
+        "review/HF-04/double-detail/production/preview-switch.log",
+        "review/HF-04/double-detail/gate/e2e.log"
+      ],
+      "resultingCommit": "d6bd0f8dd6f765a9ad40a575fa19a672294cb045",
+      "inputCommit": "46d2d39845968b8446bfddcd7039ce45047eac44"
+    },
+    {
+      "id": "HF-04-033",
+      "phase": "HF-04",
+      "objective": "Уложить передачу удвоенной фауны в бюджет за счёт упаковки прежних моделей среды.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-032",
+        "HF-04-017"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/pack_scene_meshopt.mjs",
+        "public/models/",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "src/widgets/ocean-experience/scene/environment/CoastalShelf.tsx",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "src/widgets/ocean-experience/scene/wreck/Wreck.tsx"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "src/widgets/ocean-experience/scene/environment/CoastalShelf.tsx",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "src/widgets/ocean-experience/scene/wreck/Wreck.tsx",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Полигоны, UV-развёртка и материалы фауны, расположение объектов, существующие байты карт, маркеры, клипы и ритм сцены."
+      ],
+      "requiredSkills": [
+        "artyx-asset-optimization",
+        "artyx-performance",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "Сохранены триангуляция, масштаб и поверхность сканов. (Дельты квантования указаны.)",
+        "Судно сохраняет узлы, ключевые кадры, материалы и сценарий клипов. Нет регрессий CRT, порога люка, бликов, разлома или base path.",
+        "Реальная передача W/P ≤14,0/13,6 МБ, все обязательные ресурсы доступны offline после готовности."
+      ],
+      "requiredEvidence": [
+        "Разбор геометрии и анимации старых/новых GLB, GLSL/сценовые кадры, сеть exact SHA."
+      ],
+      "stopCondition": "Пакеты проходят сравнение формы и актуальный сетевой предел.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "d6bd0f8dd6f765a9ad40a575fa19a672294cb045"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Принять дополнительную детализацию Blender LOD 0 в рабочей сцене по качеству, поведению и стоимости.",
@@ -1957,7 +2070,9 @@
         "HF-04-028",
         "HF-04-029",
         "HF-04-030",
-        "HF-04-031"
+        "HF-04-031",
+        "HF-04-032",
+        "HF-04-033"
       ],
       "role": "hf-graphics-engineer",
       "status": "failed",
@@ -2015,7 +2130,11 @@
         "review/HF-04/max-fauna/gate-performance/manifest.txt",
         "review/HF-04/max-fauna/gate-performance/thresholds.log",
         "review/HF-04/max-fauna/voyage/wide/timeline.json",
-        "review/HF-04/max-fauna/voyage/tall/timeline.json"
+        "review/HF-04/max-fauna/voyage/tall/timeline.json",
+        "review/HF-04/double-detail/gate/manifest.txt",
+        "review/HF-04/double-detail/gate/data/desktop-baseline.json",
+        "review/HF-04/double-detail/gate/data/portrait-baseline.json",
+        "review/HF-04/double-detail/fixture/scene-stats.json"
       ],
       "resultingCommit": null,
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
