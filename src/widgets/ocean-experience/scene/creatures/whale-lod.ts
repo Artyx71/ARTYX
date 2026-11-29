@@ -3,10 +3,11 @@ import {
 	type BufferGeometry,
 	type Camera,
 	Mesh,
+	MeshStandardMaterial,
 	type Object3D,
 	PerspectiveCamera,
 } from "three";
-import { type makeWhale, setWhaleBodyMorphs, setWhaleFlukeMorph } from "./anatomy";
+import { type makeWhale, setWhaleBodyMorphs, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
 
 type Lod = 0 | 1 | 2;
 type Whale = ReturnType<typeof makeWhale>;
@@ -32,10 +33,11 @@ function copyInJointSpace(source: Mesh, target: Mesh) {
 	return geometry;
 }
 
-export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D) {
+export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D, clock: { value: number }) {
 	whale.group.updateMatrixWorld(true);
 	close.updateMatrixWorld(true);
 	distant.updateMatrixWorld(true);
+	const opticalMaterials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
 	const targets: [string, Mesh][] = [
 		["humpback_body", whale.hull],
 		["dorsal_fin", whale.dorsalFin],
@@ -59,7 +61,13 @@ export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D) 
 			if (target === whale.hull) setWhaleBodyMorphs(geometry);
 			if (whale.lobes.includes(target)) setWhaleFlukeMorph(geometry);
 			geometry.computeBoundingSphere();
-			tiers[lod] = { geometry, material: source.material };
+			let material = source.material;
+			if (lod === 0 && material instanceof MeshStandardMaterial) {
+				const sourceMaterial = material;
+				material = opticalMaterials.get(sourceMaterial) ?? whaleSkin(clock, sourceMaterial);
+				opticalMaterials.set(sourceMaterial, material);
+			}
+			tiers[lod] = { geometry, material };
 		}
 		return { target, tiers };
 	});
@@ -96,6 +104,7 @@ export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D) 
 				tiers[0]?.geometry.dispose();
 				tiers[2]?.geometry.dispose();
 			}
+			for (const material of opticalMaterials.values()) material.dispose();
 		},
 	};
 }

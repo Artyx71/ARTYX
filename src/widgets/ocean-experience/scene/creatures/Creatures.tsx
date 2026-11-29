@@ -58,7 +58,7 @@ function buildAnimals(count: number, closeWhale: T.Object3D, distantWhale: T.Obj
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
-	const whaleLods = bindWhaleLods(whale, closeWhale, distantWhale);
+	const whaleLods = bindWhaleLods(whale, closeWhale, distantWhale, swim);
 	const gulls = Array.from({ length: gullCount }, (_, i) => makeGull(i === 0));
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
 		const jelly = makeJelly(i === 0, i === 0);

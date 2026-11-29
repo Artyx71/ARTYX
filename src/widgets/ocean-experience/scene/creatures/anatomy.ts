@@ -113,8 +113,8 @@ const whaleProfile: Ring[] = [
 	[7.28, 0.29, 0.05, 0.07],
 ];
 
-function whaleSkin(clock: { value: number }) {
-	const material = new T.MeshStandardMaterial({
+export function whaleSkin(clock: { value: number }, authored?: T.MeshStandardMaterial) {
+	const material = authored?.clone() ?? new T.MeshStandardMaterial({
 		vertexColors: true,
 		roughness: 0.62,
 		metalness: 0.025,
@@ -150,7 +150,8 @@ function whaleSkin(clock: { value: number }) {
 		` +
 			shader.fragmentShader.replace(
 				"#include <color_fragment>",
-				`#include <color_fragment>
+					`#include <color_fragment>
+			${authored ? "vec3 bakedSkin=diffuseColor.rgb;" : ""}
 			vec3 p=skinPoint; float broad=skinNoise(p*1.75);
 			float marbling=skinNoise(p*4.8+broad*1.9);
 			float grit=skinNoise(p*49.0);
@@ -163,6 +164,8 @@ function whaleSkin(clock: { value: number }) {
 			diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.35,.33),.27*healed);
 			float freckle=smoothstep(.64,.82,grit)*smoothstep(.45,.73,marbling);
 			diffuseColor.rgb+=vec3(.065,.072,.064)*freckle;
+			${authored ? `diffuseColor.rgb=mix(bakedSkin,diffuseColor.rgb,.63);
+			diffuseColor.rgb+=vec3(.014,.023,.027)*smoothstep(-1.1,.28,p.y)*(.72+.28*pale);` : ""}
 			vec2 water=oceanPoint.xz*vec2(.64,.81)+vec2(.13,-.095)*wakeTime;
 			float swell=skinNoise(vec3(water*.68,wakeTime*.045));
 			float folds=skinNoise(vec3(water*1.8+swell*2.1,wakeTime*.08));
@@ -174,6 +177,7 @@ function whaleSkin(clock: { value: number }) {
 		`,
 			);
 	};
+	if (authored) material.customProgramCacheKey = () => "whale-skin-authored";
 	return material;
 }
 
