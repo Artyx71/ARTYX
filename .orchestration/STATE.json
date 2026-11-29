@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-05",
-  "currentTask": "HF-05-002",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -15,13 +15,10 @@
   ],
   "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf05_exterior",
-    "/root/hf04_independent"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Гладкий обод штурвала и три LOD рубки готовы на 277d9bd. Точные браузерные тесты и CRT прошли. Завершить студийную приёмку и запустить фазовый профиль HF-05.",
+  "nextAction": "Корпус и рубка приняты по отдельным заданиям. Выполнить полный фазовый gate HF-05 на 277d9bd от сети в Performance: baseline, CPU/GPU profile, исходные пороги и две непрерывные записи. HF-06 открывается после независимой фазовой приёмки.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
