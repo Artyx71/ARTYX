@@ -46,3 +46,9 @@ mv art/models/fauna/pelagic-fish/staging review/HF-04/quality-fish/staging
 ```
 
 После этого в командах выше заменить `--out art/models/fauna/pelagic-fish/staging` и `--staging art/models/fauna/pelagic-fish/staging` на `review/HF-04/quality-fish/staging`. Записанные commands.json/semantic-report сохраняют исторические пути фактического прогона; перемещение не меняет SHA. Канонический Blender source содержит packed maps, renderer не требует старого пути. Для повторной генерации изображений из вновь сгенерированного `.blend` достаточно передать его через `render_resume.py --source ... --evidence ...`.
+
+## Дополнительная детализация
+
+Голова и хвостовой стебель получили отдельные анатомические сечения. В глазе есть объём века и переход к роговице. У жаберной крышки выражен задний скос, под крышкой построены ветви мягкой перепонки и рядом с глазом два носовых отверстия с вогнутым центром. Лучи плавников раздваиваются к краю. Мягкая перепонка сужается по мере удаления от основания и имеет собственный выгиб. Корпус, ось гребка, общий габарит и архивные LOD 1/2 сохранены.
+
+Для сравнения новой геометрии с рабочим LOD 0 из `5d2e31f` передай в `build.py --compare-from` каталог `review/HF-04/quality-fish/staging` с прежними plain GLB. После `verify.py` вызови `node art/models/fauna/pelagic-fish/pack-lod0.mjs <node_modules GLTF-Transform CLI 4.5.0> <каталог доказательств>`. Runtime GLB в подкаталоге `runtime/` используют Meshopt и WebP с проверенным побайтным равенством декодированных текстур. `render_resume.py --tail-time` снимает обе модели в одинаковой фазе гребка.

@@ -13,6 +13,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--out', required=True)
 parser.add_argument('--evidence', required=True)
 parser.add_argument('--render', action='store_true')
+parser.add_argument('--compare-from', type=Path)
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = Path(__file__).resolve().parent
 out = Path(args.out).resolve()
@@ -58,15 +59,33 @@ def smooth(a, b, v):
     return t * t * (3 - 2 * t)
 
 
-HERRING = [[-.56,.037,.012,.012],[-.51,.025,.052,.036],[-.44,.02,.094,.058],[-.34,.018,.133,.088],[-.25,.007,.153,.096],[-.12,.004,.165,.1],[.02,.005,.15,.089],[.15,.004,.117,.064],[.28,.008,.069,.04],[.39,.018,.028,.021],[.425,.018,.023,.016]]
-COD = [[-.56,-.012,.043,.032],[-.49,.002,.088,.076],[-.39,.01,.128,.108],[-.26,.013,.162,.127],[-.12,.023,.149,.114],[.02,.03,.128,.091],[.16,.029,.105,.075],[.28,.026,.084,.058],[.41,.026,.044,.032]]
+ARCHIVE_HERRING = [[-.56,.037,.012,.012],[-.51,.025,.052,.036],[-.44,.02,.094,.058],[-.34,.018,.133,.088],[-.25,.007,.153,.096],[-.12,.004,.165,.1],[.02,.005,.15,.089],[.15,.004,.117,.064],[.28,.008,.069,.04],[.39,.018,.028,.021],[.425,.018,.023,.016]]
+ARCHIVE_COD = [[-.56,-.012,.043,.032],[-.49,.002,.088,.076],[-.39,.01,.128,.108],[-.26,.013,.162,.127],[-.12,.023,.149,.114],[.02,.03,.128,.091],[.16,.029,.105,.075],[.28,.026,.084,.058],[.41,.026,.044,.032]]
+HERRING = [
+    [-.56,.035,.012,.012], [-.54,.031,.031,.024], [-.51,.024,.052,.036],
+    [-.47,.021,.076,.049], [-.44,.020,.094,.060], [-.397,.016,.112,.075],
+    [-.365,.013,.123,.086], [-.34,.017,.133,.088], [-.25,.007,.153,.096],
+    [-.12,.004,.165,.1], [.02,.005,.15,.089], [.15,.004,.117,.064],
+    [.28,.008,.069,.04], [.341,.014,.041,.026], [.39,.018,.028,.021],
+    [.425,.018,.023,.016],
+]
+COD = [
+    [-.56,-.012,.043,.032], [-.529,-.007,.063,.051], [-.49,.002,.088,.076],
+    [-.455,.006,.105,.095], [-.415,.009,.119,.107], [-.39,.007,.129,.113],
+    [-.345,.008,.140,.120], [-.30,.011,.152,.125], [-.26,.013,.162,.127],
+    [-.12,.023,.149,.114], [.02,.03,.128,.091], [.16,.029,.105,.075],
+    [.28,.026,.084,.058], [.35,.024,.062,.042], [.41,.026,.044,.032],
+]
 
 
 class Fish:
-    def __init__(self, name, source):
+    def __init__(self, name, source, *, archive=False):
         self.name = name
         self.cod = name == 'polar-cod'
-        self.sections = COD if self.cod else HERRING
+        if archive:
+            self.sections = ARCHIVE_COD if self.cod else ARCHIVE_HERRING
+        else:
+            self.sections = COD if self.cod else HERRING
         self.source = source
         self.v, self.faces, self.colors, self.uv, self.mask = [], [], [], [], []
         self.parts = {}
@@ -115,7 +134,7 @@ class Fish:
 
     def body(self):
         start = len(self.faces)
-        rings, around = (58, 40) if self.cod else (50, 32)
+        rings, around = (70, 50) if self.cod else (60, 44)
         for i in range(rings):
             # Больше независимых анатомических сечений у головы и хвостового стебля.
             t = i / (rings - 1)
@@ -148,8 +167,9 @@ class Fish:
 
     def fin(self, name, basea, baseb, outer, rays, across=None):
         start=len(self.faces)
-        across = across or rays*2
-        radial=4
+        across = across or rays*3
+        span = (0., .11, .24, .40, .58, .75, .90, 1.) if self.cod else (0., .12, .27, .45, .64, .84, 1.)
+        radial=len(span)-1
         av,bv=Vector(basea),Vector(baseb)
         for side in [-1,1]:
             offset=len(self.v)
@@ -161,12 +181,17 @@ class Fish:
                 tip=Vector(outer[k]).lerp(Vector(outer[k+1]),p-k)
                 normal=(bv-av).cross(tip-r).normalized()
                 if normal.length < .5: normal=Vector((0,0,1))
-                ray=(.5+.5*math.cos(TAU*t*rays))**8
-                for q in range(radial+1):
-                    s=q/radial
-                    thickness=(.00018+.0019*(1-s)+.0011*ray*math.sin(math.pi*s))
-                    v=r.lerp(tip,s)+normal*side*thickness
-                    c=tuple(k*(.88+.12*s-.18*ray) for k in self.tissue)
+                # Лучи плотнее у корня и раздваиваются к краю тонкой мембраны.
+                root_ray=(.5+.5*math.cos(TAU*t*rays))**4
+                fork=(.5+.5*math.cos(TAU*t*rays*2 + .38))**5
+                for q,s in enumerate(span):
+                    ray=root_ray*(1-.55*smooth(.48,.9,s))+.50*fork*smooth(.47,.9,s)
+                    web=math.sin(math.pi*s)
+                    thickness=.00018+.0026*(1-s)**2+.0035*ray*web
+                    camber=web*math.sin(math.pi*t)*(.008+.004*math.cos(TAU*t))
+                    camber+=.0028*web*math.sin(TAU*t*rays+.8*s)
+                    v=r.lerp(tip,s)+normal*(camber+side*thickness)
+                    c=tuple(k*(.87+.14*s-.19*ray) for k in self.tissue)
                     self.vertex(v,c,(.84+.13*t,.5+.45*s))
                     if j and q:
                         n=offset+j*(radial+1)+q
@@ -205,7 +230,7 @@ class Fish:
 
     def eyes(self):
         start=len(self.faces)
-        steps,rings=(36,10) if self.cod else (32,8)
+        steps,rings=(42,12) if self.cod else (36,10)
         ex,ey,er=-.43,.048 if self.cod else .058,.037 if self.cod else .029
         for side in [-1,1]:
             offset=len(self.v)
@@ -214,7 +239,8 @@ class Fish:
                 for j in range(steps+1):
                     a=j/steps*TAU
                     x,y=ex+er*r*math.cos(a),ey+er*r*math.sin(a)
-                    depth=.0015+.012*math.sqrt(max(0,1-(r/1.15)**2))
+                    lid=.0027*math.exp(-((r-.94)/.12)**2)*(.58+.42*math.cos(a-.35))
+                    depth=.0015+.011*math.sqrt(max(0,1-(r/1.15)**2))+lid
                     if r>.98:c=self.flank
                     elif r>.76:c=rgb('#c1c5ae')
                     elif r>.48:c=mix(rgb('#adb49c'),rgb('#737c67'),.5+.5*math.cos(19*a))
@@ -227,18 +253,21 @@ class Fish:
 
     def operculum(self):
         start=len(self.faces)
-        steps=40 if self.cod else 32
-        rings=8
+        steps=48 if self.cod else 40
+        rings=10
         for side in [-1,1]:
             offset=len(self.v)
             for i in range(rings):
                 r=i/(rings-1)
                 for j in range(steps+1):
                     a=j/steps*TAU
-                    x=-.355+.059*r*math.cos(a)-.012*r*math.sin(a)**2
-                    y=.002+.102*r*math.sin(a)
+                    sin_a,cos_a=math.sin(a),math.cos(a)
+                    x=-.355+.066*r*cos_a-.015*r*sin_a**2+.005*r*sin_a
+                    y=.002+.104*r*sin_a*(1-.08*cos_a)
                     posterior=smooth(-.75,.7,math.cos(a))
-                    lip=.0018+.0016*(1-r*r)+.0015*posterior*math.exp(-((r-.88)/.09)**2)
+                    cheek=.0048*(1-r*r)*(.78+.22*r*sin_a)
+                    bevel=.0036*posterior*math.exp(-((r-.86)/.11)**2)*smooth(.05,.30,r)
+                    lip=.0012+cheek+bevel
                     _,cy,ry,_=self.section(x)
                     u=(y-cy)/ry
                     c=mix(self.flank,self.pale,smooth(-.05,.9,-u))
@@ -250,6 +279,50 @@ class Fish:
                         n=offset+i*(steps+1)+j
                         self.quad(n-steps-2,n-1,n,n-steps-1) if side == 1 else self.quad(n-steps-2,n-steps-1,n,n-1)
         self.record('raised_operculum_rim',start)
+
+    def jaw_anatomy(self):
+        # Дуги под крышкой повторяют движение мягкой жаберной перепонки к горлу.
+        start=len(self.faces)
+        count=6 if self.cod else 5
+        across=5
+        membrane=rgb('#344743')
+        for side in [-1,1]:
+            for rib in range(count):
+                offset=len(self.v)
+                for j in range(19):
+                    t=j/18
+                    taper=math.sin(math.pi*t)**.8
+                    x=-.346+.043*t+.014*t*t+.0045*rib
+                    y=-.109+.083*t-.0035*rib*math.sin(math.pi*t)
+                    for k in range(across):
+                        u=2*k/(across-1)-1
+                        py=y+(.0011+.0029*taper)*u
+                        relief=.0021+.0045*taper*(1-u*u)
+                        hue=mix(membrane,self.pale,.43+.30*taper*(1-u*u))
+                        self.vertex((x,py,side*(self.surface(x,py)+relief)),hue,(.91,.46))
+                        if j and k:
+                            n=offset+j*across+k
+                            face=(n-across-1,n-1,n,n-across)
+                            self.quad(*(face if side==1 else face[::-1]))
+        self.record('branchiostegal_membrane_folds',start)
+
+        # Входы носовых отверстий имеют низкую кромку и вогнутый центр.
+        start=len(self.faces)
+        for side in [-1,1]:
+            for ex,ey,rx,ry in [(-.510,.042,.010,.0058),(-.477,.052,.009,.0066)]:
+                offset=len(self.v)
+                for i,r in enumerate((1.,.77,.41,.015)):
+                    for j in range(19):
+                        a=j/18*TAU
+                        x,y=ex+rx*r*math.cos(a),ey+ry*r*math.sin(a)
+                        edge=.004*math.exp(-((r-.76)/.18)**2)
+                        color=mix(rgb('#1e292b'),self.flank,smooth(.29,1,r))
+                        self.vertex((x,y,side*(self.surface(x,y)+.0008+edge)),color,(.9,.43))
+                        if i and j:
+                            n=offset+i*19+j
+                            face=(n-20,n-19,n,n-1)
+                            self.quad(*(face if side==1 else face[::-1]))
+        self.record('incised_olfactory_rims',start)
 
     def ribbon(self,name,points,width,color,lift):
         start=len(self.faces)
@@ -343,7 +416,7 @@ def textures(name,cod):
     orm=nodes.new('ShaderNodeTexImage');orm.image=images['orm'];split=nodes.new('ShaderNodeSeparateColor');links.new(orm.outputs['Color'],split.inputs[0]);links.new(split.outputs['Green'],bsdf.inputs['Roughness']);links.new(split.outputs['Blue'],bsdf.inputs['Metallic'])
     tex=nodes.new('ShaderNodeTexImage');tex.image=images['normal'];normalnode=nodes.new('ShaderNodeNormalMap');normalnode.inputs['Strength'].default_value=.65;links.new(tex.outputs['Color'],normalnode.inputs['Color']);links.new(normalnode.outputs[0],bsdf.inputs['Normal'])
     bsdf.inputs['IOR'].default_value=1.38
-    return mat
+    return mat,images
 
 
 def baseline_materials(obj):
@@ -378,27 +451,30 @@ def studio():
 
 manifest={'inputSHA':'90691c71072fa127a73951dcfec036729e661fa0','blender':bpy.app.version_string,'seed':2049,'randomSelections':False,'render':{'engine':'CYCLES','device':'CPU','samples':64,'threads':4,'viewTransform':'Standard','denoise':False,'resolution':[900,600]},'assets':[]}
 models={}
+packed_maps={}
 for name in ['silver-fish','polar-cod']:
     source=json.loads((root/'inputs'/(name+'-lod1.json')).read_text())
     high=Fish(name,source)
-    high.body();high.fins();high.eyes();high.operculum();high.detail()
+    high.body();high.fins();high.eyes();high.operculum();high.detail();high.jaw_anatomy()
     points=np.array(high.v)
     lo,hi=points.min(axis=0),points.max(axis=0)
     targetlo,targethi=np.array(source['bounds']['min']),np.array(source['bounds']['max'])
     high.v=[tuple(p) for p in ((points-lo)/(hi-lo)*(targethi-targetlo)+targetlo)]
     low=bpy.data.objects[:]
-    bpy.ops.import_scene.gltf(filepath=str(root/'inputs'/(name+'-before.glb')))
+    comparison = args.compare_from/(name+'-lod0.glb') if args.compare_from else root/'inputs'/(name+'-before.glb')
+    bpy.ops.import_scene.gltf(filepath=str(comparison))
     old=next(o for o in bpy.data.objects if o not in low and o.type=='MESH')
     old.name=name+'_BEFORE'
-    baseline_materials(old)
-    mat=textures(name,high.cod)
+    if args.compare_from is None:
+        baseline_materials(old)
+    mat,packed_maps[name]=textures(name,high.cod)
     models[name]={}
     for lod in [0,1,2]:
         if lod==0:
             builder=high
         else:
             data=json.loads((root/'inputs'/(name+'-lod'+str(lod)+'.json')).read_text())
-            builder=Fish(name,source)
+            builder=Fish(name,source,archive=True)
             builder.v=list(zip(data['position'][::3],data['position'][1::3],data['position'][2::3]))
             builder.faces=list(zip(data['index'][::3],data['index'][1::3],data['index'][2::3]))
             builder.colors=list(zip(data['color'][::4],data['color'][1::4],data['color'][2::4],data['color'][3::4]))
@@ -419,7 +495,7 @@ for name in ['silver-fish','polar-cod']:
             obj.data.materials.append(cheap)
         export(obj,out/(name+'-lod'+str(lod)+'.glb'))
         tris=len(obj.data.polygons)
-        limit=(9600,12000) if high.cod else (6400,8000)
+        limit=(17600,22000) if high.cod else (12800,16000)
         if lod==0: assert limit[0]<=tris<=limit[1], (name,tris,limit)
         if lod==1:assert tris<=(3000 if high.cod else 2000)
         if lod==2:assert tris<=(600 if high.cod else 400)
@@ -446,8 +522,7 @@ if args.render:
 # Восстановленный Blender исходник содержит все LOD и неизменённую базу для сравнения.
 for objects in models.values():objects[0].hide_render=False
 for name in ['silver-fish','polar-cod']:
-    for key in ['basecolor','normal','orm']:
-        image=bpy.data.images[name+'_'+key]
+    for key,image in packed_maps[name].items():
         image.filepath=str(out/(name+'-'+key+'.png'))
         image.source='FILE';image.reload();image.pack()
 bpy.ops.wm.save_as_mainfile(filepath=str(evidence/'pelagic-fish.blend'),compress=True)
