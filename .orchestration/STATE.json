@@ -19,12 +19,11 @@
   "lastAcceptedCommit": "9d6ef1b6d268d41f5daa0cc35a6b991c68cf4912",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf08_camera",
-    "/root/hf08_motion"
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Измерить стыки движения камеры у люка и на ватерлинии, проверить циклы горбача, чаек и реакции стай на принятом маршруте W/P.",
+  "nextAction": "Завершить просмотр точных W/P видеопроходов 59affb2 и независимую проверку движения. Затем интегрировать записи пения горбача и криков чаек.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

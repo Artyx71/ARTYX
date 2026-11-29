@@ -2754,7 +2754,7 @@
         "HF-07-001"
       ],
       "role": "hf-cinematic-director",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2783,8 +2783,19 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Потеря контроля, скачок камеры, несинхронный звук или утечка.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-08-ASCENT.md",
+        ".orchestration/reports/HF-08-MOTION.md",
+        "review/HF-08/baseline/motion/motion-summary.json",
+        "review/HF-08/camera/REPORT.md",
+        "review/HF-08/camera/SECONDARY-REVEAL-REVIEW.md",
+        "review/HF-08/fauna-motion/REPORT.md",
+        "review/HF-08/motion-final/gate/manifest.txt",
+        "review/HF-08/motion-final/gate/e2e.log",
+        "review/HF-08/motion-final/gate/route-proof.json",
+        "review/HF-08/motion-final/gate/route-comparison.json"
+      ],
+      "resultingCommit": "59affb2a22c709b3ad1bcff664f0628af62e5fa0",
       "inputCommit": "4e6d0a63e460eab28db647f58a78d811aa9a7dcc"
     },
     {
