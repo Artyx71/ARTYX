@@ -2714,9 +2714,15 @@
         "review/HF-07/initial/gate/manifest.txt",
         "review/HF-07/initial/comparison/comparison.json",
         "review/HF-07/initial/gate/profile-comparison.json",
-        "review/HF-07/initial/gate/e2e.log"
+        "review/HF-07/initial/gate/e2e.log",
+        ".orchestration/reports/HF-07-LIGHT.md",
+        "review/HF-07/key-light/gate/manifest.txt",
+        "review/HF-07/key-light/comparison/comparison.json",
+        "review/HF-07/key-light/gate/profile-comparison.json",
+        "review/HF-07/waterline/waterline/comparison/comparison.json",
+        "review/HF-07/loader/assessment.md"
       ],
-      "resultingCommit": "67972faa8f5fa2d2800648192e1ea7297509b118",
+      "resultingCommit": "6926c4d8e9e54ada3d2277333a554f2f84b7a56e",
       "inputCommit": "a44a01a10856f0330a2a0759dc428a42426a1344"
     },
     {
