@@ -3,7 +3,7 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import {
 	AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedMesh, MathUtils, Mesh, Object3D,
-	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils, type Material,
+	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils, type Material, type Texture,
 } from "three";
 import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
 import { FaunaLoader, MeshoptModelLoader } from "../assets/fauna-loader";
@@ -93,6 +93,7 @@ function RiftStone({time}:{time:Clock}) {
 		const cliffs = gltf.scene.clone(true);
 		cliffs.name = "Rift cliffs";
 		const materials = new Map<Material, MeshStandardMaterial>();
+		const colorMaps = new Map<Texture, Texture>();
 		const anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), 8);
 		const shade = (source: Material) => {
 			const cached = materials.get(source);
@@ -109,7 +110,16 @@ function RiftStone({time}:{time:Clock}) {
 			lightRock(material, time);
 			material.roughness = .8;
 			material.normalScale.setScalar(1.22);
-			if (material.map) material.map.anisotropy = anisotropy;
+			if (material.map && material.map.anisotropy !== anisotropy) {
+				const sourceMap = material.map;
+				let localMap = colorMaps.get(sourceMap);
+				if (!localMap) {
+					localMap = sourceMap.clone();
+					localMap.anisotropy = anisotropy;
+					colorMaps.set(sourceMap, localMap);
+				}
+				material.map = localMap;
+			}
 			materials.set(source, material);
 			return material;
 		};
@@ -118,7 +128,7 @@ function RiftStone({time}:{time:Clock}) {
 			node.material = Array.isArray(node.material) ? node.material.map(shade) : shade(node.material);
 		});
 		if (!materials.size) throw Error("В модели разлома отсутствуют скальные уступы");
-		return { cliffs, materials };
+		return { cliffs, materials, colorMaps };
 	}, [gltf.scene, gl, time]);
 	useLayoutEffect(()=>{
 		gl.domElement.dataset.riftReady="true";
@@ -126,6 +136,7 @@ function RiftStone({time}:{time:Clock}) {
 	},[gl,rock]);
 	useEffect(() => () => {
 		for (const material of rock.materials.values()) material.dispose();
+		for (const map of rock.colorMaps.values()) map.dispose();
 		rock.cliffs.traverse(node => {
 			if (node instanceof InstancedMesh) node.dispose();
 		});
