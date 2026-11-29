@@ -1,4 +1,5 @@
-import { Camera, Group, Light, Material, Mesh, Object3D, Scene, WebGLRenderer } from "three";
+import { Camera, Group, Light, Material, Mesh, MeshStandardMaterial, Object3D, Scene, WebGLRenderer } from "three";
+import { guardDirectLights } from "./assets/direct-light";
 
 // Точки по обе стороны смены света, тени и состава видимых планов.
 export const warmShots: ReadonlyArray<readonly [number, boolean, number?]> = [
@@ -21,8 +22,12 @@ export function compileVisible(gl:WebGLRenderer, scene:Scene, camera:Camera, com
 		const object=node as Mesh;
 		if(!object.material || !object.layers.test(camera.layers)) return;
 		const materials:Material[]=Array.isArray(object.material) ? object.material : [object.material];
+		let updated=false;
+		for(const material of materials){
+			if(material instanceof MeshStandardMaterial && guardDirectLights(material)) updated=true;
+		}
 		const key=signature+":"+materials.map(m=>m.id).join(".")+":"+object.type+":"+object.geometry?.id+":"+Number(object.receiveShadow);
-		if(compiled.has(key)) return;
+		if(compiled.has(key) && !updated) return;
 		compiled.add(key);
 		// compileAsync только обходит дерево. Ссылки сохраняют настоящие morph/instance/skin атрибуты;
 		// их владельцы и матрицы в рабочей сцене не изменяются.
