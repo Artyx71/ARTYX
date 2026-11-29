@@ -2,7 +2,7 @@
 import bpy,math,json,pathlib,sys
 import numpy as np
 from mathutils import Vector
-ART=pathlib.Path(__file__).resolve().parent;ROOT=ART.parents[3];OUT=ROOT/'review/HF-04/quality-gull';STAGE=pathlib.Path(sys.argv[sys.argv.index('--staging')+1]) if '--staging' in sys.argv else OUT/'staging'
+ART=pathlib.Path(__file__).resolve().parent;ROOT=ART.parents[3];OUT=pathlib.Path(sys.argv[sys.argv.index('--evidence')+1]) if '--evidence' in sys.argv else ROOT/'review/HF-04/quality-gull';STAGE=pathlib.Path(sys.argv[sys.argv.index('--staging')+1]) if '--staging' in sys.argv else OUT/'staging'
 P=json.loads((ART/'parameters.json').read_text());TAU=math.tau
 WHITE=(.82,.81,.76);GREY=(.38,.42,.46);INK=(.012,.018,.025)
 def xyz(p):return (p[0],-p[2],p[1])
@@ -40,6 +40,10 @@ class Builder:
   ts=[0,.70,.86,.97,1] if rows==4 and primary>=0 else list(np.linspace(0,1,rows+1))
   def fn(t,a):
    arch=math.sin(math.pi*t);vane=width*(.004+.996*max(0,arch)**.75)*(1.15-.30*t);across=math.cos(a);lateral=side*across*vane*(.78 if across<0 else 1.10)
+   if rows>=10:
+    # Неглубокие вырезы на краях опахала разделяют соседние бородки в силуэте.
+    notch=.018*(.5+.5*math.cos(t*math.pi*36))**6*smooth(.18,.42,t)*(1-smooth(.91,1,t))
+    lateral*=1-notch*abs(across)**8
    covered=kind in ['covert','hand_covert'];bend=(.002 if covered else .007)*arch+vane*(.045 if covered else .11)*(1-across*across);thick=math.sin(a)*vane*(.025 if covered else .055)
    px=base[0]+(tip[0]-base[0])*t+nx*lateral;pz=base[2]+(tip[2]-base[2])*t+nz*lateral
    center_y=support(px,pz) if support else base[1]+(tip[1]-base[1])*t
@@ -54,6 +58,16 @@ class Builder:
    # Мягкая линия стержня и различие соседних перьев не заменяют геометрию.
    shaft=.025*(1-abs(math.cos(a)))*math.sin(math.pi*t);return tuple(min(1,x+shaft) for x in c)
   self.grid(ts,sides,fn,color,.78,side<0,label=kind)
+  if rows>=10 and kind in ['primary','secondary','rectrix']:
+   # Выпуклый рахис проходит по верхней стороне махового пера и сужается к концу.
+   def shaft(t,a):
+    s=.04+.92*t;vane=width*max(.004,math.sin(math.pi*s))**.75*(1.15-.30*s)
+    x=base[0]+(tip[0]-base[0])*s;z=base[2]+(tip[2]-base[2])*s
+    y=support(x,z) if support else base[1]+(tip[1]-base[1])*s
+    radius=(.0012 if kind=='rectrix' else .0016)*(1-.86*s)
+    y+=.007*math.sin(math.pi*s)+vane*.11+vane*.055+radius
+    return (x+nx*radius*math.cos(a),y+radius*math.sin(a),z+nz*radius*math.cos(a))
+   self.grid(np.linspace(0,1,13),6,shaft,lambda t,a:blend(GREY,(.63,.65,.62),.28),.72,side<0,label='rachis')
 
 def empty(name,parent=None,pos=(0,0,0)):
  o=bpy.data.objects.new(name,None);bpy.context.scene.collection.objects.link(o);o.parent=parent;o.location=xyz(pos);return o
@@ -112,7 +126,10 @@ def build(lod):
    for toe in [-1,0,1]:b.sphere((.355,-.1-toe*.003,(.077+toe*.012)*side),(.042,.006,.007),(.52,.28,.24),10,4,.68)
    # Лопаточные перья закрывают переход груди к корням, сохраняя свободный плечевой сустав.
    for i in range(7):
-    t=i/6;b.feather((-.058,.134-.044*t,(.035+.082*t)*side),(.274-.02*t,.077-.039*t,(.047+.085*t)*side),.039,6,6,kind='scapular',side=side)
+    t=i/6;b.feather((-.058,.134-.044*t,(.035+.082*t)*side),(.274-.02*t,.077-.039*t,(.047+.085*t)*side),.039,8,8,kind='scapular',side=side)
+   # Малые перекрывающие перья закрывают бок груди и мягко переходят к плечу.
+   for i in range(8):
+    t=i/7;b.feather((-.208+.085*t,-.027+.020*t,(.083+.015*t)*side),(-.044+.092*t,-.055+.031*t,(.119+.011*t)*side),.018,8,6,kind='breast_covert',side=side)
  parts.append(obj('gull_body_mesh',b,root))
  tail=empty('gull_tail',root,P['tail']);b=Builder()
  for i in range(-5,6):
@@ -123,6 +140,9 @@ def build(lod):
   inner,outer=Builder(),Builder();wing_profile(inner,P['inner_profile'],side,16 if detailed else 4,not detailed);wing_profile(outer,P['outer_profile'],side,12 if detailed else 4,not detailed)
   bpoint=lambda x,y,z:(x,y,z*side)
   if detailed:
+   # Крылышко состоит из трёх коротких перьев у передней стороны кистевого сустава.
+   for j in range(3):
+    t=j/2;inner.feather(bpoint(-.151-.010*t,.143,.395+.025*t),bpoint(-.225+.018*t,.172,.485+.032*t),.014,8,8,kind='alula',side=side)
    for j in range(10):
     t=j/9;inner.feather(bpoint(-.008-.125*t,.022+.079*t,.03+.465*t),bpoint(.302-.085*t,.006+.065*t,.105+.55*t),.073-.018*t,cfg['edge_rows'],cfg['edge_sides'],kind='secondary',side=side)
    for row in range(2):
@@ -175,6 +195,7 @@ def main():
   bpy.context.view_layer.update();rec=[];points=[]
   for o in parts:
    o.data.calc_loop_triangles();points.extend(unxyz(o.matrix_world@v.co) for v in o.data.vertices);rec.append({'name':o.name,'parent':o.parent.name,'vertices':len(o.data.vertices),'tris':len(o.data.loop_triangles),'features':json.loads(o['features'])})
+  if lod=='lod0':assert 40000<=sum(r['tris'] for r in rec)<=50000
   reports.append({'lod':lod,'meshes':rec,'tris':sum(r['tris']for r in rec),'bounds':[np.min(points,axis=0).tolist(),np.max(points,axis=0).tolist()]})
   bpy.ops.object.select_all(action='DESELECT');root.select_set(True)
   for o in root.children_recursive:o.select_set(True)
@@ -182,7 +203,7 @@ def main():
   for o in [root,*root.children_recursive]:o.hide_render=True
  for o in [roots[0],*roots[0].children_recursive]:o.hide_render=False
  # LOD1 — импорт существующей дальней сетки, без повторного моделирования.
- before=set(bpy.context.scene.objects);bpy.ops.import_scene.gltf(filepath=str((STAGE/'gull-lod1.glb') if (STAGE/'gull-lod1.glb').exists() else OUT/'staging/gull-lod1.glb'))
+ before=set(bpy.context.scene.objects);bpy.ops.import_scene.gltf(filepath=str((STAGE/'gull-lod1.glb') if (STAGE/'gull-lod1.glb').exists() else ROOT/'review/HF-04/quality-gull/staging/gull-lod1.glb'))
  for o in set(bpy.context.scene.objects)-before:
   o.hide_render=True
   if o.name!='Gull_LOD1':o.name=o.name.removesuffix('.001')+'__LOD1'

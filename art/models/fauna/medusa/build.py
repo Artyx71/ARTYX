@@ -134,14 +134,20 @@ def profile_sample(index):
 
 def shell(lod):
     obj=Mesh('gelatinous_umbrella','mesoglea','shell',2)
-    around=96 if lod==0 else 20
-    profile=[profile_sample(i/2) for i in range(41)] if lod==0 else [PROFILE[i] for i in [0,2,4,6,8,9,10,11,12,14,16,18,20]]
+    around=144 if lod==0 else 20
+    profile=[profile_sample(i/3) for i in range(61)] if lod==0 else [PROFILE[i] for i in [0,2,4,6,8,9,10,11,12,14,16,18,20]]
     core,rim=rgb('#bda9a4'),rgb('#d5e9dc')
     for j,(r,y) in enumerate(profile):
         for k in range(around+1):
             a=k/around*TAU;hem=1-smooth(-.12,.29,y);arc=8*a+.12*math.sin(4*a)
             fringe=hem*(.029*math.cos(arc)+.018*math.cos(2*arc+.4))
             ridge=.012*math.cos(arc)*r+.009*math.sin(3*a+.2)*r
+            if lod==0:
+                # Радиальная мускулатура и шестнадцать краевых лопастей формируют объём мезоглеи.
+                skirt=smooth(.58,.92,r)*(1-smooth(.29,.47,y))
+                muscle=.014*math.cos(16*a+.3*math.sin(4*a))*math.sin(math.pi*min(1,r))**2
+                y+=muscle+.011*skirt*math.cos(32*a+.42)
+                ridge+=.006*skirt*math.cos(16*a+.16*math.sin(8*a))
             c=mix(core,rim,.47+.31*hem+.16*r*math.cos(arc)**8)
             c=mix(c,rgb('#c1d3d5'),.055*(.5+.5*math.cos(4*a)))
             obj.vertex((r*math.cos(a)*(1+ridge),y+fringe,r*math.sin(a)*(1+ridge)),c,(k/around,j/(len(profile)-1)))
@@ -151,7 +157,18 @@ def shell(lod):
         center=obj.vertex((0,profile[j][1],0),mix(core,rim,.5),(.5,0))
         for k in range(around):
             tri=(center,j*(around+1)+k,j*(around+1)+k+1);obj.f.append(tuple(reversed(tri)) if flip else tri)
-    obj.clamp(part('gelatinous_umbrella')['bounds']);obj.clean()
+    obj.clamp(part('gelatinous_umbrella')['bounds'])
+    if lod==0:
+        # Краевые лопасти укладываются в прежний радиальный габарит купола.
+        reference=np.asarray(part('gelatinous_umbrella')['positions']).reshape(-1,3)
+        max_radius=float(np.linalg.norm(reference[:,[0,2]],axis=1).max())-2e-6
+        points=[]
+        for x,y,z in obj.v:
+            radius=max(1e-12,math.hypot(x,z))
+            scale=min(1,max_radius/radius)
+            points.append((x*scale,y,z*scale))
+        obj.v=points
+    obj.clean()
     return obj
 
 
@@ -164,12 +181,20 @@ def canalpoint(r,a):
 def canals(lod):
     obj=Mesh('radial_canals','mesoglea','canals',1);paths=[]
     for i in range(16):
-        a=i/16*TAU;paths.append([canalpoint(.18+j/(12 if lod==0 else 4)*.75,a) for j in range((12 if lod==0 else 4)+1)])
+        a=i/16*TAU;radial_steps=24 if lod==0 else 4
+        paths.append([canalpoint(.18+j/radial_steps*.75,a) for j in range(radial_steps+1)])
         if i%2==0:
-            for branch in [-1,1]:paths.append([canalpoint(.57+j/(6 if lod==0 else 2)*.36,a+branch*j/(6 if lod==0 else 2)*.11) for j in range((6 if lod==0 else 2)+1)])
-    segments=80 if lod==0 else 20;ring=[canalpoint(.93,j/segments*TAU) for j in range(segments+1)];paths.append(ring)
+            for branch in [-1,1]:
+                steps=12 if lod==0 else 2
+                paths.append([canalpoint(.57+j/steps*.36,a+branch*j/steps*.11) for j in range(steps+1)])
+                if lod==0:
+                    # Вторичные ветви сходятся с краевым кольцом, сохраняя просветы между каналами.
+                    paths.append([canalpoint(.77+j/8*.16,a+branch*(.061+.075*j/8)) for j in range(9)])
+    segments=128 if lod==0 else 20;ring=[canalpoint(.93,j/segments*TAU) for j in range(segments+1)];paths.append(ring)
     for i,path in enumerate(paths):
-        if lod==0:obj.tube(path,[.0032 if i==len(paths)-1 else .0027]*len(path),3,rgb('#d5d9bd'),closed=i<len(paths)-1)
+        if lod==0:
+            radius=.0032 if i==len(paths)-1 else .0019 if len(path)==9 else .0027
+            obj.tube(path,[radius]*len(path),5,rgb('#d5d9bd'),closed=i<len(paths)-1)
         else:
             for a,b in zip(path[:-1],path[1:]):
                 k=obj.vertex(a,rgb('#d5d9bd'));obj.vertex(b,rgb('#d5d9bd'));obj.edges.append((k,k+1))
@@ -178,13 +203,14 @@ def canals(lod):
 
 def organs(lod):
     obj=Mesh('reproductive_organs','mesoglea','organs',1)
-    along,around=(48,8) if lod==0 else (7,3)
+    along,around=(64,12) if lod==0 else (7,3)
     for i in range(4):
         a=i*math.pi/2;points=[];radii=[]
         for j in range(along+1):
             t=j/along;p=.55+t*(TAU-1.1)
             points.append((.29*math.cos(a)+.16*math.cos(p+a),.485+.018*math.sin(p),.29*math.sin(a)+.16*math.sin(p+a)))
-            radii.append(.04*(.08+.92*math.sin(math.pi*t)**.52)*(1+.13*math.sin(16*math.pi*t)))
+            fold=.13*math.sin(16*math.pi*t)+(.11*math.sin(40*math.pi*t) if lod==0 else 0)
+            radii.append(.04*(.08+.92*math.sin(math.pi*t)**.52)*(1+fold))
         obj.tube(points,radii,around,mix(rgb('#c7a993'),rgb('#d5e9dc'),.18),flatten=.69,closed=True)
         steps=8 if lod==0 else 1
         # Четыре тяжи соединяют подковообразные органы с центральной тканью желудка.
@@ -196,7 +222,7 @@ def organs(lod):
 
 
 def oral(lod):
-    obj=Mesh('oral_arms','trailing_tissues','oral',1);along,across=(40,6) if lod==0 else (7,2)
+    obj=Mesh('oral_arms','trailing_tissues','oral',1);along,across=(64,10) if lod==0 else (7,2)
     for i in range(4):
         a=i*TAU/4;start=len(obj.v)
         for side in [-1,1]:
@@ -208,6 +234,11 @@ def oral(lod):
                     k=u/across*2-1;ruffle=.057*math.sin(38*t+i+abs(k)*2.6)*k*k
                     r=.144+.16*math.sin(math.pi*t)+width*k
                     thickness=.0016*(.35+.65*(1-k*k))*(1-.6*t)
+                    if lod==0:
+                        # Складки имеют толщину и сдвоенный фестончатый край, видимый в профиль.
+                        ruffle+=.012*math.sin(73*t+5*k+i)*abs(k)**4*math.sin(math.pi*t)
+                        r+=.06*width*math.sin(3*math.pi*k+11*t+i)*(1-k*k)
+                        thickness*=1.5*(1+.25*math.cos(3*math.pi*k+11*t+i))
                     point=(r*math.cos(angle)+curl+side*thickness*math.sin(angle),-.04-(1.65+.27*math.sin(3*i))*t+ruffle+.055*(1-k*k)*math.sin(math.pi*t),r*math.sin(angle)+.06*math.sin(t*8+i)-side*thickness*math.cos(angle))
                     c=mix(rgb('#c2a897'),rgb('#d5e9dc'),.31+.49*abs(k)**2)
                     obj.vertex(point,c,(u/across,t))
@@ -228,14 +259,15 @@ def oral(lod):
 def tentacles(lod):
     obj=Mesh('marginal_tentacles','trailing_tissues','tentacles',1)
     indices=list(range(84)) if lod==0 else sorted(set(list(range(0,84,7))+[1,20,41]))
-    along,around=(18,5) if lod==0 else (4,3)
+    along,around=(24,6) if lod==0 else (4,3)
     for i in indices:
         a=i*TAU/84+.01*math.sin(i*3.7);q=math.sin(i*37.7);long=i%7==0;length=1.7+.54*q if long else .36+.32*(1+q)
         points=[];radii=[]
         for j in range(along+1):
             t=j/along;r=.954+t*(.082*math.sin(i+4*t)-.13*t)
             points.append((r*math.cos(a)+t*(.13*math.sin(i+7*t)+.25*t),-.105-length*t+.029*math.cos(16*a),r*math.sin(a)+t*(.12*math.cos(i*.61+5*t)-.073*t)))
-            radii.append((.009 if long else .0057)*(1-.84*t)*(1+.08*math.sin(18*math.pi*t+i)))
+            collar=(.13*max(0,math.cos(24*math.pi*t+i))**4 if lod==0 else 0)
+            radii.append((.009 if long else .0057)*(1-.84*t)*(1+.08*math.sin(18*math.pi*t+i)+collar))
         obj.tube(points,radii,around,rgb('#bcafa0'),closed=True)
     obj.clamp(part('marginal_tentacles')['bounds']);obj.v=[(x*.997,y*.999,z*.997) for x,y,z in obj.v];obj.clean();return obj
 
@@ -294,7 +326,7 @@ for label,lod in [('before',-1),('lod0',0),('lod1',1),('lod2',2)]:
         parent=bell if mesh.group=='mesoglea' else strips
         obj=mesh.object(parent,baseline_materials if lod==-1 else materials,mesh.name in ['oral_arms','marginal_tentacles']);collection.append(obj);tris+=len(mesh.f);lines+=len(mesh.edges)
         parts.append({'name':mesh.name,'group':mesh.group,'triangles':len(mesh.f),'lines':len(mesh.edges),'vertices':len(mesh.v),'material':mesh.material,'renderOrder':mesh.order,'morphOrder':['wave_cos','wave_sin'] if mesh.name in ['oral_arms','marginal_tentacles'] else [],'bounds':bounds(mesh.v),'localPosition':[0,0,0],'localRotation':[0,0,0,1],'localScale':[1,1,1]})
-    if lod==0:assert 28000<=tris<=35000,tris
+    if lod==0:assert 56000<=tris<=70000,tris
     if lod==1:assert tris==9248,tris
     if lod==2:assert tris<=1500,tris
     # Имена glTF должны быть одинаковы во всех LOD, исходный Blender имеет четыре коллекции.

@@ -1,5 +1,5 @@
 {
-  "version": "HF-04-012-attempt-1",
+  "version": "HF-04-double-detail-attempt-1",
   "input_sha": "acd28a78c2d551092976d62af9083f2efe29ca7f",
   "seed": 404012,
   "texture_size": 512,
@@ -214,14 +214,14 @@
     ]
   ],
   "lod0": {
-    "body_rows": 40,
-    "body_sides": 36,
-    "primary_rows": 16,
-    "primary_sides": 8,
-    "edge_rows": 10,
-    "edge_sides": 6,
-    "cover_rows": 6,
-    "cover_sides": 6
+    "body_rows": 48,
+    "body_sides": 44,
+    "primary_rows": 22,
+    "primary_sides": 12,
+    "edge_rows": 14,
+    "edge_sides": 8,
+    "cover_rows": 9,
+    "cover_sides": 8
   },
   "lod2": {
     "body_rows": 6,

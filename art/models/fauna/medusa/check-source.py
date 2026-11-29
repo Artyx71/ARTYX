@@ -6,7 +6,7 @@ import sys
 import bpy
 p=argparse.ArgumentParser();p.add_argument('--source',required=True);p.add_argument('--out',required=True)
 a=p.parse_args(sys.argv[sys.argv.index('--')+1:]);bpy.ops.wm.open_mainfile(filepath=str(Path(a.source).resolve()))
-expected={'before':24728,'lod0':33880,'lod1':9248,'lod2':1486};records=[]
+expected={'before':24728,'lod0':69104,'lod1':9248,'lod2':1486};records=[]
 for root in bpy.context.scene.objects:
     label=root.get('variant')
     if label not in expected:continue

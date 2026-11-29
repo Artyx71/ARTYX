@@ -44,7 +44,7 @@ def command(argv,log):
     t=time.monotonic();r=subprocess.run(argv,capture_output=True,text=True);(evidence/log).write_text(r.stdout+r.stderr);commands.append({'argv':argv,'cwd':str(Path.cwd()),'exit':r.returncode,'seconds':time.monotonic()-t,'log':log});assert r.returncode==0,(argv,r.returncode)
 
 
-expected={'before':24728,'lod0':33880,'lod1':9248,'lod2':1486}
+expected={'before':24728,'lod0':69104,'lod1':9248,'lod2':1486}
 for label in ['before','lod0','lod1','lod2']:
     path=staging/('jelly-'+label+'.glb');j,b=glb(path);nodes={n['name']:n for n in j['nodes']}
     assert set(nodes)=={'jellyfish','mesoglea','trailing_tissues','gelatinous_umbrella','radial_canals','reproductive_organs','oral_arms','marginal_tentacles'}
