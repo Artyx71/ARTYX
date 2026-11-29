@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "High Fidelity Update",
-  "status": "blocked",
+  "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": "HF-04-009",
+  "currentTask": "HF-04-037",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -14,11 +14,13 @@
   ],
   "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf04_render_review"
+  ],
   "blockers": [
     "HF-B02",
     "HF-B03"
   ],
-  "nextAction": "Требуется выбрать цель для Intel UHD. Дополнительные оптимизации не сняли p95 33,4 мс широких сцен при пороге 18 мс. В диагностике при 1280×720, 4× MSAA и полном LOD 0 подтвердились 30 FPS и максимальный интервал 33,5 мс в 25 выдержках. Действующий preview 49b7181 остаётся в исходном режиме.",
+  "nextAction": "Проверить консервативное отсечение донных колоний за статическим грунтом на неподвижной камере. WebGL-проба нашла 2,31 млн закрытых треугольников в S10. Видимое LOD 0, нативный буфер, сглаживание и фазовый предел 18 мс сохраняются.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

@@ -2216,6 +2216,57 @@
       "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
     },
     {
+      "id": "HF-04-037",
+      "phase": "HF-04",
+      "objective": "Пропустить полностью закрытые статическим грунтом колонии на неподвижной камере.",
+      "priority": 2,
+      "dependencies": [
+        "HF-04-036"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "in_progress",
+      "required": false,
+      "attempts": 1,
+      "maxAttempts": 2,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/benthos-occlusion.ts",
+        "src/widgets/ocean-experience/scene/environment/Environment.tsx",
+        "src/widgets/ocean-experience/scene/environment/CoastalShelf.tsx",
+        "review/HF-04/double-detail/occlusion/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/benthos-occlusion.ts",
+        "src/widgets/ocean-experience/scene/environment/Environment.tsx",
+        "src/widgets/ocean-experience/scene/environment/CoastalShelf.tsx",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Видимая геометрия и LOD, фаза движения, маршруты, свет, разрешение, MSAA и пороги приёмки."
+      ],
+      "requiredSkills": [
+        "artyx-shaders",
+        "artyx-performance",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Пропускаются только экземпляры за непрозрачным seabed или Coastal shelf. Полный набор экземпляров восстанавливается для каждого нового положения камеры, размера буфера и при отказе пробы.",
+        "Сравнены W/P кадры, переходы и времена живых выдержек при том же буфере и максимальном LOD."
+      ],
+      "requiredEvidence": [
+        "WebGL-проба закрытых AABB, попиксельные пары, живые кадры и p95 с явным SHA и условиями."
+      ],
+      "stopCondition": "Реализация сохраняет видимые экземпляры и снижает стоимость живого кадра либо проба показывает отсутствие надёжного выигрыша.",
+      "evidence": [
+        "review/HF-04/double-detail/occlusion/results.json",
+        "review/HF-04/double-detail/occlusion/static-results.json"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Принять дополнительную детализацию Blender LOD 0 в рабочей сцене по качеству, поведению и стоимости.",
@@ -2249,7 +2300,8 @@
         "HF-04-031",
         "HF-04-032",
         "HF-04-033",
-        "HF-04-034"
+        "HF-04-034",
+        "HF-04-037"
       ],
       "role": "hf-graphics-engineer",
       "status": "failed",
