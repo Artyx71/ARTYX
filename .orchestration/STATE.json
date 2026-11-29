@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "High Fidelity Update",
-  "status": "running",
+  "status": "blocked",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": "HF-04-035",
+  "currentTask": "HF-04-009",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -16,8 +16,9 @@
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [],
   "blockers": [
-    "HF-B02"
+    "HF-B02",
+    "HF-B03"
   ],
-  "nextAction": "На текущем production пять широких глав превышают 18 мс. Исследовать стоимость 4× MSAA при исходном буфере и сопоставить с пробой DPR. Production preview 49b7181 проверен и доступен на порте 4185.",
+  "nextAction": "Согласовать цель широкого рендера для Intel UHD. Preview 49b7181 сохраняет 1280×720, 4× MSAA и полный LOD 0. Пять широких глав по-прежнему превышают 18 мс. Проба без MSAA вернула четыре главы в бюджет, ухудшила тонкие контуры и оставила S4 за порогом.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

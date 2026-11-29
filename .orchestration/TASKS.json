@@ -2125,7 +2125,7 @@
         "HF-04-034"
       ],
       "role": "hf-performance-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": false,
       "attempts": 1,
       "maxAttempts": 1,
@@ -2154,9 +2154,13 @@
       "stopCondition": "Определён пригодный вариант для отдельной реализации или зафиксированы причины, по которым эксперимент нельзя переносить в рабочую сцену.",
       "evidence": [
         "review/HF-04/double-detail/render-scale/comparison.json",
-        "review/HF-04/double-detail/render-scale/frame-comparison.jpg"
+        "review/HF-04/double-detail/render-scale/frame-comparison.jpg",
+        "review/HF-04/double-detail/native-aa/comparison.json",
+        "review/HF-04/double-detail/native-aa/production/desktop-baseline.json",
+        "review/HF-04/double-detail/native-aa/independent/pixel-difference.json",
+        "review/HF-04/double-detail/native-aa/independent/depth-native-crops.png"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8",
       "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
     },
     {
