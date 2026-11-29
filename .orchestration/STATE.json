@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": "HF-04-007",
+  "currentTask": "HF-04-016",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -14,13 +14,10 @@
   ],
   "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf04_whalebird",
-    "/root/hf04_fishjelly"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Переход LOD горбача проверен в живом браузере, предпросмотр 4185 обновлён. Завершить Blender LOD медузы, чайки, бентоса и криля, подключить их и проверить кадры, анимации и p95 всех видов.",
+  "nextAction": "Проверить медузу 33 880 треугольников в S4 и S11, новые модели чаек и рыбы на W/P, холодную сеть, переходы и полный gate. Порт 4185 обновить после smoke.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

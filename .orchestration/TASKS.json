@@ -733,7 +733,7 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -761,8 +761,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/quality-jelly/REPORT.md",
+        "review/HF-04/quality-jelly/semantic-report.json",
+        "review/HF-04/quality-jelly/meshopt-decoded-report.json",
+        "review/HF-04/quality-jelly/root-neutral.jpg"
+      ],
+      "resultingCommit": "9e4bbb1d119bda36a06f5a9b349aa9c117d74d83",
       "inputCommit": "25873faee6f11a73b5ad097cdda2fb61aede47a0"
     },
     {
@@ -777,7 +782,7 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -806,8 +811,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/quality-gull/REPORT.md",
+        "review/HF-04/quality-gull/contract-report.json",
+        "review/HF-04/quality-gull/sha256.json",
+        "review/HF-04/quality-gull/pair-baseline-close-gull-lod0-down-under-sky.jpg"
+      ],
+      "resultingCommit": "72d2ba7581192acefecaa0ebcfb3c14f97393923",
       "inputCommit": "acd28a78c2d551092976d62af9083f2efe29ca7f"
     },
     {
@@ -822,7 +832,7 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -850,8 +860,16 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/quality-benthos-krill/reframed/staging/manifest.json",
+        "review/HF-04/quality-benthos-krill/reframed/studio/",
+        "review/HF-04/quality-benthos-krill/reframed/vase-sponge-comparison.jpg",
+        "review/HF-04/quality-benthos-krill/reframed/anemone-comparison.jpg",
+        "review/HF-04/quality-benthos-krill/krill-comparison.jpg",
+        "review/HF-04/quality-benthos-krill/reframed/meshopt/lod0-validate.log",
+        "review/HF-04/quality-benthos-krill/reframed/meshopt/lod2-validate.log"
+      ],
+      "resultingCommit": "c49f20dc98b564955f347285abe4b728b2e45a3f",
       "inputCommit": "a20c04fba387ef4cf720a60f1e1769bb4f417ec1"
     },
     {
@@ -1002,6 +1020,216 @@
       "inputCommit": "25873faee6f11a73b5ad097cdda2fb61aede47a0"
     },
     {
+      "id": "HF-04-014",
+      "phase": "HF-04",
+      "objective": "Подключить Blender LOD бентоса и криля в инстансы с прежними позициями и течениями.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-008"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "public/models/fauna/benthos-krill-lod0.glb",
+        "public/models/fauna/benthos-krill-lod2.glb",
+        "review/HF-04/quality-benthos-krill/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "public/models/fauna/benthos-krill-lod0.glb",
+        "public/models/fauna/benthos-krill-lod2.glb"
+      ],
+      "prohibitedModifications": [
+        "Изменения маршрутов, порядка симуляции, контактов, публикация и операции с общим Git-состоянием."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Ближние экземпляры показывают анатомические формы Blender, средние используют прежнюю сетку, дальние используют Blender LOD 2.",
+        "Сохранены расположение, анимированные ткани и течение, подтверждены число инстансов и сравнимые кадры."
+      ],
+      "requiredEvidence": [
+        "Коммит, воспроизводимые команды, точные кадры и замеры, остаточные ограничения."
+      ],
+      "stopCondition": "Форма, движение и затраты должны пройти проверку HF-04.",
+      "evidence": [
+        "review/HF-04/quality-benthos-krill/runtime/probe.json",
+        "review/HF-04/quality-benthos-krill/runtime/pairs.json",
+        "review/HF-04/quality-benthos-krill/runtime/wide-coral-pairs.jpg"
+      ],
+      "resultingCommit": "8df13167d49b8c48284d201cbd54da9d3d066d71",
+      "inputCommit": "c49f20dc98b564955f347285abe4b728b2e45a3f"
+    },
+    {
+      "id": "HF-04-015",
+      "phase": "HF-04",
+      "objective": "Подключить Blender LOD чайки, сохранив плечо, кисть, хвост и порывы по действующему курсу.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-012"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "public/models/fauna/gull-lod0.glb",
+        "public/models/fauna/gull-lod2.glb",
+        "review/HF-04/quality-gull/",
+        "review/HF-04/quality-runtime/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "public/models/fauna/gull-lod0.glb",
+        "public/models/fauna/gull-lod2.glb"
+      ],
+      "prohibitedModifications": [
+        "Изменения маршрутов, порядка симуляции, контактов, публикация и операции с общим Git-состоянием."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "В кадре подтверждены детали близкой чайки и переходы среднего и дальнего уровней. Траектории, суставы и планирование сохранены."
+      ],
+      "requiredEvidence": [
+        "Коммит, воспроизводимые команды, точные кадры и замеры, остаточные ограничения."
+      ],
+      "stopCondition": "Форма, движение и затраты должны пройти проверку HF-04.",
+      "evidence": [
+        "review/HF-04/quality-gull/runtime-source/REPORT.md",
+        "review/HF-04/quality-gull/runtime-source/runtime-evidence.json",
+        "review/HF-04/quality-gull/runtime-browser/probe.json",
+        "review/HF-04/quality-gull/runtime-browser/wide-surface-comparison.jpg",
+        "review/HF-04/quality-gull/runtime-browser/tall-waterline-comparison.jpg"
+      ],
+      "resultingCommit": "89935a5c21731c608665ad32fca4da91e1ed8dc4",
+      "inputCommit": "72d2ba7581192acefecaa0ebcfb3c14f97393923"
+    },
+    {
+      "id": "HF-04-016",
+      "phase": "HF-04",
+      "objective": "Подключить Blender LOD медузы к имеющимся пульсациям, деформациям и позициям.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-007"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "review",
+      "required": true,
+      "attempts": 2,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "public/models/fauna/medusa-lod0.glb",
+        "public/models/fauna/medusa-lod2.glb",
+        "review/HF-04/quality-jelly/",
+        "review/HF-04/quality-runtime/",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "public/models/fauna/medusa-lod0.glb",
+        "public/models/fauna/medusa-lod2.glb",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx"
+      ],
+      "prohibitedModifications": [
+        "Изменения маршрутов, порядка симуляции, контактов, публикация и операции с общим Git-состоянием."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Близкая медуза показывает объём купола, каналов и щупалец. Пульсации и морфы совпадают по фазе с прежней сценой.",
+        "Подтверждены композиция, прозрачность, дальний вариант и техническая стоимость."
+      ],
+      "requiredEvidence": [
+        "Коммит, воспроизводимые команды, точные кадры и замеры, остаточные ограничения."
+      ],
+      "stopCondition": "Форма, движение и затраты должны пройти проверку HF-04.",
+      "evidence": [
+        "review/HF-04/quality-runtime/fauna-preview/debug.log",
+        "review/HF-04/quality-runtime/fauna-preview-fixed/build-id",
+        "review/HF-04/quality-runtime/fauna-review/check-jelly.mjs"
+      ],
+      "resultingCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e",
+      "inputCommit": "9e4bbb1d119bda36a06f5a9b349aa9c117d74d83"
+    },
+    {
+      "id": "HF-04-017",
+      "phase": "HF-04",
+      "objective": "Убрать дублирующую передачу идентичных текстур двух частей судна для сетевого бюджета HF-04.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-010"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "review",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/share_wreck_textures.py",
+        "art/models/REGISTER.md",
+        "public/models/wreck-exterior.glb",
+        "public/models/wreck-interior.glb",
+        "public/textures/wreck/",
+        "review/HF-04/quality-runtime/wreck-texture-sharing/"
+      ],
+      "relevantFiles": [
+        "art/models/share_wreck_textures.py",
+        "art/models/REGISTER.md",
+        "public/models/wreck-exterior.glb",
+        "public/models/wreck-interior.glb",
+        "public/textures/wreck/"
+      ],
+      "prohibitedModifications": [
+        "Геометрия, пиксели и лицензии неизменны; runtime, CDN и внешняя публикация вне поручения."
+      ],
+      "requiredSkills": [
+        "artyx-asset-optimization",
+        "artyx-performance"
+      ],
+      "acceptance": [
+        "Дубликаты определены побайтно. Все несущие геометрию, маркеры, материалы и клипы GLB данные сохраняют исходные значения.",
+        "Общие текстуры разрешаются с base path, готовы до первого кадра. Не требуется загрузка после готовности."
+      ],
+      "requiredEvidence": [
+        "Байты до и после, семантическое сравнение GLB, валидация, холодная сеть и offline обеих веток."
+      ],
+      "stopCondition": "Потеря пикселей, semantics GLB, сетевой выигрыш не подтверждён.",
+      "evidence": [
+        "review/HF-04/quality-runtime/wreck-texture-sharing/packing.json",
+        "review/HF-04/quality-runtime/wreck-texture-sharing/blender-verify.log",
+        "review/HF-04/quality-gull/runtime-browser/probe.json"
+      ],
+      "resultingCommit": "842b5a28280c9a1282d3126491440ba3c64d3781",
+      "inputCommit": "72d2ba7581192acefecaa0ebcfb3c14f97393923"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Подключить Blender LOD в действующую сцену и повторно принять HF-04 по качеству, поведению и бюджету.",
@@ -1014,7 +1242,11 @@
         "HF-04-010",
         "HF-04-011",
         "HF-04-012",
-        "HF-04-013"
+        "HF-04-013",
+        "HF-04-014",
+        "HF-04-015",
+        "HF-04-016",
+        "HF-04-017"
       ],
       "role": "hf-graphics-engineer",
       "status": "pending",
