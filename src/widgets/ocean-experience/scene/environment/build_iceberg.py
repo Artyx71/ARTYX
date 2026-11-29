@@ -1,10 +1,17 @@
-"""Строит одну замкнутую модель полярного льда в метрах. При запуске в Blender сохраняет и исходник."""
+"""Строит замкнутый полярный лёд в метрах; --blend сохраняет исходник через Blender."""
+import argparse
 import json
 import math
 import struct
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
+parser = argparse.ArgumentParser(description='Детерминированная геометрия льда HF-03, метры, Y вверх.')
+parser.add_argument('--output', type=Path, default=ROOT / 'public/models/iceberg.glb')
+parser.add_argument('--blend', type=Path, help='Необязательный редактируемый исходник внутри разрешённого каталога.')
+args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else
+                         ([] if 'bpy' in sys.modules else sys.argv[1:]))
 COLUMNS = 160
 PROFILE = [
     (-41, .015), (-37, .31), (-31, .66), (-24, .72), (-18, .9),
@@ -97,6 +104,85 @@ for col in range(1, COLUMNS - 1):
     top = (len(heights)-1) * COLUMNS
     faces.extend(((top, top+col+1, top+col), (0, col, col+1)))
 
+# Сохраняем исходную оболочку и число вершин: новые детали только вынимают лёд.
+# Координаты Y и пояс ±1.5 м не меняются, поэтому ватерлиния и высоты уступов
+# совпадают с исходной постановкой. Дальний предел выемки — меньше метра.
+original_bounds = [(min(v[i] for v in vertices), max(v[i] for v in vertices)) for i in range(3)]
+
+
+def smooth01(t):
+    t = max(0., min(1., t))
+    return t * t * (3. - 2. * t)
+
+
+def carve(point, a, h):
+    x, y, z = point
+    water_guard = smooth01((abs(y) - 1.5) / 2.2)
+    # На концах и в экстремумах остаются исходные вершины, габариты точны.
+    edge_guard = min(smooth01(min(point[i] - original_bounds[i][0],
+                                 original_bounds[i][1] - point[i]) / 1.3) for i in (0, 2))
+    end_guard = smooth01((h + 39.) / 4.) * smooth01((14. - h) / 3.)
+    # Наклонные пласты прерываются у больших исходных разломов; подрезы
+    # имеют резкий верх и мягкое дно вместо равномерных горизонтальных колец.
+    bed = h + .85 * math.sin(3. * a + .4) + .46 * math.sin(7. * a - .18 * h)
+    strata = 0.
+    for level, thickness, depth, azimuth in [(-30., 1.2, .32, .7), (-21., 1.5, .47, 2.1),
+                                            (-12.5, 1.25, .56, 1.0), (-5.6, .85, .38, 2.5),
+                                            (5.0, .9, .43, 1.4), (8.7, .7, .28, 2.9)]:
+        band = smooth01((bed - level + thickness) / thickness)
+        band *= 1. - smooth01((bed - level) / .34)
+        extent = .25 + .75 * max(0., math.cos(a - azimuth)) ** 2
+        strata += depth * band * extent
+    # Несколько широких срезов с узким тёмным швом: это мезорельеф,
+    # микротрещины по-прежнему рисует существующий процедурный Ice shader.
+    fractures = 0.
+    for center, slope, low, high, depth in [(1.12, .009, -29., -3., .44),
+                                           (2.38, -.014, -23., 11., .52),
+                                           (.42, -.012, -18., 10., .32),
+                                           (3.7, .011, -32., 7., .38)]:
+        angle = math.atan2(math.sin(a - center - slope * h), math.cos(a - center - slope * h))
+        window = smooth01((h - low) / 3.) * smooth01((high - h) / 3.)
+        seam = math.exp(-(angle / .055) ** 2)
+        facet = max(0., 1. - abs(angle - .065) / .16)
+        fractures += depth * window * (.72 * seam + .28 * facet)
+    amount = min(.85, strata + fractures) * water_guard * edge_guard * end_guard
+    # Для исходной эллиптической оболочки сужение XZ сохраняет открытый проход.
+    radius = max(math.hypot(x, z), 1.)
+    return (x * (1. - amount / radius), y, z * (1. - amount / radius))
+
+
+original_vertices = vertices
+vertices = [carve(point,
+                  math.tau * (col + .10 * math.sin(col * 2.19 + row * 1.33)) / COLUMNS,
+                  heights[row])
+            for row in range(len(heights)) for col in range(COLUMNS)
+            for point in [vertices[row * COLUMNS + col]]]
+
+
+def face_cross(points, face):
+    a, b, c = (points[i] for i in face)
+    u = [b[i] - a[i] for i in range(3)]
+    v = [c[i] - a[i] for i in range(3)]
+    return (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+
+
+# На узких исходных складках локально уменьшаем глубину выемки,
+# если нормаль треугольника отклоняется более чем на 72.5 градуса.
+# Ограничитель сохраняет индексы, ватерлинию и направление всех граней.
+original_crosses = [face_cross(original_vertices, face) for face in faces]
+for iteration in range(24):
+    limited = set()
+    for face, old in zip(faces, original_crosses):
+        new = face_cross(vertices, face)
+        if sum(a*b for a, b in zip(old, new)) < .30 * math.hypot(*old) * math.hypot(*new):
+            limited.update(face)
+    if not limited:
+        break
+    for i in limited:
+        vertices[i] = tuple((a+b) * .5 for a, b in zip(vertices[i], original_vertices[i]))
+else:
+    raise RuntimeError('Локальные выемки не прошли проверку ориентации граней.')
+
 # Сглаженные нормали сохраняются в GLB, чтобы поверхность и исходник выглядели одинаково.
 normals = [[0., 0., 0.] for _ in vertices]
 for face in faces:
@@ -138,15 +224,16 @@ description = {
 desc = json.dumps(description, separators=(',',':')).encode()
 desc += b' ' * ((-len(desc)) % 4)
 mesh += b'\x00' * ((-len(mesh)) % 4)
-export = ROOT / 'public/models/iceberg.glb'
+export = args.output.resolve()
+export.parent.mkdir(parents=True, exist_ok=True)
 export.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(desc)+len(mesh))+struct.pack('<I4s',len(desc),b'JSON')+desc+struct.pack('<I4s',len(mesh),b'BIN\x00')+mesh)
 
 try:
     import bpy
 except ModuleNotFoundError:
     bpy = None
-if bpy:
+if bpy and args.blend:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(export))
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'art/models/iceberg.blend'), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()), compress=True)

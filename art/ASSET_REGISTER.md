@@ -5,7 +5,7 @@
 | ID | Автор и исходник | Экспорт и использование |
 |---|---|---|
 | Янтарный буй | ARTYX, [геометрия Blender, материалы и воспроизведение](buoy/README.md) | Линза Френеля, швы, ограждение и запечённая коррозия. HF-03 добавляет крепёж и карту шероховатости мокрой эмали с сохранением силуэта. Видео в обеих ориентациях используют исходную постановку этой сцены. [Отчёт HF-03](../.orchestration/reports/HF-03-BUOY.md) |
-| Полярный лёд | ARTYX, `scene/environment/build_iceberg.py` в океанском виджете | `public/models/iceberg.glb`, метры, обе стороны ватерлинии |
+| Полярный лёд | ARTYX, `scene/environment/build_iceberg.py` в океанском виджете | `public/models/iceberg.glb`, метры, обе стороны ватерлинии. HF-03 добавляет сколы и слои в прежних габаритах, сохраняя 29 116 треугольников и карты материала. [Отчёт HF-03](../.orchestration/reports/HF-03-ICE.md) |
 | Экспозиция неба | Sergey Rudavin, Jarod Guest, [Mud Road Pure Sky](https://polyhaven.com/a/mud_road_puresky), CC0 | [Подготовка](sky/clouds.py) холодной верхней полусферы 8192×2048 и 2048×512 из фотографической панорамы |
 | Рассеянное освещение | Greg Zaal, [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky), CC0 | HDR 512×256 для отражений в металле, оперении и коже |
 | Разломы льда и снег | Amal Kumar, [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03), и Rob Tuytel, [Snow 02](https://polyhaven.com/a/snow_02), CC0 | Карты нормалей сканов, укладка в мировых координатах в зависимости от уклона льда |
