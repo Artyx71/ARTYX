@@ -925,7 +925,7 @@
         "HF-04-010"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 4,
       "maxAttempts": 4,
@@ -980,7 +980,7 @@
         "HF-04-010"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1014,7 +1014,9 @@
       "evidence": [
         "review/HF-04/quality-runtime/fish-assembly-check.log",
         "review/HF-04/quality-runtime/fish-fixture/probe.json",
-        "review/HF-04/quality-runtime/fish-preview/smoke.json"
+        "review/HF-04/quality-runtime/fish-preview/smoke.json",
+        "review/HF-04/quality-runtime/fauna-review-fixed/fish-pairs.json",
+        "review/HF-04/quality-runtime/fish-fixture/pixels.tsv"
       ],
       "resultingCommit": "80c9602efb84f44f96e44ff19a4558b58dfd794d",
       "inputCommit": "25873faee6f11a73b5ad097cdda2fb61aede47a0"
@@ -1132,7 +1134,7 @@
         "HF-04-007"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 2,
       "maxAttempts": 4,
@@ -1173,7 +1175,10 @@
       "evidence": [
         "review/HF-04/quality-runtime/fauna-preview/debug.log",
         "review/HF-04/quality-runtime/fauna-preview-fixed/build-id",
-        "review/HF-04/quality-runtime/fauna-review/check-jelly.mjs"
+        "review/HF-04/quality-runtime/fauna-review/check-jelly.mjs",
+        "review/HF-04/quality-runtime/fauna-review-fixed/probe.json",
+        "review/HF-04/quality-runtime/fauna-review-fixed/tall-depth-comparison.jpg",
+        "review/HF-04/quality-runtime/fauna-review-fixed/wide-rift-comparison.jpg"
       ],
       "resultingCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e",
       "inputCommit": "9e4bbb1d119bda36a06f5a9b349aa9c117d74d83"

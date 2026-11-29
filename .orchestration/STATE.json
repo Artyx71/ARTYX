@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": "HF-04-016",
+  "currentTask": "HF-04-017",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -18,6 +18,6 @@
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Проверить медузу 33 880 треугольников в S4 и S11, новые модели чаек и рыбы на W/P, холодную сеть, переходы и полный gate. Порт 4185 обновить после smoke.",
+  "nextAction": "Сборка со всей фауной открыта на 4185, подтверждены W/P близких рыб, чаек и медуз. Проходит полный E2E и контроль p95, затем непрерывные проходы и независимая приёмка.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
