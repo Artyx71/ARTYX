@@ -10,7 +10,7 @@
 | Рассеянное освещение | Greg Zaal, [Kloofendal Overcast Pure Sky](https://polyhaven.com/a/kloofendal_overcast_puresky), CC0 | HDR 512×256 для отражений в металле, оперении и коже |
 | Разломы льда и снег | Amal Kumar, [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03), и Rob Tuytel, [Snow 02](https://polyhaven.com/a/snow_02), CC0 | Карты нормалей сканов, укладка в мировых координатах в зависимости от уклона льда |
 | Донные отложения | Rob Tuytel, [Coast Sand Rocks 02](https://polyhaven.com/a/coast_sand_rocks_02), CC0 | Фотографическая текстура гальки и песка, адаптированная для подводного освещения |
-| Прибрежные выступы на дне | Rob Tuytel и Rico Cilliers, [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02), CC0 | [Скрипт импорта и упрощения](seafloor/prepare.py), GLB `public/models/coastal-shelf.glb`. Девять копий скана с общими мешем и картами |
+| Прибрежные выступы на дне | Rob Tuytel и Rico Cilliers, [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02), CC0 | [Скрипт подготовки](seafloor/prepare.py) и `public/models/coastal-shelf.glb`. HF-03 уточняет форму кромок по фотоскану с прежними габаритами, топологией и картами. Тринадцать позиций используют общую модель с отсечением вне кадра. [Отчёт HF-03](../.orchestration/reports/HF-03-SHELF.md) |
 | Вода и небо | ARTYX, `scene/water`, `scene/environment` | Шейдеры WebGL, уровни desktop и balanced |
 | Судно и рубка | ARTYX, [реестр судна](models/REGISTER.md) | Две части с общим origin |
 | Животные | ARTYX, `scene/creatures/` и `art/models/fauna/` | Генерация мешей, скелет и анимация в сцене |
