@@ -2853,7 +2853,13 @@
         "review/HF-08/audio-final/gate/manifest.txt",
         "review/HF-08/audio-final/gate/e2e.log",
         "review/HF-08/audio-final/recordings/mix-measurements.json",
-        "review/HF-08/audio-final/gate/independent-audio.json"
+        "review/HF-08/audio-final/gate/independent-audio.json",
+        ".orchestration/reports/HF-08-REVIEW.md",
+        "review/HF-08/audio-final/gate/independent-phase.md",
+        "review/HF-08/audio-final/gate/intel-uhd-acceptance.json",
+        "review/HF-08/audio-final/gate/profile-comparison.json",
+        "review/HF-08/audio-final/recordings/gull-in-mix.mp3",
+        "review/HF-08/audio-final/recordings/humpback-in-mix.mp3"
       ],
       "resultingCommit": "b4c08d1b97bdd298e050b637987d254715b8974b",
       "inputCommit": "2b9507eeb230c42c5ffaff47713a34fbf9b5097b"
