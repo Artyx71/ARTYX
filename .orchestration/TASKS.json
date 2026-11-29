@@ -2630,7 +2630,14 @@
       "evidence": [
         "review/HF-06/baseline/inventory.json",
         "review/HF-06/baseline/browser/wide/timeline.json",
-        "review/HF-06/baseline/browser/tall/timeline.json"
+        "review/HF-06/baseline/browser/tall/timeline.json",
+        "review/HF-06/baseline/fixed/rift-frames.json",
+        "review/HF-06/baseline/clearance.json",
+        "review/HF-06/baseline/portrait-rock-anchors.json",
+        "review/HF-06/tree-regression/ownership/independent.md",
+        "review/HF-06/checks/tree-texture-ownership-check.log",
+        "review/HF-06/early-shape/frames/rift-frames.json",
+        "review/HF-06/early-shape/clearance.json"
       ],
       "resultingCommit": null,
       "inputCommit": "0dc93e0dc75e24dd22683224ae79c2b5c81b920d"
