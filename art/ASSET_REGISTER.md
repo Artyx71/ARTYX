@@ -13,8 +13,11 @@
 | Прибрежные выступы на дне | Rob Tuytel и Rico Cilliers, [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02), CC0 | [Скрипт подготовки](seafloor/prepare.py) и `public/models/coastal-shelf.glb`. HF-03 уточняет форму кромок по фотоскану с прежними габаритами, топологией и картами. Тринадцать позиций используют общую модель с отсечением вне кадра. [Отчёт HF-03](../.orchestration/reports/HF-03-SHELF.md) |
 | Вода и небо | ARTYX, `scene/water`, `scene/environment` | Шейдеры WebGL, уровни desktop и balanced |
 | Судно и рубка | ARTYX, [реестр судна](models/REGISTER.md) | Две части с общим origin |
-| Животные | ARTYX, `scene/creatures/` и `art/models/fauna/` | Генераторы горбача, чайки, сельди, сайки и медуз. Локальный архив GLB и Blender воспроизводится из тех же источников. [Анатомия и проверка HF-04](../.orchestration/reports/HF-04-ASSETS.md) |
-| Донные колонии и криль | ARTYX, `scene/environment/Benthos.tsx`, `Krill.tsx` | Кораллы, горгонарии, губки, актинии и офиуры сгруппированы на склонах промоины. У криля выделены глаза, кормовые ножки, плавательные придатки и хвостовой веер. [Кадры, посев и бюджет HF-04](../.orchestration/reports/HF-04-ASSETS.md) |
+| Горбач | ARTYX, [Blender-исходник и материалы](models/fauna/whale/README.md) | LOD 0 и 2 из Blender, средняя геометрия и анимация из `scene/creatures/`. Экспорт `public/models/fauna/humpback-lod*.glb`. |
+| Чайка | ARTYX, [Blender-исходник и лицензии](models/fauna/gull/README.md) | Отдельные LOD с сочленениями прежнего полёта. Экспорт `public/models/fauna/gull-lod*.glb`. |
+| Сельдь и сайка | ARTYX, [Blender-исходник и материалы](models/fauna/pelagic-fish/README.md) | Ближние экземпляры с PBR-картами используют исходные посев и фазы хвоста. Экспорт `public/models/fauna/silver-fish-lod0.glb` и `polar-cod-lod0.glb`. |
+| Медузы | ARTYX, [Blender-исходник и материалы](models/fauna/medusa/README.md) | Геометрия купола, каналов, половых желёз, лопастей и щупалец. Экспорт `public/models/fauna/medusa-lod*.glb` с двумя тканевыми морфами. |
+| Донные колонии и криль | ARTYX, [Blender-исходник и материалы](models/fauna/benthos-krill/README.md) | Кораллы, горгонарии, губки, актинии и офиуры сгруппированы на склонах промоины. Ближний и дальний уровни используют общие GLB с восемью формами. Экспорт `public/models/fauna/benthos-krill-lod*.glb`. |
 | Музыка | ARTYX, [генератор](audio/generate.py), Python и ffmpeg | Три синхронные оригинальные 18-секундные петли Ogg Vorbis, без атрибуции третьим лицам |
 | Поверхностные волны | ARTYX, [генератор](audio/surface.py) | Оригинальный стереосинтез семи накатов, петля `public/audio/surface-swell.ogg`, загрузка после включения звука |
 | Среда и события | ARTYX, `audio/Mix.ts` | Синтез Web Audio на устройстве, без семплов |
