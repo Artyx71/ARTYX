@@ -146,7 +146,7 @@ def checkpoint(name, state, task_file):
     tasks = task_file["tasks"]
     atomic_write(output, {
         "schemaVersion": 1,
-        "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "createdAt": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
         "head": git("rev-parse", "HEAD"),
         "state": state,
         "tasks": [
@@ -157,6 +157,11 @@ def checkpoint(name, state, task_file):
         "knownIssues": ".orchestration/BLOCKERS.md",
     })
     print(output.relative_to(ROOT))
+
+
+def checkpoint_order(path):
+    created = datetime.fromisoformat(load(path)["createdAt"])
+    return created, path.stat().st_mtime_ns, path.name
 
 
 def main():
@@ -196,7 +201,7 @@ def main():
     print(f"Текущая задача: {state['currentTask'] or '—'}")
     print(f"Следующая готовая задача: {candidates[0]['id'] if candidates else '—'}")
     print(state["nextAction"])
-    latest = max((JOURNAL / "checkpoints").glob("*.json"), key=lambda path: load(path)["createdAt"], default=None)
+    latest = max((JOURNAL / "checkpoints").glob("*.json"), key=checkpoint_order, default=None)
     if latest:
         print(f"Последний checkpoint: {latest.relative_to(ROOT)}")
     dirty = git("status", "--porcelain")
