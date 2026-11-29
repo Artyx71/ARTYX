@@ -1303,7 +1303,7 @@
         "HF-04-002"
       ],
       "role": "hf-frontend-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1332,7 +1332,8 @@
       "evidence": [
         "review/HF-04/revision-2/gate/e2e.log",
         "review/HF-04/navigation/a6fd010.json",
-        "review/HF-04/navigation/5d2e31f.json"
+        "review/HF-04/navigation/5d2e31f.json",
+        "review/HF-04/max-fauna/gate/e2e.log"
       ],
       "resultingCommit": "b35988645b440520e315db8efca5060b77824afd",
       "inputCommit": "aa051a0e88775bfd329f56cb4aa769d242fa7d73"
