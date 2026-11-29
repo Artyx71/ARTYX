@@ -17,10 +17,12 @@
   ],
   "lastAcceptedCommit": "21a694e69fff15f7020ac399d56d7d88d2f18640",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf04_independent"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Проверить рассеяние 9d6ef1b в W/P и интегрированную экспедицию. После точной записи обеих веток и стыка лоадера выполнить фазовый Performance на Intel UHD.",
+  "nextAction": "Закончить независимую приёмку 9d6ef1b. Получить точный непрерывный проход W/P, стык лоадера, матрицу Intel UHD 35 мс/30 FPS W и исходные пороги P и обоих всплытий.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

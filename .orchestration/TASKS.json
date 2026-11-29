@@ -2680,7 +2680,7 @@
         "HF-06-001"
       ],
       "role": "hf-graphics-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2725,7 +2725,13 @@
         "review/HF-07/waterline/gate/manifest.txt",
         "review/HF-07/waterline/gate/profile-comparison.json",
         "review/HF-07/waterline/gate/e2e.log",
-        "review/HF-07/volume/assessment.md"
+        "review/HF-07/volume/assessment.md",
+        ".orchestration/reports/HF-07-VOLUME.md",
+        "review/HF-07/shaft-light/gate/manifest.txt",
+        "review/HF-07/shaft-light/gate/e2e.log",
+        "review/HF-07/shaft-light/gate/regions.json",
+        "review/HF-07/shaft-light/comparison/comparison.json",
+        "review/HF-07/shaft-light/combined/comparison.json"
       ],
       "resultingCommit": "9d6ef1b6d268d41f5daa0cc35a6b991c68cf4912",
       "inputCommit": "a44a01a10856f0330a2a0759dc428a42426a1344"
