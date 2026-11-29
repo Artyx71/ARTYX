@@ -296,8 +296,13 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 	return geo;
 }
 
-export function fishMaterial(swim: { value: number }, cod = false) {
-	const material = new T.MeshStandardMaterial({
+type FishMaterialOptions = {
+	authored?: T.MeshStandardMaterial;
+	stableIndex?: boolean;
+};
+
+export function fishMaterial(swim: { value: number }, cod = false, options?: FishMaterialOptions) {
+	const material = options?.authored?.clone() ?? new T.MeshStandardMaterial({
 		vertexColors: true,
 		metalness: cod ? 0.03 : 0.19,
 		roughness: cod ? 0.63 : 0.37,
@@ -307,17 +312,20 @@ export function fishMaterial(swim: { value: number }, cod = false) {
 	});
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.uSwim = swim;
+		const instanceIndex = options?.stableIndex ? "faunaIndex" : "float(gl_InstanceID)";
 		shader.vertexShader =
 			"uniform float uSwim; attribute float scaleMask; varying vec3 vFishSkin; varying float vScaleMask;\n" +
+			(options?.stableIndex ? "attribute float faunaIndex;\n" : "") +
 			shader.vertexShader.replace(
 				"#include <begin_vertex>",
 				`#include <begin_vertex>
 				vFishSkin=position; vScaleMask=scaleMask;
-				float phase=fract(sin(float(gl_InstanceID)*45.71+1.3)*1918.41)*6.2832;
+				float phase=fract(sin(${instanceIndex}*45.71+1.3)*1918.41)*6.2832;
 				float s=smoothstep(-.19,.61,position.x);
 				transformed.z += s*.113*sin(uSwim*(5.9+.5*sin(phase))+phase-3.4*position.x);
 				transformed.x -= .023*s*(1.-cos(1.5*position.x))*abs(sin(uSwim*5.9+phase));`,
 			);
+		if (options?.authored) return;
 		shader.fragmentShader =
 			"varying vec3 vFishSkin; varying float vScaleMask;\n" +
 			shader.fragmentShader
@@ -356,6 +364,8 @@ export function fishMaterial(swim: { value: number }, cod = false) {
 			reflectedLight.directSpecular *= vec3(.92,.98,1.)*(1.+sidePigment*(.80+.69*scaleEdge)*${cod ? ".21" : "1."});`,
 				);
 	};
-	material.customProgramCacheKey = () => (cod ? "cod-scales" : "herring-scales");
+	material.customProgramCacheKey = () =>
+		options?.authored ? "authored-fish-motion" :
+			`${cod ? "cod" : "herring"}-scales${options?.stableIndex ? "-index" : ""}`;
 	return material;
 }

@@ -1,6 +1,4 @@
 import {
-	BufferAttribute,
-	type BufferGeometry,
 	type Camera,
 	Mesh,
 	MeshStandardMaterial,
@@ -8,30 +6,11 @@ import {
 	PerspectiveCamera,
 } from "three";
 import { type makeWhale, setWhaleBodyMorphs, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
+import { geometryInLocalSpace } from "../assets/fauna-loader";
 
 type Lod = 0 | 1 | 2;
 type Whale = ReturnType<typeof makeWhale>;
 type Look = Pick<Mesh, "geometry" | "material">;
-
-function copyInJointSpace(source: Mesh, target: Mesh) {
-	const geometry = source.geometry.clone() as BufferGeometry;
-	// После декодирования Meshopt координаты и нормали могут храниться целыми числами.
-	for (const name of ["position", "normal", "tangent"]) {
-		const attribute = geometry.getAttribute(name);
-		if (!attribute) continue;
-		const values = new Float32Array(attribute.count * attribute.itemSize);
-		for (let i = 0; i < attribute.count; i++) {
-			for (let component = 0; component < attribute.itemSize; component++) {
-				values[i * attribute.itemSize + component] = attribute.getComponent(i, component);
-			}
-		}
-		geometry.setAttribute(name, new BufferAttribute(values, attribute.itemSize));
-	}
-	const jointSpace = target.matrixWorld.clone().invert().multiply(source.matrixWorld);
-	geometry.morphAttributes = {};
-	geometry.applyMatrix4(jointSpace);
-	return geometry;
-}
 
 export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D, clock: { value: number }) {
 	whale.group.updateMatrixWorld(true);
@@ -57,7 +36,7 @@ export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D, 
 				if (name === "head_details") continue;
 				throw new Error(`Горбач LOD ${lod}: отсутствует часть ${name}`);
 			}
-			const geometry = copyInJointSpace(source, target);
+			const geometry = geometryInLocalSpace(source, target);
 			if (target === whale.hull) setWhaleBodyMorphs(geometry);
 			if (whale.lobes.includes(target)) setWhaleFlukeMorph(geometry);
 			geometry.computeBoundingSphere();

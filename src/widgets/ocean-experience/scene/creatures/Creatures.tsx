@@ -5,7 +5,8 @@ import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import { makeWhale, makeGull, swimPose } from "./anatomy";
 import { bindWhaleLods } from "./whale-lod";
-import { FaunaLoader, whaleLodPaths } from "../assets/fauna-loader";
+import { bindFishLods } from "./fish-lod";
+import { FaunaLoader, fishLodPaths, whaleLodPaths } from "../assets/fauna-loader";
 import { fishGeometry, fishMaterial } from "./fish";
 import { surfaceGust } from "../water/wind";
 import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
@@ -54,11 +55,15 @@ const jellyPos = [
 	[1.7, -37, -8, 0.78],
 	[-9, -30, -6, 0.61],
 ];
-function buildAnimals(count: number, closeWhale: T.Object3D, distantWhale: T.Object3D) {
+function buildAnimals(
+	count: number,
+	whaleModels: [T.Object3D, T.Object3D],
+	fishModels: [T.Object3D, T.Object3D],
+) {
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
-	const whaleLods = bindWhaleLods(whale, closeWhale, distantWhale, swim);
+	const whaleLods = bindWhaleLods(whale, ...whaleModels, swim);
 	const gulls = Array.from({ length: gullCount }, (_, i) => makeGull(i === 0));
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
 		const jelly = makeJelly(i === 0, i === 0);
@@ -86,6 +91,9 @@ function buildAnimals(count: number, closeWhale: T.Object3D, distantWhale: T.Obj
 	bottomFish.name = "Polar cod";
 	bottomFish.frustumCulled = false;
 	bottomFish.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	const capacity = count < 100 ? 2 : 3;
+	const herringLods = bindFishLods(closeFish, fishModels[0], swim, false, capacity);
+	const codLods = bindFishLods(bottomFish, fishModels[1], swim, true, capacity);
 	school.instanceMatrix.setUsage(T.DynamicDrawUsage);
 	school.frustumCulled = false;
 	school.position.set(0, schoolHeight, schoolDepth);
@@ -104,6 +112,8 @@ function buildAnimals(count: number, closeWhale: T.Object3D, distantWhale: T.Obj
 		distant,
 		wreckFish,
 		school,
+		...herringLods.meshes,
+		...codLods.meshes,
 		whale.group,
 		...gulls.map((x) => x.group),
 		...jellies.map((x) => x.group),
@@ -112,6 +122,8 @@ function buildAnimals(count: number, closeWhale: T.Object3D, distantWhale: T.Obj
 		root,
 		closeFish,
 		bottomFish,
+		herringLods,
+		codLods,
 		distant,
 		whale,
 		whaleLods,
@@ -127,9 +139,10 @@ function buildAnimals(count: number, closeWhale: T.Object3D, distantWhale: T.Obj
 export default function Creatures({ position, bridge, clock, balanced, warming }: { balanced: boolean; warming: boolean; position: number; bridge: boolean; clock?: { value: number } }) {
 	const count = balanced ? 76 : 156;
 	const [closeWhale, distantWhale] = useLoader(FaunaLoader, whaleLodPaths);
+	const [herring, cod] = useLoader(FaunaLoader, fishLodPaths);
 	const animals = useMemo(
-		() => buildAnimals(count, closeWhale.scene, distantWhale.scene),
-		[count, closeWhale, distantWhale],
+		() => buildAnimals(count, [closeWhale.scene, distantWhale.scene], [herring.scene, cod.scene]),
+		[count, closeWhale, distantWhale, herring, cod],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -243,6 +256,8 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 			animals.bottomFish.dispose();
 			animals.distant.dispose();
 			animals.wreckFish.dispose();
+			animals.herringLods.dispose();
+			animals.codLods.dispose();
 		},
 		[animals],
 	);
@@ -381,8 +396,9 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 				tmp.m.updateMatrix();
 				bottomFish.setMatrixAt(i, tmp.m.matrix);
 			}
-			bottomFish.instanceMatrix.needsUpdate = true;
 		}
+		animals.codLods.update(camera, gl.domElement.height);
+		bottomFish.instanceMatrix.needsUpdate = bottomFish.visible;
 		wreckFish.visible = position > 2.8;
 		animals.swim.value = s.time;
 		if (wreckFish.visible) {
@@ -423,6 +439,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		animals.distant.visible = school.visible;
 		animals.closeFish.visible = school.visible;
 		if (!school.visible) {
+			animals.herringLods.update(camera, gl.domElement.height);
 			input.remaining = 0;
 			return;
 		}
@@ -493,6 +510,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 			tmp.m.updateMatrix();
 			animals.distant.setMatrixAt(i, tmp.m.matrix);
 		});
+		animals.herringLods.update(camera, gl.domElement.height);
 		school.instanceMatrix.needsUpdate = true;
 		animals.closeFish.instanceMatrix.needsUpdate = true;
 		animals.distant.instanceMatrix.needsUpdate = true;

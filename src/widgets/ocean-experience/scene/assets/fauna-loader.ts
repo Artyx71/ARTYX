@@ -1,4 +1,4 @@
-import type { LoadingManager } from "three";
+import { BufferAttribute, type BufferGeometry, type LoadingManager, type Mesh, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { assetPath } from "../../../../shared/asset";
@@ -14,3 +14,28 @@ export const whaleLodPaths = [
 	assetPath("/models/fauna/humpback-lod0.glb"),
 	assetPath("/models/fauna/humpback-lod2.glb"),
 ];
+
+export const fishLodPaths = [
+	assetPath("/models/fauna/silver-fish-lod0.glb"),
+	assetPath("/models/fauna/polar-cod-lod0.glb"),
+];
+
+export function geometryInLocalSpace(source: Mesh, joint?: Object3D) {
+	const geometry = source.geometry.clone() as BufferGeometry;
+	// Meshopt может хранить координаты и нормали в целочисленных атрибутах.
+	for (const name of ["position", "normal", "tangent"]) {
+		const attribute = geometry.getAttribute(name);
+		if (!attribute) continue;
+		const values = new Float32Array(attribute.count * attribute.itemSize);
+		for (let i = 0; i < attribute.count; i++) {
+			for (let component = 0; component < attribute.itemSize; component++) {
+				values[i * attribute.itemSize + component] = attribute.getComponent(i, component);
+			}
+		}
+		geometry.setAttribute(name, new BufferAttribute(values, attribute.itemSize));
+	}
+	const transform = joint ? joint.matrixWorld.clone().invert().multiply(source.matrixWorld) : source.matrixWorld;
+	geometry.morphAttributes = {};
+	geometry.applyMatrix4(transform);
+	return geometry;
+}
