@@ -19,3 +19,23 @@
 ## Запись об ассете
 
 В отчёте к задаче укажи ID/версию, источник и автора, URL, лицензию и дату получения, необходимые атрибуции, разрешение распространять исходник и производные, изменения, команды и входы, размеры/origin/transforms, topology, материалы, разрешения текстур, LOD, клипы и маркеры, кадры, путь интеграции и результат валидации. Источники для проверки — Poly Haven, ambientCG, CC0 фотограмметрия и собственные генераторы. Ассет из каталога Sketchfab, Fab или BlenderKit требует проверки конкретной лицензии и права выкладки исходника. Платные и proprietary ресурсы требуют соответствующего разрешения.
+
+## Проверенный пилот HF-02-001
+
+Входной SHA `a26b26d1c8fff9352c40612c2cba038bef00021c`, поле seed=2049 — идентификатор генерации, случайных выборок нет; встроенный шум детерминирован числовыми параметрами Blender. Исходник: [build_pilot.py](../../art/pipeline/build_pilot.py), единый запуск [run_pilot.py](../../art/pipeline/run_pilot.py), семантика [verify_pilot.mjs](../../art/pipeline/verify_pilot.mjs), [лицензия/происхождение](../../art/pipeline/LICENSE.md). Образец представляет стальную панель с четырьмя болтами для будущего корабельного/буйкового оборудования. Public и runtime не меняются.
+
+Среда: официальный Blender 4.5.3 LTS portable; SHA-256 архива `975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845`. glTF Transform CLI строго `4.5.0`, offline npm cache. Версия кэша проверяется `npm exec --offline --package=@gltf-transform/cli@4.5.0 -- gltf-transform --version`. `--modules` указывает каталог `node_modules` того же CLI-кэша (путь окружения не является входом геометрии).
+
+```sh
+python3 art/pipeline/run_pilot.py --modules ~/.npm/_npx/d659fe5fabadba55/node_modules
+```
+
+Команда запускается из корня, создаёт staging и независимый repeat, сравнивает SHA-256 трёх GLB, девяти PNG и отчёта, сжимает каждый LOD командой `meshopt`, выполняет inspect/validate для шести GLB и SDK-декодирование Meshopt с проверкой контракта. Для другого каталога поддерживаются `--staging` и `--evidence`; ошибки subprocess останавливают процесс. Полные команды и коды сохраняются в `commands.json`. Повторяемость подтверждена на этой версии/CPU, межверсионная побайтовая стабильность Blender не предполагается.
+
+Высокая сетка 157680 треугольников: фаски и микровмятины, процедурный стальной материал. Низкие сетки создаются отдельными параметрическими ретопологиями с меньшим числом сегментов, триангулируются до UV и bake. Smart UV с отступом 0.025; 256² PNG на LOD: basecolor sRGB, normal/roughness Non-Color. Cycles CPU, 4 потока, 1 sample, selected-to-active; cage extrusion 0.025 м, ray distance 0.06 м, margin 8 px. Запекаются DIFFUSE только color, NORMAL tangent и ROUGHNESS. Каждая карта проверена на вариативность. Металличность 0.85, экспортёр упаковывает roughness в metallicRoughnessTexture. Микродетали не увеличивают низкие сетки. High-poly с материалом остаётся в `pilot-high.blend`; регенератор является каноническим редактируемым исходником в Git. Сам `.blend` содержит служебные пути/время, его байты не считаются детерминированным deliverable.
+
+Контракт: Blender ширина X=1.2 м, высота Y=0.8 м, передняя нормаль +Z; glTF после Y-up: X=ширина, Z=высота, передняя нормаль +Y. Bounds glTF min `[-0.6,-0.03,-0.4]`, max `[0.6,0.058,0.4]`. Root `HF02_Panel` identity, origin в центре плиты. `Panel_mesh` и пустой `ATTACH_center` — прямые дети root; маркер glTF `[0,0.065,0]`. Поворот меша Rx(-90°) — штатный Blender→glTF, scale=1. Анимаций, morph targets и skin нет: пилот статический. Раздельных движущихся частей нет, поэтому плита и болты объединены в один mesh/primitive/material.
+
+Plain и Meshopt имеют одинаковые треугольники, карты, маркер и иерархию. Проверка world bounds учитывает допустимую погрешность квантования 0.15 мм. Валидация: 0 errors/0 warnings; INFO `NODE_EMPTY` относится к сохранённому attachment, INFO `UNSUPPORTED_EXTENSION` у Meshopt означает ограничение Khronos Validator, поэтому отдельно выполнено декодирование SDK. `meshopt` удаляет неиспользуемые accessors; отдельный prune над пустыми узлами без проверки запрещён. KTX2/Draco здесь не применяются: необходимо отдельно проверять encoder, качество и offline decoder. Наличие валидного Meshopt не означает поддержку текущим продуктовым GLTFLoader без интеграции декодера.
+
+Фактические SHA, размеры, bounds, upload vertices и карты: `review/HF-02/asset/semantic-report.json`; независимые байтовые повторы: `reproducibility.json`; непустые карты: `map-stats.json`; inspect/validate: `lod*-*.log`. Кадры и browser download/decode/warmup/offline — отдельная приёмка ведущего, без неё фазовый PASS не выставляется. Начальные дистанции сравнения 2/5/10 м при FOV45 — гипотеза до браузерной проверки, не runtime-порог переключения.
