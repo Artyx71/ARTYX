@@ -1,0 +1,40 @@
+# Экстерьер судна HF-05
+
+Канонический исходник задаётся `build_exterior.py` и существующей редактируемой сборкой `art/models/research-vessel.blend`. Координаты генератора совпадают с исходным судном, метры, Y вверх до Blender-преобразования. Параметр seed 5029 фиксирует версию детерминированной геометрии. Случайных выборок нет.
+
+LOD 0 добавляет выпуклость и локальное смятие листов борта, зазоры панелей и рельеф сварных валиков. Башмаки леерных стоек, косынки фермы, фланцы и штоки гидравлики, гофра шлангов, окантовка иллюминаторов, рёбра лючин и ступени имеют физический объём. Болты включают шайбу, фасонную головку и хвост. Крепёж, кольца и короткие сварные валики разделяют геометрию внутри `EXT_mesh_gpu_instancing`. Плоские листы используют сетку по форме смятия. Все новые формы остаются в прежнем габарите судна.
+
+| Вариант | Треугольники одного экземпляра судна | Уникальные GLB примитивы | Runtime GLB, байт | gzip, байт |
+| --- | ---: | ---: | ---: | ---: |
+| LOD 0 | 432640 | 46 | 1503236 | 688456 |
+| LOD 1 | 139904 | 46 | 1229400 | 574429 |
+| LOD 2 | 32394 | 43 | 534932 | 310901 |
+
+Треугольники учитывают все GPU-экземпляры. Исходная Blender-статистика включает также вырожденные треугольники, которые экспортёр убирает после сваривания общих вершин. Число загружаемых вершин, семейства повторов и расширенные вершины доступны в `runtime-report.json` и `semantic-report.json` рядом с артефактами. Рабочая сцена применяет LOD 0 на любой дистанции.
+
+Материалы и карты наследуются от исходного судна. Девять общих JPEG используют те же внешние URI и SHA-256, стекло встроено. UV удаляются только у материалов без текстур. Meshopt medium использует 15 бит позиции и 12 бит нормали. Повторное декодирование показало максимальное расстояние от авторских мировых точек 0,913 мм для LOD 0/1 и 0,854 мм для LOD 2. Сопоставлены все точки расширенных экземпляров, маркеры и каналы анимации. Два десятисекундных клипа крюка и буя совпадают с базой побайтно по float-массивам.
+
+Инстансинг материалов поддержан в `Wreck.projectWaterLight` коммитом `42ca363`. Мировая точка вычисляется с учётом `instanceMatrix` до трансформации корпуса.
+
+Воспроизведение из корня проекта использует Blender 4.5.3 LTS.
+
+```sh
+blender_path="$HOME/.local/share/artyx-tools/blender-4.5.3-linux-x64/blender"
+for lod in lod0 lod1 lod2; do
+  "$blender_path" -b -t 3 --python-exit-code 23 --python art/models/ship-remaster/build_exterior.py -- --lod "$lod" --output review/HF-05/exterior/revision2/staging
+done
+node art/models/ship-remaster/pack_exterior.mjs /path/to/gltf-transform-4.5.0/node_modules review/HF-05/exterior/revision2
+node art/models/ship-remaster/verify_exterior.mjs /path/to/gltf-transform-4.5.0/node_modules review/HF-05/exterior/revision2 review/HF-05/baseline/reference/models/wreck-exterior.glb
+"$blender_path" -b -t 3 --python-exit-code 23 --python art/models/ship-remaster/render_exterior.py -- --shot hydraulics --variant before --model review/HF-05/exterior/revision2/staging/exterior-lod0.blend --output review/HF-05/exterior/revision2/studio-final
+"$blender_path" -b -t 3 --python-exit-code 23 --python art/models/ship-remaster/render_exterior.py -- --shot hydraulics --variant after --model review/HF-05/exterior/revision2/staging/exterior-lod0.blend --output review/HF-05/exterior/revision2/studio-final
+```
+
+`--output` у генератора задаёт staging. Рендер принимает `--model`, `--variant`, `--shot` и собственный `--output`. Пары используют одинаковые камеру и масштаб, Cycles CPU, 48 samples, нейтральные площадьные источники и серый world без тумана и композитинга. Denoising, compositor и sequencer отключены. Крупности служат проверкой конструкции. Браузерный свет, видимую плотность и performance проверяет ведущий на принимаемом SHA.
+
+Редактируемые `.blend` сохраняются в `review/HF-05/exterior/revision2/staging`, логи сборки и рендера расположены в `review/HF-05/exterior/revision2` и соседних журналах с префиксом `revision2-`. Они восстанавливаются из скрипта, исходного blend и существующих упакованных текстур. Коммит бинарных доказательств не требуется.
+
+Финальный кандидат расположен в `review/HF-05/exterior/revision2/`. Пары в `studio-final` сняты без денойзера и композитинга. Старые изображения `studio` относятся к промежуточному просмотру. Ревизия 2 уменьшает дополнительные насечки порога и продолжает исходную продольную планку поверх рельефных листов. Перенос затронул 720 вершин исходной группы Deck equipment. Повторная генерация LOD 0 дала побайтно одинаковые plain и runtime GLB.
+
+Верификатор требует явный третий аргумент с исходным GLB до HF-05 и проверяет его 55 872 треугольника. Он записывает хэш базы в каждый отчёт. После интеграции кандидата в public передавай материализованный из `0530126` файл `review/HF-05/baseline/reference/models/wreck-exterior.glb` с прежними внешними текстурами.
+
+Свободное центральное сечение люка дополнительно проверяется командой `blender -b --python-exit-code 23 --python art/models/ship-remaster/verify_passage.py -- --directory review/HF-05/exterior/revision2`. Она сопоставляет реальные грани с объёмом внутри исходного открытого прохода.
