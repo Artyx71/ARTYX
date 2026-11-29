@@ -1,0 +1,15 @@
+{
+  "inputSHA": "25873faee6f11a73b5ad097cdda2fb61aede47a0",
+  "author": "ARTYX, локальная процедурная генерация Codex по поручению владельца",
+  "date": "2026-11-29",
+  "license": "Собственная работа для ARTYX; условия исходного проекта, без дополнительных сторонних ограничений",
+  "thirdPartyAssets": false,
+  "externalImagePixelsIncluded": false,
+  "referenceOnly": [
+    {
+      "url": "https://www.marlin.ac.uk/species/detail/2089",
+      "author": "MarLIN, фотограф Sue Scott",
+      "usage": "Наблюдение анатомии, фотографии не включены"
+    }
+  ]
+}
