@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-29T09:53:27+00:00",
+  "head": "a16b5eccd75f0cd927223633dec592413d244ec8",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "High Fidelity Update",
+    "status": "running",
+    "branch": "feat/high-fidelity",
+    "currentPhase": "HF-01",
+    "currentTask": "HF-01-001",
+    "acceptedPhases": [
+      "HF-00"
+    ],
+    "lastAcceptedCommit": "e3511a0f0e7d04bad88a2c0c8c7a7c39544733f3",
+    "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
+    "activeAgents": [
+      "/root/hf01_art"
+    ],
+    "blockers": [
+      "HF-B02"
+    ],
+    "nextAction": "Сопоставить 16 контрольных кадров с эталоном буя и HF-00. Записать проверяемые требования к цвету, свету и материалам.",
+    "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
+  },
+  "tasks": [
+    {
+      "id": "HF-00-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        ".orchestration/reports/HF-00-INVENTORY.md",
+        "review/HF-00/inventory",
+        "review/HF-00/gate/initial.log",
+        ".orchestration/reports/HF-00-REVIEW.md"
+      ],
+      "resultingCommit": "d81b3d98840c4c1a750f49e852eb753ceb3655b5"
+    },
+    {
+      "id": "HF-00-002",
+      "status": "accepted",
+      "attempts": 2,
+      "evidence": [
+        ".orchestration/reports/HF-00-FRAMES.md",
+        "review/HF-00/voyage/timeline.json",
+        ".orchestration/reports/HF-00-PERFORMANCE.md",
+        "review/HF-00/performance/validation.log",
+        "review/HF-00/frames/capture.log",
+        "review/HF-00/gate/candidate.log",
+        "review/HF-00/gate/budget-metrics.log",
+        "review/HF-00/gate/candidate-v2.log",
+        ".orchestration/reports/HF-00-REVIEW.md"
+      ],
+      "resultingCommit": "e3511a0f0e7d04bad88a2c0c8c7a7c39544733f3"
+    },
+    {
+      "id": "HF-01-001",
+      "status": "in_progress",
+      "attempts": 1,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-02-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-11-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-12-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-13-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/DECISIONS.md",
+  "knownIssues": ".orchestration/BLOCKERS.md"
+}

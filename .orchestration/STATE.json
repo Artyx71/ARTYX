@@ -4,17 +4,18 @@
   "release": "High Fidelity Update",
   "status": "running",
   "branch": "feat/high-fidelity",
-  "currentPhase": "HF-01",
+  "currentPhase": "HF-02",
   "currentTask": null,
   "acceptedPhases": [
-    "HF-00"
+    "HF-00",
+    "HF-01"
   ],
-  "lastAcceptedCommit": "e3511a0f0e7d04bad88a2c0c8c7a7c39544733f3",
+  "lastAcceptedCommit": "a2c90179e70ed288cd7de213e3c410b667d848bf",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Запустить HF-01-001 и зафиксировать художественный стандарт по 16 кадрам и переходу от буя.",
+  "nextAction": "Подготовить воспроизводимый исходник, экспорт и браузерное сравнение пилотного ассета с LOD.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
