@@ -2594,7 +2594,7 @@
         "HF-05-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 2,
       "maxAttempts": 4,
@@ -2642,9 +2642,20 @@
         "review/HF-06/checks/filter-contract.json",
         "review/HF-06/integrated/gate/manifest.txt",
         "review/HF-06/integrated/gate/e2e.log",
-        "review/HF-06/integrated/gate/clearance.json"
+        "review/HF-06/integrated/gate/clearance.json",
+        "review/HF-06/rift/independent-84d8971.md",
+        "review/HF-06/rift/revision2/runtime-report.json",
+        "review/HF-06/rift/revision2/semantic-report.json",
+        "review/HF-06/rift/revision2/shells-lod0.json",
+        "review/HF-06/rift/revision2/shells-lod1.json",
+        "review/HF-06/rift/revision2/shells-lod2.json",
+        "review/HF-06/revision2/integrated/gate/manifest.txt",
+        "review/HF-06/revision2/integrated/gate/e2e.log",
+        "review/HF-06/revision2/integrated/gate/clearance.json",
+        "review/HF-06/revision2/integrated/rift-comparison.json",
+        "review/HF-06/revision2/integrated/winding-pixel-comparison.json"
       ],
-      "resultingCommit": "84d897185995d0ea1d841bcfcb6ab6327eb2eede",
+      "resultingCommit": "e4ab489c4a3c8b378376ae1a6f1b9cfadb3eaa30",
       "inputCommit": "0dc93e0dc75e24dd22683224ae79c2b5c81b920d"
     },
     {
