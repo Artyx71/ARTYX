@@ -15,12 +15,12 @@
   "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf04_render_review"
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B02",
     "HF-B03"
   ],
-  "nextAction": "Проверить консервативное отсечение донных колоний за статическим грунтом на неподвижной камере. WebGL-проба нашла 2,31 млн закрытых треугольников в S10. Видимое LOD 0, нативный буфер, сглаживание и фазовый предел 18 мс сохраняются.",
+  "nextAction": "На 971c692 fixture подтвердила 128 пропущенных закрытых колоний на S10. Сравнить W/P кадры, восстановление при движении и ресайзе, полный production W/P и независимое ревью.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

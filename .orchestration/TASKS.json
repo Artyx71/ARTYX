@@ -2224,7 +2224,7 @@
         "HF-04-036"
       ],
       "role": "hf-graphics-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": false,
       "attempts": 1,
       "maxAttempts": 2,
@@ -2261,9 +2261,10 @@
       "stopCondition": "Реализация сохраняет видимые экземпляры и снижает стоимость живого кадра либо проба показывает отсутствие надёжного выигрыша.",
       "evidence": [
         "review/HF-04/double-detail/occlusion/results.json",
-        "review/HF-04/double-detail/occlusion/static-results.json"
+        "review/HF-04/double-detail/occlusion/static-results.json",
+        "review/HF-04/double-detail/occlusion/fixture/smoke.json"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "971c69239ab59e1dca16628bd6a209ab361e913f",
       "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
     },
     {
