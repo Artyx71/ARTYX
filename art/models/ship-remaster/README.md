@@ -20,11 +20,29 @@ LOD 0 добавляет выпуклость и локальное смятие
 
 ```sh
 blender_path="$HOME/.local/share/artyx-tools/blender-4.5.3-linux-x64/blender"
+reference_commit=05301260059b72cd54a30aae7b58895d4b7a97c6
+reference_dir=review/HF-05/baseline/frozen-0530126
+mkdir -p "$reference_dir/models"
+git show "$reference_commit:public/models/wreck-exterior.glb" > "$reference_dir/models/wreck-exterior.glb"
+git archive "$reference_commit" public/textures/wreck | tar -xf - --strip-components=1 -C "$reference_dir"
+
+if [ ! -f art/models/research-vessel.blend ]; then
+  baseline_tree=$(mktemp -d)
+  git archive "$reference_commit" art/models | tar -xf - -C "$baseline_tree"
+  mkdir -p "$baseline_tree/public/models"
+  "$blender_path" -b -t 3 --python-exit-code 23 -P "$baseline_tree/art/models/build_wreck.py"
+  cp "$baseline_tree/art/models/research-vessel.blend" art/models/research-vessel.blend
+fi
+```
+
+Исходный генератор пишет оба GLB в изолированный каталог. В проект копируется только редактируемый Blender-источник. Для подготовки карт требуется Pillow. Дальнейшие команды читают исходник и пишут результаты в `review/`.
+
+```sh
 for lod in lod0 lod1 lod2; do
   "$blender_path" -b -t 3 --python-exit-code 23 --python art/models/ship-remaster/build_exterior.py -- --lod "$lod" --output review/HF-05/exterior/revision2/staging
 done
 node art/models/ship-remaster/pack_exterior.mjs /path/to/gltf-transform-4.5.0/node_modules review/HF-05/exterior/revision2
-node art/models/ship-remaster/verify_exterior.mjs /path/to/gltf-transform-4.5.0/node_modules review/HF-05/exterior/revision2 review/HF-05/baseline/reference/models/wreck-exterior.glb
+node art/models/ship-remaster/verify_exterior.mjs /path/to/gltf-transform-4.5.0/node_modules review/HF-05/exterior/revision2 "$reference_dir/models/wreck-exterior.glb"
 "$blender_path" -b -t 3 --python-exit-code 23 --python art/models/ship-remaster/render_exterior.py -- --shot hydraulics --variant before --model review/HF-05/exterior/revision2/staging/exterior-lod0.blend --output review/HF-05/exterior/revision2/studio-final
 "$blender_path" -b -t 3 --python-exit-code 23 --python art/models/ship-remaster/render_exterior.py -- --shot hydraulics --variant after --model review/HF-05/exterior/revision2/staging/exterior-lod0.blend --output review/HF-05/exterior/revision2/studio-final
 ```
@@ -35,6 +53,6 @@ node art/models/ship-remaster/verify_exterior.mjs /path/to/gltf-transform-4.5.0/
 
 Финальный кандидат расположен в `review/HF-05/exterior/revision2/`. Пары в `studio-final` сняты без денойзера и композитинга. Старые изображения `studio` относятся к промежуточному просмотру. Ревизия 2 уменьшает дополнительные насечки порога и продолжает исходную продольную планку поверх рельефных листов. Перенос затронул 720 вершин исходной группы Deck equipment. Повторная генерация LOD 0 дала побайтно одинаковые plain и runtime GLB.
 
-Верификатор требует явный третий аргумент с исходным GLB до HF-05 и проверяет его 55 872 треугольника. Он записывает хэш базы в каждый отчёт. После интеграции кандидата в public передавай материализованный из `0530126` файл `review/HF-05/baseline/reference/models/wreck-exterior.glb` с прежними внешними текстурами.
+Верификатор требует явный третий аргумент с исходным GLB до HF-05 и проверяет его 55 872 треугольника. Он записывает хэш базы в каждый отчёт. После интеграции кандидата в public используй GLB и карты из `0530126`, подготовленные выше.
 
 Свободное центральное сечение люка дополнительно проверяется командой `blender -b --python-exit-code 23 --python art/models/ship-remaster/verify_passage.py -- --directory review/HF-05/exterior/revision2`. Она сопоставляет реальные грани с объёмом внутри исходного открытого прохода.

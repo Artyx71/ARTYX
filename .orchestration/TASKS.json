@@ -2405,9 +2405,9 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "in_progress",
       "required": true,
-      "attempts": 3,
+      "attempts": 4,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/ship-remaster/",
