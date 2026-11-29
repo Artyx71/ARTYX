@@ -2413,7 +2413,8 @@
         "art/models/ship-remaster/",
         "public/models/wreck-exterior.glb",
         "art/ASSET_REGISTER.md",
-        "review/HF-05/"
+        "review/HF-05/",
+        "art/models/REGISTER.md"
       ],
       "relevantFiles": [
         "art/models/research-vessel.blend",
