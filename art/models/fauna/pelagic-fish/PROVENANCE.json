@@ -1,0 +1,27 @@
+{
+  "inputSHA": "90691c71072fa127a73951dcfec036729e661fa0",
+  "technicalBase": "5469860",
+  "author": "ARTYX, локальная генерация Codex по поручению владельца",
+  "created": "2026-11-29",
+  "license": "Собственная работа для ARTYX; условия исходного проекта. Дополнительных сторонних ограничений нет.",
+  "thirdPartyModels": false,
+  "thirdPartyTextures": false,
+  "externalImagePixelsIncluded": false,
+  "referenceOnly": [
+    {
+      "url": "https://www.marlin.ac.uk/species/detail/45",
+      "author": "David Fenwick, MarLIN",
+      "rights": "Фотографии только для наблюдения, не включены в ассеты"
+    },
+    {
+      "url": "https://www.hi.no/en/hi/temasider/species/polar-cod",
+      "author": "Institute of Marine Research",
+      "rights": "Фотографии только для наблюдения, не включены в ассеты"
+    },
+    {
+      "url": "https://s3.amazonaws.com/media.fisheries.noaa.gov/2024-11/species-idguide_2024.pdf",
+      "author": "NOAA",
+      "rights": "Диагностический ключ, пиксели и модели не заимствованы"
+    }
+  ]
+}

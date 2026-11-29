@@ -1,0 +1,86 @@
+{
+  "inputSHA": "90691c71072fa127a73951dcfec036729e661fa0",
+  "technicalBase": "5469860",
+  "species": {
+    "silver-fish": {
+      "lod1": {
+        "tris": 1522,
+        "vertices": 1002,
+        "bounds": {
+          "min": [
+            -0.5600000023841858,
+            -0.16099999845027924,
+            -0.17000000178813934
+          ],
+          "max": [
+            0.6039999723434448,
+            0.2460000067949295,
+            0.17000000178813934
+          ]
+        },
+        "sha256": "ff4a4eafce99c749974455ca55114871762e46eaddd3de3a174fe85ff16f72aa"
+      },
+      "lod2": {
+        "tris": 396,
+        "vertices": 243,
+        "bounds": {
+          "min": [
+            -0.5600000023841858,
+            -0.16099999845027924,
+            -0.16003243625164032
+          ],
+          "max": [
+            0.5985040068626404,
+            0.2436240017414093,
+            0.1609363704919815
+          ]
+        },
+        "sha256": "c3142f4cec0d842c4d43371d9750d6c4cb5d32c14d036d98a4441a63f6a5e5bc"
+      },
+      "archive": {
+        "source": "/home/artyx/projects/ARTYX_Astra_Autopilot/review/HF-04/benthos-krill/archive-final/silver-fish.glb",
+        "sha256": "e397caf7b4f27d34ab8d3cc4f3ba4fc9da1d2199e2c77c9af9b17aab0c017cc0"
+      }
+    },
+    "polar-cod": {
+      "lod1": {
+        "tris": 1562,
+        "vertices": 1073,
+        "bounds": {
+          "min": [
+            -0.5600000023841858,
+            -0.16188696026802063,
+            -0.2199999988079071
+          ],
+          "max": [
+            0.6000000238418579,
+            0.23323097825050354,
+            0.2199999988079071
+          ]
+        },
+        "sha256": "3b4e31c85188d55b956d87095b764a9e6d230251fd84c171395767c522e6b4f8"
+      },
+      "lod2": {
+        "tris": 480,
+        "vertices": 331,
+        "bounds": {
+          "min": [
+            -0.5600000023841858,
+            -0.1546352654695511,
+            -0.19325268268585205
+          ],
+          "max": [
+            0.5942400097846985,
+            0.23323097825050354,
+            0.19415661692619324
+          ]
+        },
+        "sha256": "6d1a483528a93c5cf4ad078f2288cbe388b903f4dbd26b7f249e36e053fcc893"
+      },
+      "archive": {
+        "source": "/home/artyx/projects/ARTYX_Astra_Autopilot/review/HF-04/benthos-krill/archive-final/polar-cod.glb",
+        "sha256": "8e0ea3bf4df72e2361e9148ed9e243246271a182f0671826332f50db3e9cfb5d"
+      }
+    }
+  }
+}
