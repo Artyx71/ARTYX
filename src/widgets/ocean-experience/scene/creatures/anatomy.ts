@@ -291,6 +291,7 @@ export function makeWhale(clock = { value: 0 }) {
 		return new T.Vector3(x, ring.y + headContour(x, Math.sin(angle)) * ring.z, Math.cos(angle) * width);
 	};
 	const features: T.BufferGeometry[] = [];
+	const mouthCreases: T.Mesh[] = [];
 	const form = new T.Object3D();
 	const detail = (p: T.Vector3, scale: Point, pigment: string, angle = 0) => {
 		const geo = new T.SphereGeometry(1, 14, 9);
@@ -356,6 +357,7 @@ export function makeWhale(clock = { value: 0 }) {
 			new T.MeshStandardMaterial({ color: "#172729", roughness: 0.7 }),
 		);
 		group.add(crease);
+		mouthCreases.push(crease);
 		for (let i = 0; i < 4; i++) {
 			const p = at(-5.94 + i * 0.41, Math.PI * 0.455 + Math.sin(i * 5) * 0.04);
 			p.z += side * 0.035;
@@ -378,7 +380,7 @@ export function makeWhale(clock = { value: 0 }) {
 	});
 	hull.name = "humpback_body";
 	flukes.name = "flukes";
-	return { group, hull, flukes, flippers, lobes, dorsalFin, headDetails };
+	return { group, hull, flukes, flippers, lobes, dorsalFin, headDetails, mouthCreases };
 }
 
 function tailWave(x: number, phase: number) {

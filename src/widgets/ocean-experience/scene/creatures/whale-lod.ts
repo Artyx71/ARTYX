@@ -70,6 +70,7 @@ export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D) 
 		if (lod === current) return;
 		current = lod;
 		whale.group.userData.lod = lod;
+		for (const crease of whale.mouthCreases) crease.visible = lod === 1;
 		for (const { target, tiers } of parts) {
 			const look = tiers[lod];
 			target.visible = look !== null;
