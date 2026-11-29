@@ -2594,9 +2594,9 @@
         "HF-05-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/seafloor/",
@@ -2627,8 +2627,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Сломана конечная глубина, смежная ветка или визуальная цельность.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/HF-06/baseline/inventory.json",
+        "review/HF-06/baseline/browser/wide/timeline.json",
+        "review/HF-06/baseline/browser/tall/timeline.json"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "0dc93e0dc75e24dd22683224ae79c2b5c81b920d"
     },
     {
       "id": "HF-07-001",
