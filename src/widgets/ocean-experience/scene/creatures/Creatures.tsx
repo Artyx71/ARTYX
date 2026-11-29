@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import { makeWhale, swimPose } from "./anatomy";
-import { bindWhaleLods } from "./whale-lod";
+import { bindWhaleLod0 } from "./whale-lod";
 import { bindFishLods } from "./fish-lod";
 import { gullLodPaths, makeGulls } from "./gull-lod";
 import { FaunaLoader, fishLodPaths, whaleLodPaths } from "../assets/fauna-loader";
@@ -58,7 +58,7 @@ const jellyPos = [
 ];
 function buildAnimals(
 	count: number,
-	whaleModels: [T.Object3D, T.Object3D],
+	whaleModel: T.Object3D,
 	fishModels: [T.Object3D, T.Object3D],
 	gullModels: [T.Object3D, T.Object3D],
 	jellyModels: [T.Object3D, T.Object3D],
@@ -66,7 +66,7 @@ function buildAnimals(
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
-	const whaleLods = bindWhaleLods(whale, ...whaleModels, swim);
+	const whaleLods = bindWhaleLod0(whale, whaleModel, swim);
 	const gulls = makeGulls(gullCount, ...gullModels);
 	const litJellies = jellyLodFactory(...jellyModels, "shallow");
 	const dimJellies = jellyLodFactory(...jellyModels, "water");
@@ -147,18 +147,18 @@ function buildAnimals(
 	};
 }
 
-export default function Creatures({ position, bridge, clock, balanced, warming }: { balanced: boolean; warming: boolean; position: number; bridge: boolean; clock?: { value: number } }) {
+export default function Creatures({ position, bridge, clock, balanced, warming, rising }: { balanced: boolean; warming: boolean; rising: boolean; position: number; bridge: boolean; clock?: { value: number } }) {
 	const count = balanced ? 76 : 156;
-	const [closeWhale, distantWhale] = useLoader(FaunaLoader, whaleLodPaths);
+	const [closeWhale] = useLoader(FaunaLoader, whaleLodPaths);
 	const [herring, cod] = useLoader(FaunaLoader, fishLodPaths);
 	const [closeGull, distantGull] = useLoader(FaunaLoader, gullLodPaths);
 	const [closeJelly, distantJelly] = useLoader(FaunaLoader, jellyLodPaths);
 	const animals = useMemo(
 		() => buildAnimals(
-			count, [closeWhale.scene, distantWhale.scene], [herring.scene, cod.scene],
+			count, closeWhale.scene, [herring.scene, cod.scene],
 			[closeGull.scene, distantGull.scene], [closeJelly.scene, distantJelly.scene],
 		),
-		[count, closeWhale, distantWhale, herring, cod, closeGull, distantGull, closeJelly, distantJelly],
+		[count, closeWhale, herring, cod, closeGull, distantGull, closeJelly, distantJelly],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -284,8 +284,9 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		const now = fixture ?? clock?.value ?? s.time + Math.min(delta, .08);
 		const dt = fixture === null ? T.MathUtils.clamp(now - s.time, 0, .08) : 0;
 		s.time = now;
+		const suppressCues = warming || rising;
 		const emit = (kind: FaunaCue["kind"], p: T.Vector3) => {
-			if (warming) return;
+			if (suppressCues) return;
 			tmp.pan.copy(p).project(camera);
 			window.dispatchEvent(
 				new CustomEvent<FaunaCue>("artyx:fauna", {
@@ -350,14 +351,14 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 				hands[n].rotation.y = side * (0.015 + 0.17 * burst * (0.5 + 0.5 * Math.cos(beat)));
 			}
 			tail.rotation.z = 0.055 * Math.sin(a) + 0.06 * burst * Math.cos(beat - 0.7);
-			updateLod(camera, size.height, Math.min(delta, .08), !warming && fixture === null, warmGulls);
+			updateLod(camera, size.height, Math.min(delta, .08), !suppressCues && fixture === null, warmGulls);
 		});
 		if (fixture === null && position < .75 && s.time >= s.nextGull) {
 			emit("gull", gulls[(3 * s.gullCalls) % gulls.length].group.position);
 			s.gullCalls++;
 			s.nextGull = s.time + 13.5 + 8.4 * (.5 + .5 * Math.sin(s.gullCalls * 2.399));
 		}
-		const active = !warming && (s.inWhale
+		const active = !suppressCues && (s.inWhale
 			? position > 1.38 && position < 2.67
 			: position >= 1.55 && position <= 2.58);
 		if (active && !s.inWhale) {
@@ -371,11 +372,10 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		const throughWindow = bridge && position > 6.05;
 		// Единый мировой путь проходит к окнам в дальней части оборота, смена главы его не переносит.
 		// Первый спуск открывает проход. Курс продолжается по собственным часам при любой дальнейшей прокрутке.
-		if (!warming && s.whaleEpoch === null && position > .42) s.whaleEpoch = now + 3.8;
+		if (!suppressCues && s.whaleEpoch === null && position > .42) s.whaleEpoch = now + 3.8;
 		const whaleTime = fixture ?? (warming ? 2.45 : s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
 		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;
-		animals.whaleLods.select(camera, position > 1.25 && position < 3, !warming && fixture === null);
 		if (whale.group.visible) {
 			whale.group.rotation.set(
 				0.06 + 0.12 * Math.sin(whaleTime * 0.23) + 0.045 * Math.cos(phase - 0.5),
@@ -384,7 +384,6 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 				"YXZ",
 			);
 			swimPose(whale, phase, strokeEffort(whaleTime), whale.group.rotation.x);
-			animals.whaleLods.updateTransition(Math.min(delta, .08));
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);
 				s.called = true;
@@ -399,7 +398,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 				group.position.x = jellyPos[i][0] + 0.29 * Math.sin(a * 0.32);
 				group.rotation.z = 0.14 * Math.sin(a * 0.25) + 0.12;
 			}
-			jelly.update({ phase: a, camera, height: size.height, delta: Math.min(delta, .08), animate: !warming && fixture === null });
+			jelly.update({ phase: a, camera, height: size.height, delta: Math.min(delta, .08), animate: !suppressCues && fixture === null });
 		});
 		const { bottomFish, wreckFish } = animals;
 		bottomFish.visible = position > 3.45 && !throughWindow;

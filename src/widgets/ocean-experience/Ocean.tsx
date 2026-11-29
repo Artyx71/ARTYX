@@ -309,7 +309,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<group visible={position>.65 && position<5.75}><Krill balanced={balanced} time={time} /></group>
 			<Rift position={position} bridge={bridge} time={uniforms.time} balanced={balanced} />
 			<Benthos balanced={balanced} time={time} position={position} />
-			<Creatures position={position} bridge={bridge} clock={uniforms.time} balanced={balanced} warming={warming || risingPosition!==null}/>
+			<Creatures position={position} bridge={bridge} clock={uniforms.time} balanced={balanced} warming={warming} rising={risingPosition!==null}/>
 			<Wreck position={position} bridge={bridge} time={uniforms.time} warming={warming || risingPosition!==null}/>
 			<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
 		</>

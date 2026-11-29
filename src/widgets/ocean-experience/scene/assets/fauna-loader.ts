@@ -12,7 +12,6 @@ export class FaunaLoader extends GLTFLoader {
 
 export const whaleLodPaths = [
 	assetPath("/models/fauna/humpback-lod0.glb"),
-	assetPath("/models/fauna/humpback-lod2.glb"),
 ];
 
 export const fishLodPaths = [
