@@ -2708,8 +2708,15 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Браузерные ошибки шейдеров, регрессия визуальной читаемости или warmup.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-07-OPTICS.md",
+        "review/HF-07/baseline/fixed/frames.json",
+        "review/HF-07/initial/gate/manifest.txt",
+        "review/HF-07/initial/comparison/comparison.json",
+        "review/HF-07/initial/gate/profile-comparison.json",
+        "review/HF-07/initial/gate/e2e.log"
+      ],
+      "resultingCommit": "67972faa8f5fa2d2800648192e1ea7297509b118",
       "inputCommit": "a44a01a10856f0330a2a0759dc428a42426a1344"
     },
     {
