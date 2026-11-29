@@ -1,0 +1,257 @@
+from math import cos, pi, sin, tau
+from random import Random
+
+from mathutils import Vector
+
+from surface import Surface, section
+
+
+def reef_coral(detailed, seed=31):
+    mesh = Surface()
+    rng = Random(seed)
+
+    def calyx(origin, direction, size, extended):
+        radii = (0.017, 0.027, 0.038, 0.052, 0.053, 0.041, 0.030, 0.002)
+        heights = (0.00, 0.034, 0.075, 0.109, 0.133, 0.134, 0.111, 0.090)
+        colors = ("808173", "8d8a78", "a59982", "bab29a", "cdc5ac", "bbb096", "9d8f77", "666154")
+        phase = rng.uniform(0, tau)
+        rows = [section(origin + direction * height * size, radius * size, radius * size, color)
+                for height, radius, color in zip(heights, radii, colors, strict=True)]
+        if not detailed:
+            rows = [rows[i] for i in (0, 3, 5, 7)]
+
+        def crown(angle, row):
+            return (1 + 0.075 * sin(5 * angle + phase),
+                    0.003 * size * sin(6 * angle + phase) if row in (3, 4, 5) else 0)
+
+        mesh.tube(rows, 10 if detailed else 4, closed=False, axis=direction, contour=crown)
+        if not extended:
+            return
+        tangent = direction.cross(Vector((1, 0, 0))).normalized()
+        second = direction.cross(tangent)
+        for ray in range(8):
+            angle = ray * tau / 8 + phase
+            side = cos(angle) * tangent + sin(angle) * second
+            start = origin + size * (0.122 * direction + 0.036 * side)
+            elbow = origin + size * (0.174 * direction + 0.068 * side)
+            end = origin + size * (0.162 * direction + (0.090 + 0.013 * sin(angle * 2)) * side)
+            mesh.tube((section(start, 0.0045 * size, 0.005 * size, "d3c7ae"),
+                       section(elbow, 0.003 * size, 0.004 * size, "e1d8c1"),
+                       section(end, 0.0007, 0.001, "e8ddc3")), 3, closed=False)
+
+    def branch(origin, direction, length, radius, depth, side_angle):
+        bend = Vector((cos(side_angle), 0.14, sin(side_angle)))
+        def line(t):
+            return origin + length * (direction * t + bend * (0.14 * t * t))
+
+        offsets = (0, 0.22, 0.48, 0.75, 1) if detailed else (0, 0.43, 1)
+        mesh.tube((tuple(section(line(t), radius * (1 - 0.31 * t), radius * (0.94 - 0.26 * t),
+                                 "8e8d7c" if t < 0.3 else "aaa087")
+                         for t in offsets)), 9 if detailed else 4, closed=False)
+        if detailed:
+            aperture = (direction * 0.7 + bend * 0.6).normalized()
+            calyx(line(0.60) + bend * radius * 0.56, aperture, radius * 18, False)
+        if depth == 0:
+            calyx(line(0.98), direction, radius * (20 if detailed else 21), detailed and rng.random() < 0.55)
+            return
+        for hand in (-1, 1):
+            angle = side_angle + hand * rng.uniform(0.64, 1.38)
+            lateral = Vector((cos(angle), rng.uniform(0.35, 0.71), sin(angle)))
+            child = (direction * 0.55 + lateral * 0.69).normalized()
+            branch(line(0.76 if hand < 0 else 0.95), child, length * rng.uniform(0.57, 0.8),
+                   radius * 0.72, depth - 1, angle)
+
+    for stem in range(6 if detailed else 4):
+        azimuth = stem * 2.39996 + rng.uniform(-0.25, 0.25)
+        side = Vector((cos(azimuth), 0, sin(azimuth)))
+        direction = (side * rng.uniform(0.38, 0.78) + Vector((0, 0.78, 0))).normalized()
+        branch(side * 0.142 + Vector((0, 0.022, 0)), direction, rng.uniform(0.38, 0.57),
+               rng.uniform(0.039, 0.054), 2 if detailed else 1, azimuth)
+    return mesh.object(f"coral_{seed}_lod{0 if detailed else 2}", 0.73)
+
+
+def sponge(detailed, vase):
+    mesh = Surface()
+    rng = Random(143 if vase else 255)
+    count = 2 if vase else 7
+    if not detailed:
+        count = 2 if vase else 4
+    for index in range(count):
+        azimuth = index * 2.39996
+        ox = cos(azimuth)
+        oz = sin(azimuth)
+        radius = (0.28 if vase else 0.137) * rng.uniform(0.71, 1.08)
+        height = (1.26 if vase else 0.91) * rng.uniform(0.76, 1.06) * (1 - 0.47 * index / count)
+        setback = (0.26 if vase else 0.31) * (index > 0)
+        max_width = 1.02 if vase else 0.69
+        outer_rings = (24 if vase else 15) if detailed else 5
+        inner_rings = (15 if vase else 9) if detailed else 3
+        sides = (46 if vase else 23) if detailed else (9 if vase else 5)
+
+        def point(t):
+            bend = setback + (0.118 if vase else 0.074) * t * t
+            return Vector((ox * bend, height * t + 0.008, oz * bend))
+
+        rows = []
+        for ring in range(outer_rings):
+            t = ring / (outer_rings - 1)
+            flare = 0.38 + (max_width - 0.38) * t
+            shoulder = (0.31 if vase else 0.59) * sin(pi * t) ** 1.22
+            width = radius * (flare + shoulder)
+            color = "b9aa86" if t > 0.65 else ("9a8a65" if t > 0.23 else "7e7055")
+            rows.append(section(point(t), width, width * 0.91, color))
+        for ring in range(inner_rings):
+            t = ring / (inner_rings - 1)
+            inner_width = max_width * (0.83 - 0.72 * t ** 1.75) * radius
+            color = "baa782" if t < 0.15 else ("8e7d5f" if t < 0.55 else "61543f")
+            rows.append(section(point(1 - 0.70 * t), inner_width, inner_width * 0.89, color))
+
+        def rim(angle, row):
+            height_ratio = row / (outer_rings - 1)
+            ridge = sin(5 * angle + azimuth + 0.9 * height_ratio)
+            folds = 0.084 * sin(3 * angle + azimuth) + 0.036 * ridge
+            pores = 0.021 * cos(11 * angle + row * 2.4) * sin(0.8 * row + azimuth)
+            offset = radius * (0.09 * sin(3 * angle + azimuth) + 0.054 * ridge)
+            return (1 + folds + pores, offset * max(0, 1 - abs(height_ratio - 1) * 3.0))
+
+        mesh.tube(rows, sides, closed=False, axis=(0, 1, 0), contour=rim)
+    name = "vase" if vase else "finger"
+    return mesh.object(f"{name}_sponge_lod{0 if detailed else 2}", 0.84)
+
+
+def gorgonian(detailed, _):
+    mesh = Surface()
+    rng = Random(927)
+    for stem in range(8 if detailed else 7):
+        side = (stem - 3.5) / 3.5
+        length = 1.12 + 0.45 * (1 - side * side) + rng.uniform(0, 0.18)
+        phase = rng.uniform(0, tau)
+
+        def axis(t):
+            return Vector((
+                side * (0.11 * t + 0.96 * t ** 1.63) + 0.052 * t * sin(phase + 5 * t),
+                length * t + 0.03,
+                0.135 * t * sin(phase + 3.6 * t),
+            ))
+
+        rows = 17 if detailed else 4
+        roots = []
+        for row in range(rows):
+            t = row / (rows - 1)
+            width = (0.036 + 0.006 * (1 - abs(side))) * (1 - 0.95 * t ** 0.9)
+            roots.append(section(axis(t), width, width * 0.87, "876754" if t < 0.5 else "aa8267"))
+        mesh.tube(roots, 8 if detailed else 4, closed=False)
+        for twig in range(10 if detailed else 4):
+            t = 0.15 + (0.77 if detailed else 0.73) * twig / (9 if detailed else 3)
+            hand = (-1, 1)[twig % 2]
+            begin = axis(t)
+            tip_x = hand * (0.082 + 0.133 * sin(pi * t)) * rng.uniform(0.78, 1.17)
+            tip_y = rng.uniform(0.12, 0.25)
+            tip_z = rng.uniform(-0.042, 0.063)
+
+            def shoot(u):
+                return begin + Vector((tip_x * u ** 1.35, tip_y * u, tip_z * u + 0.014 * sin(pi * u)))
+
+            rows = 5 if detailed else 2
+            mesh.tube([section(shoot(i / (rows - 1)), 0.015 - 0.0125 * i / (rows - 1),
+                               0.014 - 0.012 * i / (rows - 1), "bb9071")
+                       for i in range(rows)], 6 if detailed else 4, closed=False)
+            if not detailed:
+                continue
+            for polyp in range(4):
+                u = 0.38 + polyp * 0.16
+                center = shoot(u)
+                lift = Vector((hand * (0.40 + 0.04 * polyp), 0.74, (-1) ** polyp * 0.36)).normalized()
+                mesh.tube(
+                    (section(center, 0.0037, 0.0048, "a68069"),
+                     section(center + lift * 0.017, 0.0043, 0.0056, "c59a7f"),
+                     section(center + lift * 0.029, 0.0020, 0.0030, "d3af8e")),
+                    5, closed=False,
+                )
+    return mesh.object(f"gorgonian_lod{0 if detailed else 2}", 0.72)
+
+
+def anemone(detailed, _):
+    mesh = Surface()
+    rng = Random(418)
+    crown = (
+        ((0, 0.007, 0), 0.16, 0.145, "7a645e"),
+        ((-0.012, 0.046, 0), 0.146, 0.132, "8a7169"),
+        ((-0.020, 0.108, 0.006), 0.118, 0.113, "947871"),
+        ((-0.019, 0.177, 0.009), 0.101, 0.101, "a18478"),
+        ((-0.012, 0.242, 0.008), 0.128, 0.116, "a88d80"),
+        ((0.014, 0.302, 0.012), 0.153, 0.143, "ae9081"),
+        ((0.016, 0.337, 0.012), 0.181, 0.159, "bca18d"),
+        ((0.015, 0.341, 0.011), 0.143, 0.131, "c1a893"),
+        ((0.012, 0.340, 0.011), 0.052, 0.051, "aa826c"),
+        ((0.011, 0.337, 0.011), 0.009, 0.009, "774e49"),
+    )
+    if not detailed:
+        crown = tuple(crown[i] for i in (0, 2, 4, 6, 9))
+    mesh.tube(crown, 26 if detailed else 9, closed=False, axis=(0, 1, 0),
+              contour=lambda a, row: (1 + .083 * sin(7 * a + row * .43), .004 * sin(5 * a + row * .18)))
+    count = 72 if detailed else 18
+    for i in range(count):
+        fraction = i / count
+        azimuth = i * 2.39996 + rng.uniform(-0.06, 0.06)
+        tier = int(fraction * 4) / 3
+        start_radius = 0.167 - 0.112 * tier
+        height = (0.103 + 0.102 * tier) * rng.uniform(0.77, 1.14)
+        reach = (0.09 - 0.043 * tier) * rng.uniform(0.9, 1.28)
+        sections = []
+        for row in range(7 if detailed else 3):
+            t = row / (6 if detailed else 2)
+            r = start_radius + reach * (0.54 * t + 0.46 * sin(0.5 * pi * t))
+            a = azimuth + 0.22 * t * t * sin(i * 1.4)
+            y = 0.341 + height * (sin(0.58 * pi * t) - 0.11 * t * t)
+            width = (0.0106 - 0.0032 * tier) * (1 - 0.95 * t ** 1.48)
+            tone = "ac8878" if t < 0.29 else ("c9aa93" if t < 0.75 else "dfc0a7")
+            sections.append(section((0.014 + r * cos(a), y, 0.012 + r * sin(a)), width, width * 0.95, tone))
+        mesh.tube(sections, 5 if detailed else 3, closed=False)
+    return mesh.object(f"anemone_lod{0 if detailed else 2}", 0.58)
+
+
+def brittle_star(detailed, _):
+    mesh = Surface()
+    rng = Random(7752)
+    mesh.tube(
+        (section((0, 0.013, 0), 0.040, 0.040, "85634f"),
+         section((0, 0.024, 0), 0.057, 0.053, "9e775d"),
+         section((0, 0.045, 0), 0.066, 0.063, "b18a6a"),
+         section((0, 0.052, 0), 0.052, 0.052, "bd9672"),
+         section((0, 0.056, 0), 0.008, 0.008, "cf9e79")),
+        20 if detailed else 10, axis=(0, 1, 0),
+        contour=lambda angle, _row: (1 + .091 * cos(5 * angle), 0),
+    )
+    for arm in range(5):
+        azimuth = arm * tau / 5 + rng.uniform(-0.1, 0.1)
+        phase = rng.uniform(0, tau)
+        length = rng.uniform(0.34, 0.41)
+        rows = 27 if detailed else 9
+        body = []
+        for row in range(rows):
+            t = row / (rows - 1)
+            angle = azimuth + t * 0.61 * sin(t * 4.7 + phase)
+            radius = 0.046 + length * t
+            y = 0.028 + 0.012 * sin(8 * t + phase) * t
+            width = (0.024 * (1 - t) ** 1.15 + 0.0007) * (1.04 if row % 2 == 0 else 0.88)
+            point = Vector((cos(angle) * radius, y, sin(angle) * radius))
+            tone = "ab755b" if row % 2 == 0 else "926650"
+            body.append(section(point, width, width * 0.78, tone))
+            if not detailed or row < 2 or row % 2:
+                continue
+            for side in (-1, 1):
+                offset = Vector((-sin(angle) * side, 0.4, cos(angle) * side)) * width
+                mesh.tube(
+                    (section(point + offset * 0.65, width * 0.26, width * 0.31, "be866a"),
+                     section(point + offset * 1.8 + Vector((0, 0.004, 0)), 0.00045, 0.0006, "d2a084")),
+                    4, closed=False,
+                )
+        mesh.tube(body, 7 if detailed else 4, closed=False)
+        ray = Vector((cos(azimuth), 0, sin(azimuth)))
+        if detailed:
+            shield = (section(ray * 0.019 + Vector((0, 0.057, 0)), 0.005, 0.003, "bc8e70"),
+                      section(ray * 0.038 + Vector((0, 0.056, 0)), 0.011, 0.005, "d5a881"),
+                      section(ray * 0.061 + Vector((0, 0.048, 0)), 0.0025, 0.002, "ba8a6e"))
+            mesh.tube(shield, 5)
+    return mesh.object(f"brittle_star_lod{0 if detailed else 2}", 0.73)

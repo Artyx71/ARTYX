@@ -1,0 +1,114 @@
+from math import sin
+
+from surface import Surface, section
+
+
+def detailed_krill():
+    mesh = Surface()
+    # Рострум, щит и шесть отдельных брюшных пластин образуют общий несущий профиль.
+    carapace = (
+        ((-0.514, 0.130, 0), 0.009, 0.009, "896354"),
+        ((-0.456, 0.112, 0), 0.049, 0.062, "bc8879"),
+        ((-0.386, 0.111, 0), 0.079, 0.088, "cfab9c"),
+        ((-0.289, 0.084, 0), 0.091, 0.105, "d3b8aa"),
+        ((-0.181, 0.059, 0), 0.082, 0.097, "bea69b"),
+        ((-0.098, 0.034, 0), 0.066, 0.082, "a98779"),
+    )
+    mesh.tube(carapace, 16)
+    plates = [
+        (-0.112, 0.022, 0.082),
+        (-0.026, -0.009, 0.077),
+        (0.068, -0.031, 0.069),
+        (0.156, -0.046, 0.060),
+        (0.238, -0.048, 0.046),
+        (0.316, -0.039, 0.032),
+        (0.422, -0.018, 0.018),
+    ]
+    for index, ((x, y, radius), (nx, ny, next_radius)) in enumerate(zip(plates, plates[1:])):
+        midpoint = ((x + nx) * 0.5, (y + ny) * 0.5, 0)
+        shell = (
+            section((x, y, 0), radius * 0.72, radius * 0.89, "a48273"),
+            section(midpoint, radius * 0.84, radius * 0.96, "ccb0a0"),
+            section((nx + 0.007, ny, 0), next_radius * 0.86, next_radius, "bd9c89"),
+        )
+        mesh.tube(shell, 8, closed=False)
+        if index == len(plates) - 2:
+            continue
+        for side in (-1, 1):
+            start = (midpoint[0] - 0.015, midpoint[1] - radius * 0.78, side * radius * 0.36)
+            mesh.tube(
+                (
+                    section(start, 0.009, 0.008, "a28074"),
+                    section((start[0] + 0.025, start[1] - 0.044, side * 0.053), 0.007, 0.012, "c8a694"),
+                    section((start[0] + 0.052, start[1] - 0.071 + 0.007 * index, side * 0.076),
+                            0.0019, 0.0032, "bea799"),
+                ), 4, closed=False,
+            )
+
+    for side in (-1, 1):
+        # Выступающий глаз, членистая антенна и пять ножек кормовой корзины.
+        mesh.tube(
+            (
+                section((-0.444, 0.145, side * 0.057), 0.009, 0.009, "50372e"),
+                section((-0.427, 0.15, side * 0.077), 0.029, 0.024, "282425"),
+                section((-0.411, 0.155, side * 0.103), 0.021, 0.022, "201e21"),
+                section((-0.405, 0.155, side * 0.113), 0.003, 0.003, "1c1b1c"),
+            ), 8,
+        )
+        mesh.tube(
+            (
+                section((-0.461, 0.122, side * 0.048), 0.0064, 0.0048, "9d7869"),
+                section((-0.546, 0.133, side * 0.087), 0.0041, 0.0040, "b39a83"),
+                section((-0.649, 0.165, side * 0.117), 0.0027, 0.0029, "bcaa91"),
+                section((-0.770, 0.177, side * 0.153), 0.0007, 0.0007, "c7b597"),
+            ), 4,
+        )
+        for leg in range(5):
+            x = -0.369 + 0.044 * leg
+            y = -0.003 - 0.006 * leg
+            splay = 0.012 * sin(0.9 * leg)
+            mesh.tube(
+                (
+                    section((x, y, side * 0.038), 0.007, 0.010, "a77465"),
+                    section((x + 0.009, y - 0.045, side * (0.065 + splay)), 0.006, 0.008, "b99a8b"),
+                    section((x + 0.038, y - 0.103 + 0.005 * leg, side * (0.079 + splay)),
+                            0.0017, 0.0025, "c3a894"),
+                ), 4, closed=False,
+            )
+        for span in (0.051, 0.103):
+            mesh.tube(
+                (
+                    section((0.408, -0.018, side * 0.013), 0.006, 0.010, "ae8f7d"),
+                    section((0.473, -0.004, side * span * 0.62), 0.004, 0.026, "bca699"),
+                    section((0.553, 0.014, side * span), 0.0014, 0.009, "c8b5a4"),
+                ), 5, closed=False,
+            )
+    mesh.tube(
+        (
+            section((0.410, -0.017, 0), 0.009, 0.016, "ad927f"),
+            section((0.479, -0.007, 0), 0.006, 0.020, "c1a99a"),
+            section((0.560, 0.014, 0), 0.001, 0.002, "c6b3a0"),
+        ), 5, closed=False,
+    )
+    return mesh.object("krill_lod0", 0.41)
+
+
+def distant_krill():
+    mesh = Surface()
+    mesh.tube(
+        (
+            section((-0.48, 0.105, 0), 0.015, 0.028, "98715d"),
+            section((-0.371, 0.109, 0), 0.079, 0.092, "b4876f"),
+            section((-0.141, 0.046, 0), 0.078, 0.097, "c7ab99"),
+            section((0.053, -0.026, 0), 0.052, 0.067, "b19786"),
+            section((0.239, -0.048, 0), 0.034, 0.045, "a78875"),
+            section((0.423, -0.018, 0), 0.017, 0.022, "a79281"),
+        ), 3,
+    )
+    for side in (-1, 1):
+        corners = ((0.413, -0.017, 0), (0.553, 0.014, side * 0.104), (0.526, 0.004, side * 0.032))
+        mesh.panel(corners if side > 0 else corners[::-1], "c0aa99")
+        antenna = ((-0.45, 0.116, side * 0.05), (-0.44, 0.124, side * 0.054), (-0.77, 0.177, side * 0.152))
+        mesh.panel(antenna if side > 0 else antenna[::-1], "a08370")
+    mesh.panel(((0.40, -0.017, -0.020), (0.40, -0.017, 0.020), (0.558, 0.013, 0)), "bfad9c")
+    return mesh.object("krill_lod2", 0.51)
