@@ -25,9 +25,15 @@ varying vec3 site;
 void main() {
   float depth=-cameraPosition.y;
   float reach=smoothstep(19.,29.,depth)*(1.-smoothstep(48.,55.,depth));
-  float fade=smoothstep(-54.,-29.,site.y)*(1.-smoothstep(38.,73.,distance(site,cameraPosition)));
+  vec3 toCamera=cameraPosition-site;
+  float cameraDistance=length(toCamera);
+  float fade=smoothstep(-54.,-29.,site.y)*(1.-smoothstep(38.,73.,cameraDistance));
   float blend=iceOpening(site,time)*reach*fade;
-  gl_FragColor=vec4(mix(vec3(.11,.51,.62),vec3(.37,.78,.77),blend),.19*blend);
+  // Направление падения света задаёт проекция просветов на поверхность.
+  const vec3 lightRay=normalize(vec3(.41,-1.,.24));
+  float viewCosine=dot(lightRay,toCamera)/max(.001,cameraDistance);
+  float scattering=mix(.65,1.20,smoothstep(-.20,.82,viewCosine));
+  gl_FragColor=vec4(mix(vec3(.11,.51,.62),vec3(.37,.78,.77),blend),.19*blend*scattering);
 }`;
 
 export function UnderIceShafts({time}:{time:{value:number}}) {
