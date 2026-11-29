@@ -1569,9 +1569,9 @@
         "HF-04-022"
       ],
       "role": "hf-performance-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/creatures/fish-lod.ts",
@@ -1598,8 +1598,12 @@
         "Сопоставимые W/P и проверка непрерывности деформации на тех же исходных формах."
       ],
       "stopCondition": "Получена сопоставимая экономия кадров или документирован результат эксперимента.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/gpu-work/fish/REPORT.md",
+        "review/HF-04/gpu-work/fish/packed/REPORT.md",
+        "review/HF-04/gpu-work/fish/packed/compiled-smoke.log"
+      ],
+      "resultingCommit": "4a85ffaa6f3d4c4fa567f489e8f757c804467851",
       "inputCommit": "c9434011baaa5c29c6b52ec851e1d212cdf7e18d"
     },
     {
@@ -1611,7 +1615,7 @@
         "HF-04-022"
       ],
       "role": "hf-performance-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1638,14 +1642,294 @@
         "Сопоставимые W/P и проверка непрерывности деформации на тех же исходных формах."
       ],
       "stopCondition": "Получена сопоставимая экономия кадров или документирован результат эксперимента.",
+      "evidence": [
+        "review/HF-04/gpu-work/benthos/waves.json",
+        "review/HF-04/gpu-work/benthos/comparison-sky.json",
+        "review/HF-04/gpu-work/benthos/image-difference.json"
+      ],
+      "resultingCommit": "4a85ffaa6f3d4c4fa567f489e8f757c804467851",
+      "inputCommit": "c9434011baaa5c29c6b52ec851e1d212cdf7e18d"
+    },
+    {
+      "id": "HF-04-026",
+      "phase": "HF-04",
+      "objective": "Исключить расчёт перекрытого неба и полностью прозрачных либо невесомых фрагментов моря.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-022"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 2,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/environment/Environment.tsx",
+        "src/widgets/ocean-experience/scene/environment/underIce.tsx",
+        "src/widgets/ocean-experience/scene/water/Water.tsx",
+        "src/widgets/ocean-experience/scene/water/waves.ts"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/environment/Environment.tsx",
+        "src/widgets/ocean-experience/scene/environment/underIce.tsx",
+        "src/widgets/ocean-experience/scene/water/Water.tsx",
+        "src/widgets/ocean-experience/scene/water/waves.ts"
+      ],
+      "prohibitedModifications": [
+        "Силуэт, освещение, шум, геометрия, вода, волны и число видимых объектов."
+      ],
+      "requiredSkills": [
+        "artyx-shaders",
+        "artyx-visual-review",
+        "artyx-performance"
+      ],
+      "acceptance": [
+        "Сравнение в одинаковом кадре подтверждает цвет, глубину, прозрачность и проход ватерлинии.",
+        "Сопоставимый GPU таймер подтверждает экономию на нагруженных ключах."
+      ],
+      "requiredEvidence": [
+        "Парные кадры и замеры W/P."
+      ],
+      "stopCondition": "Измерен эффект или участок возвращён к прежней реализации с фактическим результатом.",
+      "evidence": [
+        "review/HF-04/gpu-work/environment/attempt1.log",
+        "review/HF-04/gpu-work/environment/comparison.json",
+        "review/HF-04/gpu-work/environment/power.log",
+        ".orchestration/reports/HF-04-REVIEW.md"
+      ],
+      "resultingCommit": "d10b369dc26fd2cb0862edc95c9061c9992bbfb4",
+      "inputCommit": "a10d79030915fdc81e8befb58c0076017975328b"
+    },
+    {
+      "id": "HF-04-027",
+      "phase": "HF-04",
+      "objective": "Детализировать тело, голову и плавники горбача в Blender до нового ориентира 300 000 треугольников.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-020"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/whale/",
+        "public/models/fauna/humpback-lod0.glb"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/whale/",
+        "public/models/fauna/humpback-lod0.glb",
+        "docs/high-fidelity/ASSET_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Понижение детализации видимой фауны, замена LOD в проходе, изменение траекторий, симуляции, ввода и смежных ассетов."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-blender",
+        "artyx-asset-optimization",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Целевой диапазон 240 000–300 000. Новая геометрия проявляется на голове, горловых складках, плавниках и коже. Смежные планы совпадают по позам и фазам, нижние Blender LOD сохранены."
+      ],
+      "requiredEvidence": [
+        "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
+      ],
+      "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
       "evidence": [],
       "resultingCommit": null,
-      "inputCommit": "c9434011baaa5c29c6b52ec851e1d212cdf7e18d"
+      "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
+    },
+    {
+      "id": "HF-04-028",
+      "phase": "HF-04",
+      "objective": "Довести сельдь и сайку до удвоенной детализации плавников, головы и жаберной структуры.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-006"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/pelagic-fish/",
+        "public/models/fauna/silver-fish-lod0.glb",
+        "public/models/fauna/polar-cod-lod0.glb"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/pelagic-fish/",
+        "public/models/fauna/silver-fish-lod0.glb",
+        "public/models/fauna/polar-cod-lod0.glb",
+        "docs/high-fidelity/ASSET_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Понижение детализации видимой фауны, замена LOD в проходе, изменение траекторий, симуляции, ввода и смежных ассетов."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-blender",
+        "artyx-asset-optimization",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Сельдь 12 800–16 000, сайка 17 600–22 000. Гребок по прежней оси, исходная посадка плавников и объём головы проверены в позах."
+      ],
+      "requiredEvidence": [
+        "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
+      ],
+      "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
+    },
+    {
+      "id": "HF-04-029",
+      "phase": "HF-04",
+      "objective": "Детализировать медузу и чайку примерно вдвое, улучшить читаемость ткани и оперения.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-021"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/gull/",
+        "art/models/fauna/medusa/",
+        "public/models/fauna/gull-lod0.glb",
+        "public/models/fauna/medusa-lod0.glb"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/gull/",
+        "art/models/fauna/medusa/",
+        "public/models/fauna/gull-lod0.glb",
+        "public/models/fauna/medusa-lod0.glb",
+        "docs/high-fidelity/ASSET_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Понижение детализации видимой фауны, замена LOD в проходе, изменение траекторий, симуляции, ввода и смежных ассетов."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-blender",
+        "artyx-asset-optimization",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Чайка 40 000–50 000, медуза 56 000–70 000. Морфы, кости и основные крепления совместимы, нейтральные кадры показывают новый объём."
+      ],
+      "requiredEvidence": [
+        "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
+      ],
+      "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
+    },
+    {
+      "id": "HF-04-030",
+      "phase": "HF-04",
+      "objective": "Довести криль и донные колонии до обновлённых LOD 0, сохраняя посадку и течение.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-014",
+        "HF-04-022"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/benthos-krill/",
+        "public/models/fauna/benthos-krill-lod0.glb"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/benthos-krill/",
+        "public/models/fauna/benthos-krill-lod0.glb",
+        "docs/high-fidelity/ASSET_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Понижение детализации видимой фауны, замена LOD в проходе, изменение траекторий, симуляции, ввода и смежных ассетов."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-blender",
+        "artyx-asset-optimization",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Проверить две формы кораллов, две формы губок, горгонарию, актинию, офиуру и криля по новым целям ASSET_BUDGETS.",
+        "Сохранены опорная масса, характерные формы, распределение колоний и фазы."
+      ],
+      "requiredEvidence": [
+        "Нейтральные пары с LOD 0 из 5d2e31f, измеренный GLB, исходник и наблюдение деформации."
+      ],
+      "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
+    },
+    {
+      "id": "HF-04-031",
+      "phase": "HF-04",
+      "objective": "Зафиксировать уточнённые цели Product Owner для плотности фауны и повторной визуальной приёмки.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-023"
+      ],
+      "role": "hf-reviewer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        "docs/high-fidelity/ACCEPTANCE.md",
+        "docs/high-fidelity/ROADMAP.md",
+        "docs/high-fidelity/CINEMATIC_SCRIPT.md"
+      ],
+      "relevantFiles": [
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        "docs/high-fidelity/ACCEPTANCE.md",
+        "docs/high-fidelity/ROADMAP.md",
+        "docs/high-fidelity/CINEMATIC_SCRIPT.md",
+        "docs/high-fidelity/ASSET_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Понижение детализации видимой фауны, замена LOD в проходе, изменение траекторий, симуляции, ввода и смежных ассетов."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-blender",
+        "artyx-asset-optimization",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Цели фауны примерно вдвое выше фактического LOD 0 в 5d2e31f. Правило 80–100% и постоянный LOD 0 применены."
+      ],
+      "requiredEvidence": [
+        "Согласованные документы, исходные числа и критерий сравнения."
+      ],
+      "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
+      "evidence": [
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        "docs/high-fidelity/CINEMATIC_SCRIPT.md",
+        "docs/high-fidelity/ACCEPTANCE.md"
+      ],
+      "resultingCommit": "3883462d701380137f830a80da2f7f8a3bb95f9b",
+      "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
     },
     {
       "id": "HF-04-009",
       "phase": "HF-04",
-      "objective": "Подключить Blender LOD в действующую сцену и повторно принять HF-04 по качеству, поведению и бюджету.",
+      "objective": "Принять дополнительную детализацию Blender LOD 0 в рабочей сцене по качеству, поведению и стоимости.",
       "priority": 10,
       "dependencies": [
         "HF-04-005",
@@ -1667,7 +1951,13 @@
         "HF-04-022",
         "HF-04-023",
         "HF-04-024",
-        "HF-04-025"
+        "HF-04-025",
+        "HF-04-026",
+        "HF-04-027",
+        "HF-04-028",
+        "HF-04-029",
+        "HF-04-030",
+        "HF-04-031"
       ],
       "role": "hf-graphics-engineer",
       "status": "failed",
@@ -1707,7 +1997,7 @@
       "acceptance": [
         "Загруженные Blender LOD 0 подтверждены днём и под водой для всех экземпляров на любой видимой дистанции и в обоих маршрутах. При реальном движении отсутствует смена геометрии.",
         "Сохранены замкнутая траектория, морфы, посадка шарниров, существующая реакция на ввод, offline и оба маршрута.",
-        "Подтверждены заметный визуальный выигрыш, полная приёмка production и сопоставимое профилирование."
+        "Подтверждены заметный визуальный выигрыш над LOD 0 из 5d2e31f, полная приёмка production и сопоставимое профилирование."
       ],
       "requiredEvidence": [
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
