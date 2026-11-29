@@ -2407,7 +2407,7 @@
       "role": "hf-asset-engineer",
       "status": "review",
       "required": true,
-      "attempts": 2,
+      "attempts": 3,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/ship-remaster/",
@@ -2445,9 +2445,13 @@
         "review/HF-05/checks/independent-first.md",
         "review/HF-05/exterior/revision2/runtime-report.json",
         "review/HF-05/exterior/revision2/semantic-report.json",
-        "review/HF-05/checks/revision2-clearance.json"
+        "review/HF-05/checks/revision2-clearance.json",
+        "review/HF-05/exterior/final/gate/manifest.txt",
+        "review/HF-05/exterior/final/candidate-frames/ship-frames.json",
+        "review/HF-05/checks/revision2-original-contract.json",
+        "review/HF-05/exterior/revision2/studio-final/hull-after.png"
       ],
-      "resultingCommit": "40c7645e85e7a1bbc05bd3271977fcec82b8a463",
+      "resultingCommit": "0f5a5b5a06188d9042a1259f02ac2975d0c6cf71",
       "inputCommit": "9341c755584e8c8a03a742db4da65c76255eea64"
     },
     {

@@ -16,11 +16,12 @@
   "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf05_exterior"
+    "/root/hf05_exterior",
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Экстерьер 40c7645 собран для приёмки. Проверить непрерывность пояса, ступени и GLSL на точных W/P, нейтральные пары, обе ветки, сеть и p95. Рубка открывается после принятия внешнего корпуса.",
+  "nextAction": "В окончательной геометрии 0f5a5b5 продольная планка непрерывна и ступени уточнены. Точные W/P кадры сняты. Завершить независимую студию, проверить обе ветки на Node 22 и сравнить полный профиль с принятым HF-04.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
