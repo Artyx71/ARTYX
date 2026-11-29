@@ -152,9 +152,9 @@
         "HF-01-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/pipeline/",
@@ -185,7 +185,8 @@
       ],
       "stopCondition": "Отсутствует Blender или пробный экспорт нарушает контракт/не воспроизводится.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "a26b26d1c8fff9352c40612c2cba038bef00021c"
     },
     {
       "id": "HF-03-001",
