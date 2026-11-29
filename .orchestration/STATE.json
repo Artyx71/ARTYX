@@ -16,11 +16,12 @@
   "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf05_exterior"
+    "/root/hf05_exterior",
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Проверить три Blender LOD рубки и коридора, сохранить точные стекло CRT и три клипа приборов, сравнить нейтральный визуал и обе ветки. Парный замер корпуса от сети завершён.",
+  "nextAction": "Рубка 3a7f893 прошла точные E2E и парную W/P визуализацию. Завершить нейтральные пары и независимую приёмку, затем измерить собранную HF-05.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

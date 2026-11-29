@@ -2525,7 +2525,7 @@
         "HF-05-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2559,9 +2559,16 @@
       "evidence": [
         "review/HF-05/baseline/frozen-0530126/interior-contract.json",
         "review/HF-05/baseline/frozen-0530126/interior-clearance.json",
-        "review/HF-05/baseline/frozen-0530126/interior-screen-reference.json"
+        "review/HF-05/baseline/frozen-0530126/interior-screen-reference.json",
+        "review/HF-05/interior/runtime-report.json",
+        "review/HF-05/interior/semantic-report.json",
+        "review/HF-05/interior/clearance-report.json",
+        "review/HF-05/interior/integrated/gate/manifest.txt",
+        "review/HF-05/interior/integrated/gate/e2e.log",
+        "review/HF-05/interior/integrated/interior-comparison.json",
+        ".orchestration/reports/HF-05-INTERIOR.md"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "3a7f89384a3a12d06ac1d1f84da666122d8fd9af",
       "inputCommit": "3e1295ef57dae585644a05b5c146c82927ede17f"
     },
     {
