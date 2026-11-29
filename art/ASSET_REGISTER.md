@@ -1,6 +1,6 @@
 # Реестр ассетов ARTYX
 
-Геометрия, анимация и звук созданы для проекта. Для освещения и материалов используются локальные производные фотографических ассетов Poly Haven по [CC0](https://polyhaven.com/license). Интерфейс использует системные Arial и monospace.
+Геометрия, анимация, музыка и синтез среды созданы для проекта. Голоса кита и чайки используют лицензированные записи, указанные ниже. Для освещения и материалов используются локальные производные фотографических ассетов Poly Haven по [CC0](https://polyhaven.com/license). Интерфейс использует системные Arial и monospace.
 
 | ID | Автор и исходник | Экспорт и использование |
 |---|---|---|
@@ -19,8 +19,10 @@
 | Медузы | ARTYX, [Blender-исходник и материалы](models/fauna/medusa/README.md) | Геометрия купола, каналов, половых желёз, лопастей и щупалец. Экспорт `public/models/fauna/medusa-lod*.glb` с двумя тканевыми морфами. |
 | Донные колонии и криль | ARTYX, [Blender-исходник и материалы](models/fauna/benthos-krill/README.md) | Кораллы, горгонарии, губки, актинии и офиуры сгруппированы на склонах промоины. Ближний и дальний уровни используют общие GLB с восемью формами. Экспорт `public/models/fauna/benthos-krill-lod*.glb`. |
 | Музыка | ARTYX, [генератор](audio/generate.py), Python и ffmpeg | Три синхронные оригинальные 18-секундные петли Ogg Vorbis, без атрибуции третьим лицам |
-| Поверхностные волны | ARTYX, [генератор](audio/surface.py) | Оригинальный стереосинтез семи накатов, петля `public/audio/surface-swell.ogg`, загрузка после включения звука |
-| Среда и события | ARTYX, `audio/Mix.ts` | Синтез Web Audio на устройстве, без семплов |
+| Поверхностные волны | ARTYX, [генератор](audio/surface.py) | Оригинальный стереосинтез семи накатов, петля `public/audio/surface-swell.ogg`, предзагрузка байтов до готовности сцены, декодирование при включении звука |
+| Песня горбача | Edda E. Magnúsdóttir и Rangyn Lim, [Subarctic singers, S1 Acoustic File](https://doi.org/10.1371/journal.pone.0210057.s001), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [статья](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0210057) | `public/audio/humpback-song.ogg`. Изменения ARTYX: фрагмент 60,30–67,40 с, mono, HP 65 Гц / LP 6,5 кГц, fades, нормировка пика, Vorbis. [Генератор](audio/voices.py), [SHA и лицензии исходников](../review/HF-08/audio-reference/SOURCES.md) |
+| Полётные крики чайки | Sonothèque ADVL, серебристая чайка, Carolles, 05.08.2021, [XC707075 / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3), CC0 1.0 | `public/audio/gull-flight.ogg`. Фрагмент 6,08–8,18 с, mono 24 кГц, HP 400 Гц / LP 9,5 кГц, fades, нормировка, Vorbis. [Генератор](audio/voices.py), [SHA исходника](../review/HF-08/audio-reference/SOURCES.md) |
+| Среда и механические события | ARTYX, `audio/Mix.ts` | Синтез ветра, подводного фона, всплесков, косяка, корпуса, троса и CRT в Web Audio на устройстве |
 | Постеры | ARTYX, [захват сцены](../scripts/capture.mjs) с флагом `--posters` | Двенадцать видов в разрешениях 1280×720, 3840×2160 и 780×1688 для загрузки, reduced motion и отказа WebGL |
 
 Скальные уступы наружной ветки смоделированы в Blender для маршрута 49–115 м. В HF-06 разлом получил слоистые полки, объёмные сколы, осыпь и дальние стены. Исполняемая модель `public/models/rift.glb` использует полный LOD 0 на 542 449 треугольников. Генератор отдельно экспортирует LOD 1 на 186 701 и LOD 2 на 39 915 треугольников. Цвет, нормали и карты материала взяты из фотоматериала Dario Barresi и Rico Cilliers (CC0). [Rock Face 03](https://polyhaven.com/a/rock_face_03) · [Воспроизведение Blender](seafloor/rift-remaster/README.md) · [Отчёт HF-06](../.orchestration/reports/HF-06-RIFT.md)
