@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-03",
-  "currentTask": null,
+  "currentTask": "HF-03-001",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -13,10 +13,13 @@
   ],
   "lastAcceptedCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf03_buoy",
+    "/root/hf03_ice"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Разделить HF-03 по ассетам и начать ремастер буя, воды, льда и подводной среды.",
+  "nextAction": "Параллельно детализировать буй и ледник, сохраняя силуэты, постановку и контракт runtime.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

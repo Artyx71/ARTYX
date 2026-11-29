@@ -203,31 +203,28 @@
     {
       "id": "HF-03-001",
       "phase": "HF-03",
-      "objective": "Детализировать буй, ледники и геометрию дна. Назначать каждый ассет отдельным ограниченным поручением.",
+      "objective": "Детализировать существующий буй без изменения осадки, силуэта и проекции лоадера.",
       "priority": 1,
       "dependencies": [
         "HF-02-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/buoy/",
-        "art/seafloor/",
-        "src/widgets/ocean-experience/scene/environment/build_iceberg.py",
         "public/models/amber-buoy.glb",
-        "public/models/iceberg.glb",
-        "public/models/coastal-shelf.glb",
-        "art/ASSET_REGISTER.md",
-        "review/HF-03/"
+        ".orchestration/reports/HF-03-BUOY.md",
+        "review/HF-03/buoy/",
+        "art/ASSET_REGISTER.md"
       ],
       "relevantFiles": [
         "art/buoy/",
-        "art/seafloor/",
-        "src/widgets/ocean-experience/scene/environment/build_iceberg.py",
-        "public/models/amber-buoy.glb"
+        "public/models/amber-buoy.glb",
+        ".orchestration/reports/HF-03-BUOY.md",
+        "review/HF-03/buoy/"
       ],
       "prohibitedModifications": [
         "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
@@ -238,7 +235,97 @@
         "artyx-asset-optimization"
       ],
       "acceptance": [
-        "Силуэт, маркеры, масштаб и GLB проверены на контрольных позах."
+        "Сохранены размеры, граница осадки, линза и зацепы. Детали читаются под светом буя. GLB и кадры стыка W/P проверены."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "9d50d5f5461fd66392714e7cc95bbadca4f5c6d5"
+    },
+    {
+      "id": "HF-03-003",
+      "phase": "HF-03",
+      "objective": "Уточнить формы сколов, трещины и слои существующего ледника над и под водой.",
+      "priority": 2,
+      "dependencies": [
+        "HF-02-001"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/environment/build_iceberg.py",
+        "public/models/iceberg.glb",
+        ".orchestration/reports/HF-03-ICE.md",
+        "review/HF-03/ice/",
+        "art/ASSET_REGISTER.md"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/environment/build_iceberg.py",
+        "public/models/iceberg.glb",
+        ".orchestration/reports/HF-03-ICE.md",
+        "review/HF-03/ice/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-environment",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Силуэт и положение исходного ледника, крупные слои и сколы читаются на S0, S1 и 1.480b. Сохранён проход кита и камеры. GLB проверен."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "9d50d5f5461fd66392714e7cc95bbadca4f5c6d5"
+    },
+    {
+      "id": "HF-03-004",
+      "phase": "HF-03",
+      "objective": "Уточнить геологию существующего берегового уступа и осыпи вдоль наружной ветки.",
+      "priority": 3,
+      "dependencies": [
+        "HF-02-001"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/seafloor/prepare.py",
+        "public/models/coastal-shelf.glb",
+        ".orchestration/reports/HF-03-SHELF.md",
+        "review/HF-03/shelf/",
+        "art/ASSET_REGISTER.md"
+      ],
+      "relevantFiles": [
+        "art/seafloor/prepare.py",
+        "public/models/coastal-shelf.glb",
+        ".orchestration/reports/HF-03-SHELF.md",
+        "review/HF-03/shelf/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-environment",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Геометрия и исходные трансформы уступа сохранены, на S9/S10 читаются структура склона и параллакс. Контракт загрузки и права источников проверены."
       ],
       "requiredEvidence": [
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
@@ -251,9 +338,11 @@
       "id": "HF-03-002",
       "phase": "HF-03",
       "objective": "Согласовать воду, волны, отражения, облака и свет с лоадером и подводной средой.",
-      "priority": 2,
+      "priority": 4,
       "dependencies": [
-        "HF-03-001"
+        "HF-03-001",
+        "HF-03-003",
+        "HF-03-004"
       ],
       "role": "hf-graphics-engineer",
       "status": "pending",
@@ -266,7 +355,8 @@
         "src/widgets/ocean-experience/scene/water/",
         "src/widgets/ocean-experience/scene/environment/",
         "src/widgets/ocean-experience/scene/Surface.tsx",
-        "review/HF-03/"
+        "review/HF-03/",
+        ".orchestration/reports/HF-03-WATER.md"
       ],
       "relevantFiles": [
         "art/sky/",
