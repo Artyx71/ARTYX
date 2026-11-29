@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": "HF-04-034",
+  "currentTask": "HF-04-035",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -14,12 +14,10 @@
   ],
   "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf04_independent"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Независимая проверка формы и материалов зафиксировала визуальный результат. W S8/S11 теперь проходят, пять глав сохраняют p95 33,4 мс на Intel UHD. Снять итоговое P, профиль и трассу горбача, проверить ещё один точечный вариант стоимости теней.",
+  "nextAction": "На текущем production пять широких глав превышают 18 мс. Исследовать стоимость 4× MSAA при исходном буфере и сопоставить с пробой DPR. Production preview 49b7181 проверен и доступен на порте 4185.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

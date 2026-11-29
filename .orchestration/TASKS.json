@@ -2076,7 +2076,7 @@
         "HF-04-032"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2109,10 +2109,55 @@
         "review/HF-04/double-detail/optimized/fixture/image-difference.json",
         "review/HF-04/double-detail/optimized/gate/manifest.txt",
         "review/HF-04/double-detail/optimized/gate/e2e.log",
-        "review/HF-04/double-detail/optimized/gate/data/desktop-baseline.json"
+        "review/HF-04/double-detail/optimized/gate/data/desktop-baseline.json",
+        "review/HF-04/double-detail/optimized/gate/data/desktop-profile.json",
+        "review/HF-04/double-detail/independent/OPTIMIZED.md"
       ],
       "resultingCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8",
       "inputCommit": "d91c519b97ba1c5716f324a522cef05987ec5b7d"
+    },
+    {
+      "id": "HF-04-035",
+      "phase": "HF-04",
+      "objective": "Проверить стоимость сглаживания и разрешения в пяти широких сценах HF-04 на той же геометрии.",
+      "priority": 2,
+      "dependencies": [
+        "HF-04-034"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "in_progress",
+      "required": false,
+      "attempts": 1,
+      "maxAttempts": 1,
+      "allowedPaths": [
+        "review/HF-04/double-detail/",
+        ".orchestration/reports/HF-04-DETAIL.md"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "scripts/high-fidelity/baseline-measure.mjs",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Production-код, геометрия и пороги приёмки."
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Сравнены кадры и стоимость неизменной геометрии при 1280×720 с 4× MSAA и без аппаратного сглаживания. Изменённый DPR указан отдельно от фазовой матрицы."
+      ],
+      "requiredEvidence": [
+        "Замеры GPU и межкадровых интервалов, размеры буфера, видимые треугольники, браузерные пары и точный SHA."
+      ],
+      "stopCondition": "Определён пригодный вариант для отдельной реализации или зафиксированы причины, по которым эксперимент нельзя переносить в рабочую сцену.",
+      "evidence": [
+        "review/HF-04/double-detail/render-scale/comparison.json",
+        "review/HF-04/double-detail/render-scale/frame-comparison.jpg"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
     },
     {
       "id": "HF-04-009",
@@ -2153,7 +2198,7 @@
       "role": "hf-graphics-engineer",
       "status": "failed",
       "required": true,
-      "attempts": 3,
+      "attempts": 4,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/creatures/",
@@ -2211,9 +2256,15 @@
         "review/HF-04/double-detail/gate/data/desktop-baseline.json",
         "review/HF-04/double-detail/gate/data/portrait-baseline.json",
         "review/HF-04/double-detail/fixture/scene-stats.json",
-        "review/HF-04/double-detail/independent/REPORT.md"
+        "review/HF-04/double-detail/independent/REPORT.md",
+        "review/HF-04/double-detail/independent/OPTIMIZED.md",
+        "review/HF-04/double-detail/optimized/gate/thresholds.log",
+        "review/HF-04/double-detail/optimized/gate/data/desktop-baseline.json",
+        "review/HF-04/double-detail/optimized/gate/data/portrait-baseline.json",
+        "review/HF-04/double-detail/optimized/production/whale-trace-wide.json",
+        "review/HF-04/double-detail/optimized/production/whale-trace-tall.json"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8",
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
     },
     {
