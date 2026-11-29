@@ -2447,6 +2447,45 @@
       "inputCommit": "9341c755584e8c8a03a742db4da65c76255eea64"
     },
     {
+      "id": "HF-05-003",
+      "phase": "HF-05",
+      "objective": "Поддержать мировые координаты света на инстансированном судовом крепеже.",
+      "priority": 2,
+      "dependencies": [
+        "HF-04-009"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/wreck/Wreck.tsx",
+        "review/HF-05/checks/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/wreck/Wreck.tsx",
+        "node_modules/three/src/renderers/shaders/ShaderChunk/project_vertex.glsl.js"
+      ],
+      "prohibitedModifications": [
+        "Камера, карты и источники света, координаты маршрута, рендерер и текущий preview."
+      ],
+      "requiredSkills": [
+        "artyx-shaders",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Свет на повторном крепеже использует координаты после instanceMatrix. Тот же вывод для обычного Mesh и прежних клипов."
+      ],
+      "requiredEvidence": [
+        "Точное положение инстанса в GLSL и сопоставимые кадры на интегрированном ассете."
+      ],
+      "stopCondition": "Варианты инициализации shader на обычном и инстансированном Mesh проходят, исходные кадры освещаются прежним образом.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "970ed4c2c02871c955c3efa1e70315a189e5c541"
+    },
+    {
       "id": "HF-05-002",
       "phase": "HF-05",
       "objective": "Детализировать люк, коридор, рубку и оборудование по действующим pivot/marker контрактам.",
