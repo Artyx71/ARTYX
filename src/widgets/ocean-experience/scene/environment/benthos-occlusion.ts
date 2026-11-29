@@ -245,7 +245,18 @@ export function createBenthosOcclusion() {
 			updateDepthMeshes(scene, camera);
 			renderer.shadowMap.enabled = false;
 			// Штатная отрисовка в этом кадре заново заполнит тот же нативный буфер.
-			renderer.render(depthScene, camera);
+			const { debug } = renderer;
+			const { onShaderError, checkShaderErrors } = debug;
+			let shaderFailed = false;
+			debug.checkShaderErrors = true;
+			debug.onShaderError = () => { shaderFailed = true; };
+			try {
+				renderer.render(depthScene, camera);
+			} finally {
+				debug.onShaderError = onShaderError;
+				debug.checkShaderErrors = checkShaderErrors;
+			}
+			if (shaderFailed) throw new Error("Недоступен шейдер пробного прохода глубины");
 			gl.useProgram(r.program);
 			gl.bindVertexArray(r.vao);
 			gl.enable(gl.DEPTH_TEST);
