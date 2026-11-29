@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": null,
+  "currentTask": "HF-04-005",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -14,10 +14,13 @@
   ],
   "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf04_whalebird",
+    "/root/hf04_fishjelly"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Геометрия и архив готовы. Закрыть задачи ассетов и выбрать проверку симуляции.",
+  "nextAction": "Техническая база 5469860. Создать отдельные Blender LOD 0/2 горбача и Blender LOD сельди/сайки; затем медузу/чайку, криль/бентос и интеграцию по обновлённой визуальной приёмке. Один старый E2E у люка не прошёл, повторить на новом кандидате.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

@@ -590,13 +590,13 @@
         "HF-04-004"
       ],
       "role": "hf-simulation-engineer",
-      "status": "pending",
+      "status": "accepted",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/creatures/",
-        "review/HF-04/"
+        "review/HF-04/simulation/"
       ],
       "relevantFiles": [
         "src/widgets/ocean-experience/scene/creatures/"
@@ -615,8 +615,294 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Деградация реакции, траектории, плавности или производительности.",
+      "evidence": [
+        "review/HF-04/simulation/report.md",
+        "review/HF-04/fixed-final-cost.tsv",
+        "review/HF-04/fixture-final-capture.exit"
+      ],
+      "resultingCommit": "5469860e8e1971bf2a77a7ed0cbc5491398ff0d3",
+      "inputCommit": "5469860e8e1971bf2a77a7ed0cbc5491398ff0d3"
+    },
+    {
+      "id": "HF-04-005",
+      "phase": "HF-04",
+      "objective": "Создать редактируемые Blender LOD 0 и LOD 2 горбача; принять действующего горбача как LOD 1.",
+      "priority": 5,
+      "dependencies": [
+        "HF-04-001",
+        "HF-04-003",
+        "HF-04-004",
+        "HF-04-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/whale/",
+        "review/HF-04/quality-whale/"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/whale/",
+        "review/HF-04/quality-whale/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "LOD 0 около 150 000 треугольников в целевом диапазоне 120–150 тыс., LOD 2 около 10 000.",
+        "Самостоятельно моделированные объём головы, горловые складки, грудные плавники, бугорки и лопасти. Сопоставлены материальные пары и силуэты.",
+        "Семантические части, оси, крепления и нейтральные кадры Blender в трёх LOD и фазах существующего гребка."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "90691c71072fa127a73951dcfec036729e661fa0"
+    },
+    {
+      "id": "HF-04-006",
+      "phase": "HF-04",
+      "objective": "Создать Blender LOD сельди и сайки с крупноплановым объёмом и материалом, сохранив строй и деформацию.",
+      "priority": 6,
+      "dependencies": [
+        "HF-04-001",
+        "HF-04-003",
+        "HF-04-004",
+        "HF-04-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/pelagic-fish/",
+        "review/HF-04/quality-fish/"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/pelagic-fish/",
+        "review/HF-04/quality-fish/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "LOD 0 сельди 6400–8000 и сайки 9600–12 000 треугольников, отдельные средние и дальние формы.",
+        "Читаются разные профили головы, жаберные крышки, лучи плавников, глаза и хвост. Нейтральные Blender-пары, UV/PBR, GLB и контракт инстансов."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "90691c71072fa127a73951dcfec036729e661fa0"
+    },
+    {
+      "id": "HF-04-007",
+      "phase": "HF-04",
+      "objective": "Создать отдельные Blender LOD медузы и чайки с объёмным куполом, тканями и читаемым оперением.",
+      "priority": 7,
+      "dependencies": [
+        "HF-04-001",
+        "HF-04-003",
+        "HF-04-004",
+        "HF-04-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/jelly-gull/",
+        "review/HF-04/quality-jelly-gull/"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/jelly-gull/",
+        "review/HF-04/quality-jelly-gull/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Локальные LOD 0 медузы 28–35 тыс. и чайки 20–25 тыс. Запас расходуется на вещественную форму тканей и перьев.",
+        "Blender-пары и GLB с семантикой морфов и шарниров, средние и дальние варианты."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": null
+    },
+    {
+      "id": "HF-04-008",
+      "phase": "HF-04",
+      "objective": "Создать Blender LOD криля и донных организмов по целям проекта.",
+      "priority": 8,
+      "dependencies": [
+        "HF-04-001",
+        "HF-04-003",
+        "HF-04-004",
+        "HF-04-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/benthos-krill/",
+        "review/HF-04/quality-benthos-krill/"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/benthos-krill/",
+        "review/HF-04/quality-benthos-krill/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Выразительный объём кораллов, губок, тканей актиний, офиур и придатков криля по парным нейтральным рендерам.",
+        "Подтверждены плотность, материалы, слияние примитивов и пригодность для действующих инстансов."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": null
+    },
+    {
+      "id": "HF-04-010",
+      "phase": "HF-04",
+      "objective": "Подготовить переиспользуемый контракт морфов горбача и проверить ёмкость офлайн-декодирования для Blender LOD.",
+      "priority": 6,
+      "dependencies": [
+        "HF-04-002"
+      ],
+      "role": "hf-simulation-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/anatomy.ts",
+        "review/HF-04/quality-runtime/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/anatomy.ts"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Положение, normal и morph buffers существующего LOD 1 совпадают побайтно; тот же код применяется к геометрии новых LOD.",
+        "На исходных GLB подтверждены локальное декодирование и размер вариантов сжатия."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [
+        "review/HF-04/quality-runtime/contract.log",
+        "review/HF-04/quality-runtime/codec-probe/sizes.tsv",
+        "review/HF-04/quality-runtime/check.log"
+      ],
+      "resultingCommit": "4c4b0a05e94690b4c3ae19e4923bf2fad92a27e9",
+      "inputCommit": "90691c71072fa127a73951dcfec036729e661fa0"
+    },
+    {
+      "id": "HF-04-009",
+      "phase": "HF-04",
+      "objective": "Подключить Blender LOD в действующую сцену и повторно принять HF-04 по качеству, поведению и бюджету.",
+      "priority": 10,
+      "dependencies": [
+        "HF-04-005",
+        "HF-04-006",
+        "HF-04-007",
+        "HF-04-008",
+        "HF-04-010"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/assets/",
+        "public/models/fauna/",
+        "art/ASSET_REGISTER.md",
+        "review/HF-04/",
+        ".orchestration/reports/HF-04-REVIEW.md"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/assets/",
+        "public/models/fauna/",
+        "art/ASSET_REGISTER.md",
+        "review/HF-04/",
+        ".orchestration/reports/HF-04-REVIEW.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "В браузере для каждого ключевого ассета наблюдаются фактический LOD 0 на близкой дистанции и переход к остальным уровням.",
+        "Сохранены замкнутая траектория, морфы, посадка шарниров, существующая реакция на ввод, offline и оба маршрута.",
+        "Подтверждены заметный визуальный выигрыш, полная приёмка production и сопоставимое профилирование."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": null
     },
     {
       "id": "HF-05-001",
