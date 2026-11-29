@@ -259,7 +259,7 @@
         "HF-02-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -291,8 +291,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-03-ICE.md",
+        "review/HF-03/ice/clearance.json",
+        "review/HF-03/ice-compare/ice-contact.jpg",
+        "review/HF-03/ice-compare/http-asset.sha256"
+      ],
+      "resultingCommit": "0b7f51d99026e096341ed1f7382064809a9f2c68",
       "inputCommit": "9d50d5f5461fd66392714e7cc95bbadca4f5c6d5"
     },
     {
