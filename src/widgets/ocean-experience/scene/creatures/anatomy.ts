@@ -441,12 +441,14 @@ function flightFeather(
 	color: string,
 	primary: number,
 	detailed: boolean,
+	exposure = 0,
 ) {
 	const distance = Math.hypot(tip[0] - base[0], tip[2] - base[2]) || 1;
 	const nx = -(tip[2] - base[2]) / distance,
 		nz = (tip[0] - base[0]) / distance;
-	const rows = detailed ? 16 : 8,
-		sides = detailed ? 8 : 6;
+	// Плотность сохраняется у первостепенных, снижается у перекрытых кроющих.
+	const rows = detailed ? (exposure === 2 ? 16 : 8) : (exposure === 2 ? 8 : exposure === 1 ? 6 : 3),
+		sides = detailed ? (exposure > 0 ? 8 : 6) : 4;
 	const vertices: number[] = [],
 		indices: number[] = [],
 		colors: number[] = [],
@@ -529,7 +531,7 @@ function gullContour(rings: Ring[], tone: string, lateral: number, steps: number
 }
 
 // Сплошной плечевой профиль соединяет оперение: отдельные опахала выступают за заднюю кромку.
-function foldedWingProfile(rings: number[][], side: number) {
+function foldedWingProfile(rings: number[][], side: number, detailed: boolean) {
 	const points: number[] = [],
 		indices: number[] = [],
 		colors: number[] = [],
@@ -537,7 +539,7 @@ function foldedWingProfile(rings: number[][], side: number) {
 	const top = new T.Color("#a9b1ba"),
 		under = new T.Color("#cbd1cd"),
 		shade = new T.Color();
-	const sections = 16;
+	const sections = detailed ? 12 : 6;
 	for (let i = 0; i < rings.length; i++) {
 		const [z, front, back, y, thickness] = rings[i];
 		for (let j = 0; j < sections; j++) {
@@ -646,14 +648,14 @@ export function makeGull(detailed = true) {
 	};
 	const oval = (p: Point, r: Point, tone: string, target = fuselage) => {
 		solid(
-			new T.SphereGeometry(1, detailed ? 18 : 10, detailed ? 12 : 6)
+			new T.SphereGeometry(1, detailed ? 12 : 8, detailed ? 8 : 4)
 				.scale(...r)
 				.translate(...p),
 			tone,
 			target,
 		);
 	};
-	const count = detailed ? 40 : 16;
+	const count = detailed ? 28 : 12;
 	// У зимней серебристой чайки невысокий лоб и плавно сходящий к плечам затылок.
 	const head: Ring[] = [
 		[-0.442, 0.061, 0.019, 0.034],
@@ -685,7 +687,7 @@ export function makeGull(detailed = true) {
 			],
 			"#e0b04e",
 			0,
-			16,
+			detailed ? 12 : 8,
 		),
 	);
 	fuselage.push(
@@ -700,7 +702,7 @@ export function makeGull(detailed = true) {
 			],
 			"#c99b47",
 			0,
-			14,
+			detailed ? 10 : 8,
 		),
 	);
 	for (const side of [-1, 1]) {
@@ -710,7 +712,7 @@ export function makeGull(detailed = true) {
 			indices: number[] = [];
 		const ex = -0.333,
 			ey = 0.103,
-			seg = detailed ? 36 : 14;
+			seg = detailed ? 24 : 8;
 		// Кольцо и веки лежат по поверхности щеки, радужка видна между сомкнутыми уголками.
 		for (const [rx, ry, height, tone] of [
 			[0.027, 0.018, 0.0005, "#dad8c8"],
@@ -772,6 +774,7 @@ export function makeGull(detailed = true) {
 				"#c7cbd0",
 				-1,
 				detailed,
+				1,
 			),
 		);
 	}
@@ -790,7 +793,8 @@ export function makeGull(detailed = true) {
 			width: number,
 			tone: string,
 			primary = -1,
-		) => target.push(flightFeather(from, to, width, tone, primary, detailed));
+			exposure = 0,
+		) => target.push(flightFeather(from, to, width, tone, primary, detailed, exposure));
 		wing.position.set(-0.055, 0.047, side * 0.087);
 		hand.position.set(-0.128, 0.105, side * 0.51);
 		inner.push(
@@ -805,6 +809,7 @@ export function makeGull(detailed = true) {
 					[0.59, -0.093, 0.094, 0.101, 0.009],
 				],
 				side,
+				detailed,
 			),
 		);
 		outer.push(
@@ -820,6 +825,7 @@ export function makeGull(detailed = true) {
 					[0.557, 0.258, 0.273, -0.104, 0.003],
 				],
 				side,
+				detailed,
 			),
 		);
 		// Второстепенные маховые накрывают друг друга от локтя к запястью.
@@ -831,6 +837,8 @@ export function makeGull(detailed = true) {
 				b(0.303 - 0.085 * t, 0.009 + 0.065 * t, 0.105 + 0.55 * t),
 				0.081 - 0.022 * t,
 				i % 2 ? "#aab1b7" : "#b9c0c6",
+				-1,
+				1,
 			);
 		}
 		for (let row = 0; row < 2; row++)
@@ -858,6 +866,7 @@ export function makeGull(detailed = true) {
 				0.064 - 0.033 * t,
 				"#a0aab1",
 				t,
+				2,
 			);
 		}
 		for (let i = 0; i < (detailed ? 11 : 6); i++) {
