@@ -2405,20 +2405,23 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
-        "art/models/",
+        "art/models/ship-remaster/",
         "public/models/wreck-exterior.glb",
         "art/ASSET_REGISTER.md",
         "review/HF-05/"
       ],
       "relevantFiles": [
-        "art/models/",
+        "art/models/research-vessel.blend",
+        "art/models/build_wreck.py",
+        "art/models/pack_scene_meshopt.mjs",
         "public/models/wreck-exterior.glb",
-        "art/ASSET_REGISTER.md"
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        "docs/high-fidelity/CINEMATIC_SCRIPT.md"
       ],
       "prohibitedModifications": [
         "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
@@ -2428,14 +2431,20 @@
         "artyx-asset-optimization"
       ],
       "acceptance": [
-        "Видны основные соединения и рельеф, нет разрывов маршрута у люка."
+        "Видны основные соединения и рельеф, нет разрывов маршрута у люка.",
+        "Авторский LOD 0 ориентирован на 400–500 тыс. треугольников одного экземпляра судна, отдельные LOD 1 и 2 проверены. Новые треугольники заняты формой обшивки, гидравликой, крепежом и профилем стыков.",
+        "Нейтральные Blender пары и кадры S5/S6/S9 в браузере подтверждают качество, свободный проход, сохранение масштаба, маркеров и клипов."
       ],
       "requiredEvidence": [
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Люк, проход, терминал или внешняя ветка ломаются.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/HF-05/baseline/assets.json",
+        "review/HF-05/baseline/ship-anchors.jpg"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "9341c755584e8c8a03a742db4da65c76255eea64"
     },
     {
       "id": "HF-05-002",

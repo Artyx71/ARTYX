@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-05",
-  "currentTask": null,
+  "currentTask": "HF-05-001",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -15,10 +15,12 @@
   ],
   "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf05_exterior"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "HF-04 принят на 0530126 по решению владельца с документированным исключением W Intel UHD. Открыть HF-05-001, снять нейтральные пары экстерьера в S5/S6/S9 и сохранить узлы, маркеры и клипы.",
+  "nextAction": "Авторский экстерьер корпуса в отдельном Blender pipeline. Начальные данные 55 872 треугольника, 1 422 160 байт, два клипа и общие маркеры. Принятый preview 4185 является базой качественного сравнения.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
