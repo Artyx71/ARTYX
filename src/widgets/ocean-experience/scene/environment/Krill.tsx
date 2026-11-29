@@ -1,5 +1,10 @@
 import { useEffect, useMemo } from "react";
-import { BufferGeometry, Float32BufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D } from "three";
+import { useFrame, useLoader } from "@react-three/fiber";
+import {
+	BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, Frustum, Group, InstancedMesh,
+	Matrix4, MeshStandardMaterial, Object3D, PerspectiveCamera, Sphere, Vector3,
+} from "three";
+import { FaunaLoader, faunaPart, geometryInLocalSpace, seabedFaunaLodPaths } from "../assets/fauna-loader";
 
 function shrimp() {
 	const xyz: number[] = [], colors: number[] = [], faces: number[] = [];
@@ -61,9 +66,8 @@ function shrimp() {
 	return geometry;
 }
 
-export function Krill({balanced,time}:{balanced:boolean;time:{value:number}}) {
-	const swarm=useMemo(()=>{
-		const material=new MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.05});
+function krillMaterial(time: { value: number }, source?: MeshStandardMaterial) {
+		const material=source?.clone() ?? new MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.05});
 		material.onBeforeCompile=(shader)=>{
 			shader.uniforms.flowTime=time;
 			shader.vertexShader="uniform float flowTime;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
@@ -80,10 +84,32 @@ export function Krill({balanced,time}:{balanced:boolean;time:{value:number}}) {
 				gl_Position=projectionMatrix*mvPosition;
 			`);
 		};
+		return material;
+}
+
+export function Krill({balanced,time}:{balanced:boolean;time:{value:number}}) {
+	const [close, far] = useLoader(FaunaLoader, seabedFaunaLodPaths);
+	const swarm=useMemo(()=>{
 		const count=balanced?108:208;
-		const mesh=new InstancedMesh(shrimp(),material,count);
+		function authored(root: Object3D, lod: 0 | 2) {
+			root.updateMatrixWorld(true);
+			const source = faunaPart(root, `krill_lod${lod}`);
+			return new InstancedMesh(geometryInLocalSpace(source), krillMaterial(time, source.material), count);
+		}
+		const group = new Group();
+		const high = authored(close.scene, 0);
+		const middle = new InstancedMesh(shrimp(), krillMaterial(time), count);
+		const low = authored(far.scene, 2);
+		const batches = [high, middle, low];
+		for (const [lod, mesh] of batches.entries()) {
+			mesh.name = `Antarctic krill LOD ${lod}`;
+			mesh.frustumCulled = false;
+			mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+			group.add(mesh);
+		}
 		const center=[[-2.1,-3.7,8.2],[5,-7.4,8.5],[-4,-11.4,5.5],[3,-16.8,8.3],[-3,-24.4,6.1],[-3.8,-32.7,9.8],[3.2,-36.8,5.2],[8.1,-46.9,14.6]];
 		const transform=new Object3D();
+		const positions: { point: Vector3; scale: number; matrix: Matrix4 }[] = [];
 		let seed=7373;
 		const random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
 		for(let i=0;i<count;i++) {
@@ -93,11 +119,58 @@ export function Krill({balanced,time}:{balanced:boolean;time:{value:number}}) {
 			transform.rotation.set((random()-.5)*.42,-.84+random()*1.48,(random()-.5)*.58);
 			transform.scale.setScalar((.063+.046*random())*(y < -30 ? 1.55 : 1));
 			transform.updateMatrix();
-			mesh.setMatrixAt(i,transform.matrix);
+			positions.push({ point: transform.position.clone(), scale: transform.scale.x, matrix: transform.matrix.clone() });
 		}
-		mesh.computeBoundingSphere();
-		return mesh;
-	},[time,balanced]);
-	useEffect(()=>()=>{swarm.geometry.dispose();swarm.material.dispose();swarm.dispose();},[swarm]);
-	return <primitive object={swarm}/>;
+		const previous = new Matrix4();
+		const viewProjection = new Matrix4();
+		const visibility = new Frustum();
+		const field = new Sphere(new Vector3(), .85);
+		let screenHeight = 0;
+		return {
+			group,
+			update(camera: PerspectiveCamera, height: number) {
+				camera.updateMatrixWorld();
+				viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+				if (previous.equals(viewProjection) && screenHeight === height) return;
+				previous.copy(viewProjection);
+				screenHeight = height;
+				visibility.setFromProjectionMatrix(viewProjection);
+				const focal = height / (2 * Math.tan(camera.fov * Math.PI / 360));
+				const closeCandidates: { pixels: number; matrix: Matrix4 }[] = [];
+				for (const mesh of batches) mesh.count = 0;
+				for (const { point, scale, matrix } of positions) {
+					field.center.copy(point);
+					// Радиус содержит отклонения от течения, заданные в том же вершинном шейдере.
+					if (!visibility.intersectsSphere(field)) continue;
+					const pixels = 1.33 * scale * focal / point.distanceTo(camera.position);
+					if (pixels >= (balanced ? 7 : 11)) closeCandidates.push({ pixels, matrix });
+					else {
+						const mesh = pixels < 4 ? low : middle;
+						mesh.setMatrixAt(mesh.count++, matrix);
+					}
+				}
+				closeCandidates.sort((a, b) => b.pixels - a.pixels);
+				for (const { matrix } of closeCandidates) {
+					const mesh = high.count < (balanced ? 6 : 10) ? high : middle;
+					mesh.setMatrixAt(mesh.count++, matrix);
+				}
+				for (const mesh of batches) {
+					mesh.visible = mesh.count > 0;
+					mesh.instanceMatrix.needsUpdate = mesh.visible;
+				}
+			},
+			dispose() {
+				for (const mesh of batches) {
+					mesh.geometry.dispose();
+					mesh.material.dispose();
+					mesh.dispose();
+				}
+			},
+		};
+	},[time,balanced,close,far]);
+	useFrame(({ camera, gl }) => {
+		if (camera instanceof PerspectiveCamera) swarm.update(camera, gl.domElement.height);
+	});
+	useEffect(() => () => swarm.dispose(), [swarm]);
+	return <primitive object={swarm.group} dispose={null}/>;
 }

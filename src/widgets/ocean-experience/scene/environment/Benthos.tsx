@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import {
 	Box3,
 	BufferGeometry,
@@ -10,12 +10,14 @@ import {
 	Frustum,
 	Group,
 	InstancedMesh,
+	MathUtils,
 	Matrix4,
 	MeshStandardMaterial,
 	Object3D,
 	Vector3,
 } from "three";
 import { floorHeight } from "./layout";
+import { FaunaLoader, faunaPart, geometryInLocalSpace, seabedFaunaLodPaths } from "../assets/fauna-loader";
 
 type Clock = { value: number };
 type Random = () => number;
@@ -473,8 +475,8 @@ const gardens = [
 	[-3, 3.1, 0.82],
 ];
 
-function colonyField(balanced: boolean, clock: Clock) {
-	const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
+function colonyMaterial(clock: Clock, source?: MeshStandardMaterial) {
+	const material = source?.clone() ?? new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.currentTime = clock;
 		shader.vertexShader =
@@ -505,21 +507,57 @@ function colonyField(balanced: boolean, clock: Clock) {
 			diffuseColor.rgb*=.88+.12*smoothstep(.1,.7,shellPoint.y);`,
 			);
 	};
-	const forms = (coarse: boolean) => [
-		coral(31, !balanced, coarse),
-		coral(632, false, coarse),
-		gorgonian(coarse),
-		sponges(true, 143, coarse),
-		sponges(false, 255, coarse),
-		anemone(!balanced, coarse),
-		brittleStar(coarse),
+	return material;
+}
+
+const authoredForms = [
+	{ name: "coral_31", flex: .24, pores: .28 },
+	{ name: "coral_632", flex: .24, pores: .28 },
+	{ name: "gorgonian", flex: .43, pores: .25 },
+	{ name: "vase_sponge", flex: 0, pores: 1 },
+	{ name: "finger_sponge", flex: 0, pores: 1 },
+	{ name: "anemone", flex: 1, pores: .13 },
+	{ name: "brittle_star", flex: .11, pores: .11 },
+];
+
+function colonyField(balanced: boolean, clock: Clock, closeModels: Object3D, farModels: Object3D) {
+	const material = colonyMaterial(clock);
+	const variants = [
+		coral(31, !balanced, false),
+		coral(632, false, false),
+		gorgonian(false),
+		sponges(true, 143, false),
+		sponges(false, 255, false),
+		anemone(!balanced, false),
+		brittleStar(false),
 	];
-	const variants = forms(false),
-		distant = forms(true);
+	function authored(root: Object3D, level: 0 | 2) {
+		root.updateMatrixWorld(true);
+		return authoredForms.map(({ name, flex, pores }) => {
+			const mesh = faunaPart(root, `${name}_lod${level}`);
+			const geometry = geometryInLocalSpace(mesh);
+			geometry.computeBoundingBox();
+			const maxY = geometry.boundingBox!.max.y;
+			const positions = geometry.getAttribute("position");
+			const tissue = new Float32Array(positions.count * 2);
+			for (let i = 0; i < positions.count; i++) {
+				const y = positions.getY(i);
+				const span = name === "brittle_star"
+					? MathUtils.smoothstep(Math.hypot(positions.getX(i), positions.getZ(i)), .07, .43)
+					: MathUtils.smoothstep(y, name === "anemone" ? .34 : .04, maxY);
+				tissue[2 * i] = flex * span;
+				tissue[2 * i + 1] = pores;
+			}
+			geometry.setAttribute("tissue", new Float32BufferAttribute(tissue, 2));
+			return { geometry, material: colonyMaterial(clock, mesh.material) };
+		});
+	}
+	const close = authored(closeModels, 0), far = authored(farModels, 2);
 	const localBounds = variants.map((geometry, index) => {
 		geometry.computeBoundingBox();
-		distant[index].computeBoundingBox();
-		return geometry.boundingBox!.clone().union(distant[index].boundingBox!).expandByScalar(.10);
+		return geometry.boundingBox!.clone()
+			.union(close[index].geometry.boundingBox!)
+			.union(far[index].geometry.boundingBox!).expandByScalar(.10);
 	});
 	const placements = variants.map(() => [] as {
 		matrix: Matrix4; center: Vector3; bounds: Box3; detailScale: number;
@@ -560,63 +598,78 @@ function colonyField(balanced: boolean, clock: Clock) {
 	}
 	const group = new Group();
 	group.name = "Cold-water coral gardens";
-	const batch = (geometry: BufferGeometry, count: number) => {
-		const mesh = new InstancedMesh(geometry, material, count);
+	const batch = (index: number, level: 0 | 1 | 2, appearance: { geometry: BufferGeometry; material: MeshStandardMaterial }) => {
+		const mesh = new InstancedMesh(appearance.geometry, appearance.material, placements[index].length);
+		mesh.name = `${authoredForms[index].name} LOD ${level}`;
 		mesh.instanceMatrix.setUsage(DynamicDrawUsage);
 		mesh.frustumCulled = false;
 		mesh.receiveShadow = true;
 		group.add(mesh);
 		return mesh;
 	};
-	const instances = variants.map((geo, i) => ({
-		near: batch(geo, placements[i].length),
-		far: batch(distant[i], placements[i].length),
-	}));
+	const instances = variants.map((geometry, i) => [
+		batch(i, 0, close[i]),
+		batch(i, 1, { geometry, material }),
+		batch(i, 2, far[i]),
+	]);
 	const frustum = new Frustum(),
 		viewProjection = new Matrix4(),
 		previous = new Matrix4();
-	const threshold = balanced ? 15 : 20;
+	const middleDistance = balanced ? 15 : 20;
+	const closeDistance = balanced ? 8 : 11;
+	const closeBudget = balanced ? 32000 : 58000;
 	function update(camera: Camera) {
 		camera.updateMatrixWorld();
 		viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
 		if (previous.equals(viewProjection)) return;
 		previous.copy(viewProjection);
 		frustum.setFromProjectionMatrix(viewProjection);
+		const candidates: { index: number; distance: number; matrix: Matrix4 }[] = [];
 		for (let i = 0; i < instances.length; i++) {
-			const { near, far } = instances[i];
-			near.count = 0;
-			far.count = 0;
+			const [high, middle, low] = instances[i];
+			high.count = middle.count = low.count = 0;
 			for (const specimen of placements[i]) {
 				if (!frustum.intersectsBox(specimen.bounds)) continue;
 				const distanceSquared = specimen.center.distanceToSquared(camera.position);
 				if (distanceSquared > 82 * 82) continue;
 				// На мелком экземпляре тонкие полипы занимают долю пикселя раньше, чем на метровом.
-				const nearDistance = threshold * specimen.detailScale;
-				const mesh = distanceSquared < nearDistance * nearDistance ? near : far;
+				const distance = Math.sqrt(distanceSquared) / specimen.detailScale;
+				if (distance < closeDistance) {
+					candidates.push({ index: i, distance, matrix: specimen.matrix });
+					continue;
+				}
+				const mesh = distance < middleDistance ? middle : low;
 				mesh.setMatrixAt(mesh.count++, specimen.matrix);
 			}
-			near.visible = near.count > 0;
-			far.visible = far.count > 0;
-			near.instanceMatrix.needsUpdate = true;
-			far.instanceMatrix.needsUpdate = true;
+		}
+		let triangles = 0;
+		candidates.sort((a, b) => a.distance - b.distance);
+		for (const { index, matrix } of candidates) {
+			const [high, middle] = instances[index];
+			const cost = high.geometry.index!.count / 3;
+			const mesh = triangles + cost <= closeBudget ? high : middle;
+			if (mesh === high) triangles += cost;
+			mesh.setMatrixAt(mesh.count++, matrix);
+		}
+		for (const batch of instances.flat()) {
+			batch.visible = batch.count > 0;
+			batch.instanceMatrix.needsUpdate = batch.visible;
 		}
 	}
 	return {
 		group,
 		update,
 		dispose: () => {
-			instances.forEach(({ near, far }) => {
-				near.dispose();
-				far.dispose();
-			});
-			[...variants, ...distant].forEach((g) => g.dispose());
+			instances.flat().forEach((mesh) => { mesh.dispose(); mesh.geometry.dispose(); });
+			[...close, ...far].forEach(({ material: owned }) => owned.dispose());
 			material.dispose();
 		},
 	};
 }
 
 function Gardens({ balanced, time, visible }: { balanced: boolean; time: Clock; visible: boolean }) {
-	const field = useMemo(() => colonyField(balanced, time), [balanced, time]);
+	const [close, far] = useLoader(FaunaLoader, seabedFaunaLodPaths);
+	const field = useMemo(() => colonyField(balanced, time, close.scene, far.scene), [balanced, time, close, far]);
 	useEffect(() => () => field.dispose(), [field]);
 	useFrame(({ camera }) => {
 		if (visible) field.update(camera);

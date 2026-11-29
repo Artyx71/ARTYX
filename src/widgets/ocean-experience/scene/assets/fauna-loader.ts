@@ -1,4 +1,4 @@
-import { BufferAttribute, type BufferGeometry, type LoadingManager, type Mesh, type Object3D } from "three";
+import { BufferAttribute, type BufferGeometry, type LoadingManager, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { assetPath } from "../../../../shared/asset";
@@ -19,6 +19,18 @@ export const fishLodPaths = [
 	assetPath("/models/fauna/silver-fish-lod0.glb"),
 	assetPath("/models/fauna/polar-cod-lod0.glb"),
 ];
+
+export const seabedFaunaLodPaths = [
+	assetPath("/models/fauna/benthos-krill-lod0.glb"),
+	assetPath("/models/fauna/benthos-krill-lod2.glb"),
+];
+
+export function faunaPart(root: Object3D, name: string): Mesh<BufferGeometry, MeshStandardMaterial> {
+	const object = root.getObjectByName(name);
+	if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial))
+		throw new Error(`В модели фауны отсутствует меш с материалом ${name}`);
+	return object;
+}
 
 export function geometryInLocalSpace(source: Mesh, joint?: Object3D) {
 	const geometry = source.geometry.clone() as BufferGeometry;
