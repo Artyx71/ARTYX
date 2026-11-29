@@ -147,17 +147,17 @@ function calyx(mesh: Surface, start: Vector3, axis: Vector3, scale: number, exte
 	mesh.tube(
 		[
 			ring(start, 0.021 * scale, "#8f8a77"),
-			ring(point(0.065), 0.038 * scale, "#b8af96"),
-			ring(point(0.117), 0.046 * scale, "#d5c9ae"),
-			ring(point(0.13), 0.045 * scale, "#dfd5be"),
-			ring(point(0.128), 0.038 * scale, "#b4a899"),
-			ring(point(0.098), 0.016 * scale, "#736e62"),
+			ring(point(0.062), 0.031 * scale, "#a79f87"),
+			ring(point(0.109), 0.048 * scale, "#c9bfab"),
+			ring(point(0.132), 0.052 * scale, "#e1d8c3"),
+			ring(point(0.128), 0.042 * scale, "#b2a78d"),
+			ring(point(0.103), 0.024 * scale, "#7d7664"),
 			ring(point(0.095), 0.001 * scale, "#635e51"),
 		],
 		7,
 		0.11,
 		axis,
-		0.037,
+		0.085,
 	);
 	if (!extended) return;
 	const u = axis
@@ -168,12 +168,12 @@ function calyx(mesh: Surface, start: Vector3, axis: Vector3, scale: number, exte
 	for (let i = 0; i < 6; i++) {
 		const angle = (i * tau) / 6;
 		const offset = u.clone().multiplyScalar(Math.cos(angle)).addScaledVector(v, Math.sin(angle));
-		const middle = point(0.165).addScaledVector(offset, 0.05 * scale);
+		const middle = point(0.172).addScaledVector(offset, 0.057 * scale);
 		mesh.tube(
 			[
-				ring(point(0.12).addScaledVector(offset, 0.023 * scale), 0.008 * scale, "#c7b6a0"),
+				ring(point(0.122).addScaledVector(offset, 0.035 * scale), 0.007 * scale, "#c7b6a0"),
 				ring(middle, 0.006 * scale, "#e2d1bb", 0.16),
-				ring(point(0.181).addScaledVector(offset, 0.079 * scale), 0.0005, "#e8d9c5", 0.4),
+				ring(point(0.178).addScaledVector(offset, 0.088 * scale), 0.0005, "#e8d9c5", 0.4),
 			],
 			3,
 		);
@@ -247,9 +247,10 @@ function gorgonian(coarse: boolean) {
 			length = 1.05 + 0.63 * (1 - s * s) + rng() * 0.35;
 		const path = (t: number) =>
 			vec(
-				s * (0.15 * t + 0.98 * Math.pow(t, 1.46)) + 0.06 * Math.sin(t * 4 + branch) * t,
+				s * (0.15 * t + 0.98 * Math.pow(t, 1.46)) +
+					0.08 * Math.sin(t * 4 + branch) * t + 0.07 * Math.sin(branch * 1.2 + t * 3) * t * t,
 				length * t + 0.05,
-				0.11 * Math.sin(branch * 2 + t * 4) * t,
+				0.16 * Math.sin(branch * 2 + t * 4) * t,
 			);
 		mesh.tube(
 			[
@@ -289,12 +290,12 @@ function gorgonian(coarse: boolean) {
 			const base = path(t),
 				dx = side * (0.05 + 0.14 * Math.sin(Math.PI * t)),
 				dy = 0.12 + 0.11 * rng();
-			const elbow = base.clone().add(vec(dx * 0.49, dy * 0.4, 0.02));
+			const elbow = base.clone().add(vec(dx * 0.57, dy * 0.33, 0.029 * side));
 			const tip = base.clone().add(vec(dx, dy, 0.055 * (rng() - 0.5)));
 			mesh.tube(
 				[
 					ring(base, 0.013, "#90745e", 0.13 * t),
-					ring(elbow, 0.011, "#bc987a", 0.29 * t),
+					ring(elbow, 0.0085, "#b48f74", 0.29 * t),
 					ring(tip, 0.001, "#cbb195", 0.43 * t),
 				],
 				5,
@@ -339,20 +340,20 @@ function sponges(vase: boolean, seed: number, coarse: boolean) {
 		mesh.tube(
 			[
 				ring(p(0), width * 0.55, "#5a583e"),
-				ring(p(0.18), width * (vase ? 0.5 : 0.83), "#736847"),
-				ring(p(0.44), width * (vase ? 0.76 : 0.93), "#92825f"),
-				ring(p(0.69), width * 1.15, "#aa9770"),
-				ring(p(0.93), width * (vase ? 1.05 : 0.81), "#c1ad81"),
-				ring(p(1), width * (vase ? 1.13 : 0.68), "#d2c49a"),
-				ring(p(1), width * (vase ? 0.96 : 0.49), "#b19d73"),
-				ring(p(0.91), width * (vase ? 0.88 : 0.47), "#716443"),
-				ring(p(0.66), width * 0.59, "#483f31"),
+				ring(p(0.18), width * (vase ? 0.63 : 0.81), "#7e7254"),
+				ring(p(0.44), width * (vase ? 0.93 : 1.06), "#9d8d69"),
+				ring(p(0.69), width * (vase ? 1.15 : 0.93), "#b2a37e"),
+				ring(p(0.93), width * (vase ? 1.12 : 0.72), "#c1b18d"),
+				ring(p(1), width * (vase ? 1.15 : 0.70), "#d5c9a5"),
+				ring(p(1), width * (vase ? 0.98 : 0.51), "#ae9f7c"),
+				ring(p(0.92), width * (vase ? 0.92 : 0.46), "#7f7357"),
+				ring(p(0.64), width * (vase ? 0.72 : 0.34), "#544935"),
 				ring(p(0.45), 0.003, "#3e382d"),
 			],
 			vase ? 22 : 13,
 			0.96,
 			axis,
-			vase ? 0.12 : 0.08,
+			vase ? 0.155 : 0.11,
 		);
 	}
 	return mesh.finish();
@@ -367,9 +368,9 @@ function anemone(detailed: boolean, coarse: boolean) {
 			ring(vec(0, 0, 0), 0.16, "#615451"),
 			ring(vec(-0.014, 0.14, 0), 0.119, "#916f65"),
 			ring(vec(0.008, 0.27, 0.013), 0.105, "#92786e"),
-			ring(vec(0.015, 0.33, 0.01), 0.188, "#ab8a7e"),
-			ring(vec(0.014, 0.35, 0.01), 0.13, "#baa294"),
-			ring(vec(0.01, 0.32, 0), 0.014, "#735753"),
+			ring(vec(0.015, 0.319, 0.01), 0.144, "#a28175"),
+			ring(vec(0.014, 0.347, 0.01), 0.183, "#baa294"),
+			ring(vec(0.01, 0.348, 0), 0.017, "#815d56"),
 		],
 		16,
 		0.17,
@@ -378,19 +379,20 @@ function anemone(detailed: boolean, coarse: boolean) {
 	);
 	const count = coarse ? 17 : detailed ? 66 : 36;
 	for (let i = 0; i < count; i++) {
-		const fraction = i / count,
-			a = i * 2.39996 + rng() * 0.09;
-		const radius = 0.18 - 0.084 * fraction,
-			h = 0.085 + 0.11 * fraction + 0.035 * rng();
+		// Щупальца образуют четыре венца на ротовом диске.
+		const tier = Math.floor((4 * i) / count) / 3,
+			a = i * 2.39996 + rng() * 0.13;
+		const radius = 0.172 - 0.106 * tier,
+			h = 0.103 + 0.088 * tier + 0.050 * rng();
 		const x = Math.cos(a),
 			z = Math.sin(a);
 		const p = (r: number, y: number) => vec(0.015 + x * r, y, 0.01 + z * r);
 		mesh.tube(
 			[
-				ring(p(radius, 0.33), 0.0125, "#a58679"),
-				ring(p(radius + 0.043, 0.36 + h * 0.33), 0.011, "#c2a797", 0.25),
-				ring(p(radius + 0.05 + 0.052 * (1 - fraction), 0.36 + h * 0.77), 0.006, "#d3bdad", 0.6),
-				ring(p(radius + 0.069 + 0.065 * (1 - fraction), 0.34 + h), 0.0005, "#e0d1bd", 1),
+				ring(p(radius, 0.346), 0.0125, "#a58679"),
+				ring(p(radius + 0.02, 0.35 + h * 0.30), 0.009, "#c2a797", 0.25),
+				ring(p(radius + 0.038 + 0.048 * (1 - tier), 0.35 + h * 0.77), 0.0055, "#d3bdad", 0.6),
+				ring(p(radius + 0.049 + 0.078 * (1 - tier), 0.344 + h), 0.0005, "#e0d1bd", 1),
 			],
 			4,
 		);
@@ -403,18 +405,27 @@ function brittleStar(coarse: boolean) {
 		rng = random(7752);
 	mesh.tube(
 		[
-			ring(vec(0, 0.008, 0), 0.055, "#845d4c"),
-			ring(vec(0, 0.042, 0), 0.07, "#a57c64"),
-			ring(vec(0, 0.061, 0), 0.003, "#cca884"),
+			ring(vec(0, 0.008, 0), 0.047, "#845d4c"),
+			ring(vec(0, 0.039, 0), 0.061, "#a57c64"),
+			ring(vec(0, 0.049, 0), 0.003, "#c39b7a"),
 		],
 		10,
 		0.27,
 		up,
-		0.13,
+		0.09,
 	);
 	for (let arm = 0; arm < 5; arm++) {
 		const axis = (arm * tau) / 5 + 0.12 * rng(),
 			phase = rng() * tau;
+		const shield = (r: number, y: number) => vec(r * Math.cos(axis), y, r * Math.sin(axis));
+		mesh.tube(
+			[
+				ring(shield(0.023, 0.046), 0.006, "#bb997c"),
+				ring(shield(0.044, 0.045), 0.0115, "#caa68a"),
+				ring(shield(0.068, 0.037), 0.003, "#966b56"),
+			],
+			4,
+		);
 		const spine: Section[] = [];
 		for (let j = 0; j <= 17; j++) {
 			const t = j / 17,
@@ -428,14 +439,16 @@ function brittleStar(coarse: boolean) {
 			spine.push(
 				ring(point, radius * (j % 2 ? 0.85 : 1), j % 2 ? "#976f5b" : "#b89372", t * 0.11),
 			);
-			if (j % 2 || j < 2) continue;
-			const tip = point
-				.clone()
-				.add(vec(-Math.sin(a) * radius * 1.74, radius * 0.67, Math.cos(a) * radius * 1.74));
-			mesh.tube(
-				[ring(point, radius * 0.36, "#a58061", t * 0.11), ring(tip, 0.001, "#c2a483", t * 0.11)],
-				3,
-			);
+			if (coarse || j % 4 !== 2) continue;
+			for (const side of [-1, 1]) {
+				const length = side * radius * 1.88;
+				const tip = point.clone()
+					.add(vec(-Math.sin(a) * length, radius * 0.67, Math.cos(a) * length));
+				mesh.tube(
+					[ring(point, radius * 0.36, "#a58061", t * 0.11), ring(tip, 0.001, "#c2a483", t * 0.11)],
+					3,
+				);
+			}
 		}
 		mesh.tube(spine, 5, 0.25);
 	}

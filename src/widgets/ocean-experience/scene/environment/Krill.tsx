@@ -2,35 +2,57 @@ import { useEffect, useMemo } from "react";
 import { BufferGeometry, Float32BufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D } from "three";
 
 function shrimp() {
-	const xyz:number[]=[], colors:number[]=[], faces:number[]=[];
-	const sections=[
-		[-.48,.10,.012],[-.41,.11,.078],[-.26,.07,.105],[-.07,.01,.10],
-		[.07,-.035,.077],[.20,-.048,.061],[.31,-.042,.046],[.42,-.015,.025],
+	const xyz: number[] = [], colors: number[] = [], faces: number[] = [];
+	const sections = [
+		[-.48,.105,.018], [-.417,.113,.083], [-.304,.086,.105], [-.153,.05,.097],
+		[-.088,.023,.083], [.012,-.013,.079], [.109,-.039,.070],
+		[.205,-.051,.057], [.30,-.045,.043], [.416,-.021,.024],
 	];
-	const sides=8;
+	const sides = 8;
 	for (const [i,[x,y,r]] of sections.entries()) for(let j=0;j<sides;j++) {
 		const a=j/sides*2*Math.PI;
 		xyz.push(x,y+r*Math.cos(a),.84*r*Math.sin(a));
-		const back=Math.max(0,Math.cos(a));
-		colors.push(.43+.31*back,.25+.40*back,.21+.37*back);
+		const back = Math.max(0, Math.cos(a));
+		const shell = i < 4 ? .035 : .02 * Math.sin(i * 2.6);
+		colors.push(.43 + .31 * back + shell, .25 + .37 * back, .21 + .35 * back - shell);
 		if(i) {
 			const p=i*sides+j, q=i*sides+(j+1)%sides;
 			faces.push(p,p-sides,q-sides,p,q-sides,q);
 		}
 	}
-	const triangle = (points:number[], color:number[]) => {
-		const base=xyz.length/3; xyz.push(...points); colors.push(...color,...color,...color);
-		faces.push(base,base+1,base+2);
-	};
-	for(const side of [-1,1]) {
-		triangle([.38,-.015,0,.56,.02,.105*side,.53,-.01,.018*side],[.45,.48,.45]);
-		triangle([-.395,.11,.058*side,-.77,.172,.153*side,-.39,.12,.066*side],[.36,.41,.38]);
-		for(let i=0;i<4;i++) {
-			const x=-.25+i*.073;
-			triangle([x,.035,.032*side,x+.13,-.13,.078*side,x+.033,.015,.054*side],[.35,.30,.29]);
+	const triangle = (points: [number, number, number][], color: number[], side = 1) => {
+		const base = xyz.length / 3;
+		for (const [x, y, z] of points) {
+			xyz.push(x, y, z * side);
+			colors.push(...color);
 		}
-		triangle([-.441,.143,.054*side,-.385,.161,.076*side,-.387,.103,.086*side],[.018,.024,.021]);
+		faces.push(base, side > 0 ? base + 1 : base + 2, side > 0 ? base + 2 : base + 1);
+	};
+	const eye: [number, number, number][] = [
+		[-.453,.13,.063], [-.393,.11,.079], [-.36,.153,.077], [-.414,.177,.065],
+	];
+	for (const side of [-1, 1]) {
+		// Уроподы обрамляют центральный тельсон, а усики продолжают контур головы.
+		triangle([[.395,-.02,.016],[.55,.016,.10],[.526,-.003,.048]], [.45,.49,.44], side);
+		triangle([[.395,-.02,.016],[.526,-.003,.048],[.548,.001,.018]], [.39,.43,.39], side);
+		triangle([[-.457,.119,.047],[-.448,.126,.057],[-.625,.147,.11]], [.38,.43,.39], side);
+		triangle([[-.448,.126,.057],[-.618,.154,.114],[-.625,.147,.11]], [.38,.43,.39], side);
+		triangle([[-.625,.147,.11],[-.618,.154,.114],[-.77,.177,.153]], [.40,.45,.42], side);
+		triangle([[-.52,.127,.008],[-.459,.109,.045],[-.446,.126,.057]], [.49,.34,.28], side);
+		for (let i = 0; i < eye.length; i++) {
+			triangle([eye[i], eye[(i + 1) % eye.length], [-.41,.147,.103]], [.022,.025,.023], side);
+		}
+		for (let i = 0; i < 3; i++) {
+			const x = -.31 + i * .061;
+			triangle([[x,.025,.041],[x + .047,-.109 + i * .014,.084],[x + .026,.016,.051]], [.34,.26,.24], side);
+		}
+		for (let i = 0; i < 5; i++) {
+			const x = -.11 + i * .085;
+			const y = -.024 - i * .009;
+			triangle([[x,y,.032],[x + .06,y - .079 + i * .005,.073],[x + .022,y - .008,.048]], [.40,.34,.30], side);
+		}
 	}
+	triangle([[.397,-.012,-.019],[.397,-.012,.019],[.56,.016,0]], [.48,.50,.45]);
 	const geometry=new BufferGeometry();
 	geometry.setAttribute("position",new Float32BufferAttribute(xyz,3));
 	geometry.setAttribute("color",new Float32BufferAttribute(colors,3));
