@@ -18,6 +18,7 @@ export type SurfaceState = {
 	water:RefObject<Group|null>;
 	worldMounted:RefObject<boolean>;
 	drawBuoy:()=>void;
+	canStartTurn:()=>boolean;
 };
 
 type Props={
@@ -27,6 +28,7 @@ type Props={
 
 // Длительность перехода opacity у .buoy-film и начальная фаза исходного клипа.
 const filmFadeMs=350, filmPhase=.45;
+const filmFrameSeconds=1/24, loopFadeSeconds=10*filmFrameSeconds;
 
 export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFailure,children}:Props){
 	const {gl,scene,size}=useThree();
@@ -86,6 +88,16 @@ export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFa
 	const filmFrame=useRef<number|null>(null);
 	const fadeStart=useRef<number|null>(null);
 	const stopFilmFrames=useRef<(()=>void)|null>(null);
+	const canStartTurn=useCallback(()=>{
+		const film=introVideo.current;
+		if(!film || !film.loop || film.paused || film.playbackRate<=0 || film.dataset.playing!=="true"
+			|| film.readyState<HTMLMediaElement.HAVE_CURRENT_DATA || !Number.isFinite(film.duration))return true;
+		if(film.seeking)return false;
+		// Перекрытие должно закончиться до последних десяти смешанных кадров петли.
+		const phase=Math.max(film.currentTime,filmFrame.current ?? 0);
+		const overlap=(filmFadeMs/1000+filmFrameSeconds)*film.playbackRate;
+		return phase+overlap<film.duration-loopFadeSeconds;
+	},[introVideo]);
 	useEffect(()=>{
 		const element=introVideo.current;
 		if(fixture!==null || typeof element?.requestVideoFrameCallback!=="function"
@@ -144,7 +156,8 @@ export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFa
 			});
 		}catch{onFailure();}
 	},1);
-	const state=useMemo(()=>({uniforms,reflection,turn,water,worldMounted,drawBuoy}),[uniforms,reflection,drawBuoy]);
+	const state=useMemo(()=>({uniforms,reflection,turn,water,worldMounted,drawBuoy,canStartTurn}),
+		[uniforms,reflection,drawBuoy,canStartTurn]);
 	return <>
 		<group ref={actors}>
 			<PolarSky uniforms={uniforms}/>

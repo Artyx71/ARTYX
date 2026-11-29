@@ -92,6 +92,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		: warming ? warmShots[shot][0] : risingPosition ?? livePosition;
 	const bridge=warming ? warmShots[shot][1] : risingPosition===null ? liveBridge : ascentOrigin.current==="terminal";
 	const turnStart=useRef<number|null>(null);
+	const turnQueuedAt=useRef<number|null>(null);
 	const launched=useRef(false);
 	const controls=useRef({onFailure,onBootStage});
 	controls.current={onFailure,onBootStage};
@@ -165,12 +166,15 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		const cameraPosition = warming ? position : nativeProgress.current;
 		let nextFov:number;
 		if(!warming && turn.current<1){
-			if(turnStart.current===null) {
-				turnStart.current=performance.now();
+			const now=performance.now();
+			const skipIntro = nativeProgress.current>.04 || (location.hash.length>1 && location.hash!=="#surface");
+			turnQueuedAt.current ??= now;
+			// Запас ограничивает ожидание, если клип перестал выдавать кадры у конца петли.
+			if(turnStart.current===null && (skipIntro || surface.canStartTurn() || now-turnQueuedAt.current>=1100)) {
+				turnStart.current=now;
 				controls.current.onBootStage("turn");
 			}
-			const skipIntro = nativeProgress.current>.04 || (location.hash.length>1 && location.hash!=="#surface");
-			turn.current=skipIntro ? 1 : Math.min(1,(performance.now()-turnStart.current)/2400);
+			if(turnStart.current!==null)turn.current=skipIntro ? 1 : Math.min(1,(now-turnStart.current)/2400);
 		}
 		const rise=warming ? warmRise ?? null : ascent.current;
 		if(rise!==null){
