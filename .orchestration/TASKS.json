@@ -2680,7 +2680,7 @@
         "HF-06-001"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2731,7 +2731,16 @@
         "review/HF-07/shaft-light/gate/e2e.log",
         "review/HF-07/shaft-light/gate/regions.json",
         "review/HF-07/shaft-light/comparison/comparison.json",
-        "review/HF-07/shaft-light/combined/comparison.json"
+        "review/HF-07/shaft-light/combined/comparison.json",
+        ".orchestration/reports/HF-07-REVIEW.md",
+        "review/HF-07/shaft-light/gate/voyage/wide/timeline.json",
+        "review/HF-07/shaft-light/gate/voyage/tall/timeline.json",
+        "review/HF-07/shaft-light/gate/loader/wide-natural/result.json",
+        "review/HF-07/shaft-light/gate/loader/tall-natural/result.json",
+        "review/HF-07/shaft-light/gate/intel-uhd-acceptance.json",
+        "review/HF-07/shaft-light/gate/profile-comparison.json",
+        "review/HF-07/shaft-light/gate/profile-integrated.json",
+        "review/HF-07/shaft-light/gate/independent-phase.md"
       ],
       "resultingCommit": "9d6ef1b6d268d41f5daa0cc35a6b991c68cf4912",
       "inputCommit": "a44a01a10856f0330a2a0759dc428a42426a1344"

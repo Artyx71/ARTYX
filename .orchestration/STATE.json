@@ -4,8 +4,8 @@
   "release": "High Fidelity Update",
   "status": "running",
   "branch": "feat/high-fidelity",
-  "currentPhase": "HF-07",
-  "currentTask": "HF-07-001",
+  "currentPhase": "HF-08",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -13,16 +13,15 @@
     "HF-03",
     "HF-04",
     "HF-05",
-    "HF-06"
+    "HF-06",
+    "HF-07"
   ],
-  "lastAcceptedCommit": "21a694e69fff15f7020ac399d56d7d88d2f18640",
+  "lastAcceptedCommit": "9d6ef1b6d268d41f5daa0cc35a6b991c68cf4912",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf04_independent"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Закончить независимую приёмку 9d6ef1b. Получить точный непрерывный проход W/P, стык лоадера, матрицу Intel UHD 35 мс/30 FPS W и исходные пороги P и обоих всплытий.",
+  "nextAction": "Начать HF-08-001 с проверки движения камеры и фауны на принятом маршруте. Затем HF-08-002 записывает и проверяет пение горбача и крики чаек.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
