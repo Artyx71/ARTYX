@@ -635,7 +635,7 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -664,8 +664,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/quality-whale/REPORT.md",
+        "review/HF-04/quality-whale/source-manifest.json",
+        "review/HF-04/quality-whale/geometry-validation.json",
+        "review/HF-04/quality-whale/reproducibility.json"
+      ],
+      "resultingCommit": "acd28a78c2d551092976d62af9083f2efe29ca7f",
       "inputCommit": "90691c71072fa127a73951dcfec036729e661fa0"
     },
     {
@@ -680,7 +685,7 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -708,15 +713,19 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/quality-fish/REPORT.md",
+        "review/HF-04/quality-fish/semantic-report.json",
+        "review/HF-04/quality-fish/frames-sha256.json"
+      ],
+      "resultingCommit": "25873faee6f11a73b5ad097cdda2fb61aede47a0",
       "inputCommit": "90691c71072fa127a73951dcfec036729e661fa0"
     },
     {
       "id": "HF-04-007",
       "phase": "HF-04",
-      "objective": "Создать отдельные Blender LOD медузы и чайки с объёмным куполом, тканями и читаемым оперением.",
-      "priority": 7,
+      "objective": "Создать Blender LOD медузы с объёмным куполом, каналами и тканями.",
+      "priority": 8,
       "dependencies": [
         "HF-04-001",
         "HF-04-003",
@@ -724,17 +733,17 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
-        "art/models/fauna/jelly-gull/",
-        "review/HF-04/quality-jelly-gull/"
+        "art/models/fauna/medusa/",
+        "review/HF-04/quality-jelly/"
       ],
       "relevantFiles": [
-        "art/models/fauna/jelly-gull/",
-        "review/HF-04/quality-jelly-gull/"
+        "art/models/fauna/medusa/",
+        "src/widgets/ocean-experience/scene/creatures/jelly.ts"
       ],
       "prohibitedModifications": [
         "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
@@ -745,8 +754,8 @@
         "artyx-asset-optimization"
       ],
       "acceptance": [
-        "Локальные LOD 0 медузы 28–35 тыс. и чайки 20–25 тыс. Запас расходуется на вещественную форму тканей и перьев.",
-        "Blender-пары и GLB с семантикой морфов и шарниров, средние и дальние варианты."
+        "Редактируемый LOD 0 28–35 тыс. треугольников, средняя и дальняя модели.",
+        "Толщина купола, мягкие ткани и каналы читаются в нейтральных парах; подтверждены морфы и фазовые привязки."
       ],
       "requiredEvidence": [
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
@@ -754,12 +763,12 @@
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
       "evidence": [],
       "resultingCommit": null,
-      "inputCommit": null
+      "inputCommit": "25873faee6f11a73b5ad097cdda2fb61aede47a0"
     },
     {
-      "id": "HF-04-008",
+      "id": "HF-04-012",
       "phase": "HF-04",
-      "objective": "Создать Blender LOD криля и донных организмов по целям проекта.",
+      "objective": "Создать Blender LOD чайки с детализированным оперением и теми же шарнирами.",
       "priority": 8,
       "dependencies": [
         "HF-04-001",
@@ -768,9 +777,54 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/gull/",
+        "review/HF-04/quality-gull/"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/gull/",
+        "src/widgets/ocean-experience/scene/creatures/anatomy.ts"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Раздельные LOD 0 20–25 тыс., LOD 1 около 6 тыс. и LOD 2 около 1,2 тыс. треугольников.",
+        "В нейтральных парах различимы объём крыльев, перекрытие перьев, маховые, веер хвоста и белые зеркала.",
+        "Планирование и взмах на существующих шарнирах, origin и размах сопоставлены."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "acd28a78c2d551092976d62af9083f2efe29ca7f"
+    },
+    {
+      "id": "HF-04-008",
+      "phase": "HF-04",
+      "objective": "Создать Blender LOD криля и донных организмов по целям проекта.",
+      "priority": 7,
+      "dependencies": [
+        "HF-04-001",
+        "HF-04-003",
+        "HF-04-004",
+        "HF-04-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/fauna/benthos-krill/",
@@ -798,7 +852,7 @@
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
       "evidence": [],
       "resultingCommit": null,
-      "inputCommit": null
+      "inputCommit": "a20c04fba387ef4cf720a60f1e1769bb4f417ec1"
     },
     {
       "id": "HF-04-010",
@@ -845,6 +899,109 @@
       "inputCommit": "90691c71072fa127a73951dcfec036729e661fa0"
     },
     {
+      "id": "HF-04-011",
+      "phase": "HF-04",
+      "objective": "Подготовить сценовое подключение новых LOD горбача на валидированных staging GLB; фазовая приёмка после ассетов.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-010"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "review",
+      "required": true,
+      "attempts": 4,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/assets/",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "public/models/fauna/humpback-lod0.glb",
+        "public/models/fauna/humpback-lod2.glb",
+        "review/HF-04/quality-runtime/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/Ocean.tsx"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Сжатые GLB активируют реальный LOD 0 в W/P S2 и LOD 2 при удалении, LOD 1 сохраняет базовую сетку.",
+        "Шарниры, морфы, траектория, нейтральная форма и загрузка проверены в рабочем браузере."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [
+        "review/HF-04/quality-runtime/whale-browser/attempt1/probe.log",
+        "review/HF-04/quality-runtime/whale-browser/lod1-contract.log",
+        "review/HF-04/quality-runtime/whale-browser/pre-optics/probe.json",
+        "review/HF-04/quality-runtime/whale-browser/pre-optics/wide-in-scene-comparison.jpg",
+        "review/HF-04/quality-runtime/whale-transition/preview-80c-wide.json",
+        "review/HF-04/quality-runtime/whale-transition/candidate-wide.json",
+        "review/HF-04/quality-runtime/whale-transition/after-strip.jpg",
+        "review/HF-04/preview-verified.txt"
+      ],
+      "resultingCommit": "16b3c45abea3e22b51971470c8898c9e1456fbf3",
+      "inputCommit": "80c9602efb84f44f96e44ff19a4558b58dfd794d"
+    },
+    {
+      "id": "HF-04-013",
+      "phase": "HF-04",
+      "objective": "Подключить близкие Blender LOD двух рыб к существующим инстансам, не меняя симуляцию и фазу хвоста.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-006",
+        "HF-04-010"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "review",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/assets/",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "public/models/fauna/silver-fish-lod0.glb",
+        "public/models/fauna/polar-cod-lod0.glb",
+        "review/HF-04/quality-runtime/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "PBR из Blender воспроизводится в кадре, экземпляры сохраняют seed, фазу хвоста, путь и реакцию на ввод.",
+        "Проверены ближний и дальний варианты, browser load, бюджет инстансов и артефакты переключения."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
+      "evidence": [
+        "review/HF-04/quality-runtime/fish-assembly-check.log",
+        "review/HF-04/quality-runtime/fish-fixture/probe.json",
+        "review/HF-04/quality-runtime/fish-preview/smoke.json"
+      ],
+      "resultingCommit": "80c9602efb84f44f96e44ff19a4558b58dfd794d",
+      "inputCommit": "25873faee6f11a73b5ad097cdda2fb61aede47a0"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Подключить Blender LOD в действующую сцену и повторно принять HF-04 по качеству, поведению и бюджету.",
@@ -854,7 +1011,10 @@
         "HF-04-006",
         "HF-04-007",
         "HF-04-008",
-        "HF-04-010"
+        "HF-04-010",
+        "HF-04-011",
+        "HF-04-012",
+        "HF-04-013"
       ],
       "role": "hf-graphics-engineer",
       "status": "pending",
