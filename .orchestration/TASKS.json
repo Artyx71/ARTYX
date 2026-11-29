@@ -2466,7 +2466,9 @@
         "review/HF-05/exterior/attachment-final/gate/e2e.log",
         "review/HF-05/exterior/attachment-final/browser-comparison.json",
         "review/HF-05/exterior/attachment-final/voyage/wide/timeline.json",
-        "review/HF-05/exterior/attachment-final/voyage/tall/timeline.json"
+        "review/HF-05/exterior/attachment-final/voyage/tall/timeline.json",
+        "review/HF-05/exterior/attachment-final/gate/pair-summary.json",
+        "review/HF-05/exterior/attachment-final/gate/exterior-thresholds.log"
       ],
       "resultingCommit": "83c362a60b6912a709319d555e5b53324b65a39a",
       "inputCommit": "9341c755584e8c8a03a742db4da65c76255eea64"
@@ -2556,7 +2558,8 @@
       "stopCondition": "Люк, проход, терминал или внешняя ветка ломаются.",
       "evidence": [
         "review/HF-05/baseline/frozen-0530126/interior-contract.json",
-        "review/HF-05/baseline/frozen-0530126/interior-clearance.json"
+        "review/HF-05/baseline/frozen-0530126/interior-clearance.json",
+        "review/HF-05/baseline/frozen-0530126/interior-screen-reference.json"
       ],
       "resultingCommit": null,
       "inputCommit": "3e1295ef57dae585644a05b5c146c82927ede17f"
