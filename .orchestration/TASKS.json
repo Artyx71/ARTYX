@@ -8,7 +8,7 @@
       "priority": 1,
       "dependencies": [],
       "role": "hf-explorer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -33,8 +33,12 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Штатная сборка и сравнимые замеры отсутствуют либо известный дефект лишает сценарий baseline.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-00-INVENTORY.md",
+        "review/HF-00/inventory",
+        "review/HF-00/gate/initial.log"
+      ],
+      "resultingCommit": "d81b3d98840c4c1a750f49e852eb753ceb3655b5",
       "inputCommit": "7ffa50c0aa03e7022065587f5e8fbc69cf568849"
     },
     {

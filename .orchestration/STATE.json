@@ -5,16 +5,14 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-00",
-  "currentTask": "HF-00-001",
+  "currentTask": null,
   "acceptedPhases": [],
   "lastAcceptedCommit": null,
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "hf-explorer"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Собрать инвентарь исходной сборки 594951c и проверить шесть GLB.",
+  "nextAction": "Запустить HF-00-002: контрольные кадры, замеры и обе ветки.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

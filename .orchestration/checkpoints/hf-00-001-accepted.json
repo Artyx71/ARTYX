@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-29T09:23:41+00:00",
+  "head": "d81b3d98840c4c1a750f49e852eb753ceb3655b5",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "High Fidelity Update",
+    "status": "running",
+    "branch": "feat/high-fidelity",
+    "currentPhase": "HF-00",
+    "currentTask": null,
+    "acceptedPhases": [],
+    "lastAcceptedCommit": null,
+    "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
+    "activeAgents": [],
+    "blockers": [
+      "HF-B02"
+    ],
+    "nextAction": "Запустить HF-00-002: контрольные кадры, замеры и обе ветки.",
+    "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
+  },
+  "tasks": [
+    {
+      "id": "HF-00-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        ".orchestration/reports/HF-00-INVENTORY.md",
+        "review/HF-00/inventory",
+        "review/HF-00/gate/initial.log"
+      ],
+      "resultingCommit": "d81b3d98840c4c1a750f49e852eb753ceb3655b5"
+    },
+    {
+      "id": "HF-00-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-01-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-02-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-11-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-12-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-13-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/DECISIONS.md",
+  "knownIssues": ".orchestration/BLOCKERS.md"
+}
