@@ -2811,9 +2811,9 @@
         "HF-08-001"
       ],
       "role": "hf-audio-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/audio/",
@@ -2844,8 +2844,12 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Потеря контроля, скачок камеры, несинхронный звук или утечка.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/HF-08/audio-reference/SOURCES.md",
+        "review/HF-08/audio-reference/CANDIDATES.md"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "2b9507eeb230c42c5ffaff47713a34fbf9b5097b"
     },
     {
       "id": "HF-09-001",
