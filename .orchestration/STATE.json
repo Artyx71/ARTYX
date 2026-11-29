@@ -4,21 +4,20 @@
   "release": "High Fidelity Update",
   "status": "running",
   "branch": "feat/high-fidelity",
-  "currentPhase": "HF-03",
-  "currentTask": "HF-03-002",
+  "currentPhase": "HF-04",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
     "HF-01",
-    "HF-02"
+    "HF-02",
+    "HF-03"
   ],
-  "lastAcceptedCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26",
+  "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf03_review"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "E2E 14/14 на a5d3f66. Первый desktop p95 вышел за пределы на большинстве поз. Завершить текущий замер, сопоставить исходную и текущую сборки при одинаковом питании. На ноутбуке 6% заряда, питание от батареи.",
+  "nextAction": "Сверить анатомические и анимационные контракты фауны, разбить HF-04-001 по непересекающимся путям и запустить ремастер.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

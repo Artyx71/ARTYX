@@ -1,5 +1,7 @@
 # HF-03 · Независимая приёмка
 
+**Итог HF-03 — PASS на `a5d3f6644c156db7f5a4af89831bbbe723fdcc3f`, production Build ID `1YQf6x10SBt0x6cjDCpeW`.** Закрыты проверка стыка, production gate и пороги исходной матрицы на контрольном прогоне.
+
 Сравниваемые SHA: принятая HF-02 `a1aab4ef416f0da21919a1eddffed0354144fc26`, интегрированный кандидат `52a837aef5a90600c2b0bafe477bb9d7be3750c5` и эталон HF-00 `594951c8d8dee79f9c597cb73e3f951c86d2079e`.
 
 **FAIL на `52a837a`.** Видимый скачок передней волны и янтарного отражения в обоих форматах при совпадении перехода с границей петли. Остановка по визуальному критерию HF-03.
@@ -74,7 +76,7 @@
 
 ## Повторная приёмка · a5d3f66
 
-**PASS по стыку.** Финальный вердикт фазы зависит от E2E и замеров производительности на этом SHA.
+**PASS по стыку.** Целевые пробы и штатный переход подтверждены на принимаемой сборке.
 
 Кандидат `a5d3f6644c156db7f5a4af89831bbbe723fdcc3f`, production Build ID `1YQf6x10SBt0x6cjDCpeW` у пробы. Diff от 645c ограничен условиями готовности уже видимого клипа. `git diff --check 645c22f a5d3f66` — exit 0. [Сборка](../../review/HF-03/gate/seam-v4/build.log) · [Исходник](../../src/widgets/ocean-experience/scene/Surface.tsx)
 
@@ -93,3 +95,34 @@
 Штатная проба `loader-seam.mjs … natural` прошла W/P, exit 0. Поворот начался при `mediaTime=7.625` W и `7.375` P. В обоих окнах ноль обратных шагов по 24 основным кадрам, rVFC остановлен через 372 и 395 мс, ошибок страницы нет. На композитных кадрах корпус открывается по мере движения одного гребня, янтарный блик меняется вместе с рябью. [Штатный W](../../review/HF-03/reviewer/compare-a5d3/wide-natural-comparison.jpg) · [Штатный P](../../review/HF-03/reviewer/compare-a5d3/tall-natural-comparison.jpg) · [Команды и статусы](../../review/HF-03/reviewer/seam-a5d3-status.txt) · [Журнал](../../review/HF-03/reviewer/seam-a5d3-natural.log)
 
 Изоляция целевого прогона. Команды `node review/HF-03/reviewer/loader-seam.mjs http://127.0.0.1:4185/ review/HF-03/reviewer/seam-a5d3 1YQf6x10SBt0x6cjDCpeW a5d3f6644c156db7f5a4af89831bbbe723fdcc3f regressions` и `node review/HF-03/reviewer/loader-seam.mjs http://127.0.0.1:4185/ review/HF-03/reviewer/seam-a5d3-natural 1YQf6x10SBt0x6cjDCpeW a5d3f6644c156db7f5a4af89831bbbe723fdcc3f natural` выполнены последовательно при доступном GPU. Build ID сверялся с HTTP HTML. Для W viewport 960×540, P 390×844, DPR 1. Стартовые ограничители производительности проверяются на отдельном прогоне без записи.
+
+### Production gate и производительность
+
+`npm run check` завершился успешно, 11/11 тестов, типы и статический анализ пройдены. `npm run build` завершился с кодом 0 на `a5d3f664…`; штатный `npm run test:e2e` использовал Build ID `1YQf6x10SBt0x6cjDCpeW` и завершился с кодом 0, 14/14. Обе ветки, 49/115 м, оба выхода offline и повторный вход проверены в двух форматах. Проверены resize ватерлинии, клавиатура, проекты, контакты, звук по жесту, отказ ресурса/контекста, отсутствие WebGL и reduced motion. На SHA журнала `a93c7ff` исполняемые входы совпадают с `a5d3f66`. `git diff --check a1aab4ef a5d3f66` — exit 0. [Проверки исходников](../../review/HF-03/gate/seam-v4/check.log) · [Сборка](../../review/HF-03/gate/seam-v4/build.log) · [Привязка E2E](../../review/HF-03/gate/candidate-v4-metadata.txt) · [Журнал E2E](../../review/HF-03/gate/candidate-v4.log)
+
+Первый нетрассируемый прогон a5d3 завершился с выходом за предел p95 на части поз W/P. В этой серии наблюдалось переключение с разряда на зарядку при 5–6% батареи. Сохранены исходные значения, включая 33,4 мс на S0 и 83,2 мс на S6 в W. Причина первоначального отклонения отдельно не установлена. [Аудит отклонения](../../review/HF-03/reviewer/performance-noise-audit.md) · [Первый пересчёт](../../review/HF-03/reviewer/a5d3-original-thresholds.txt)
+
+Повтор `baseline` на том же SHA и Build ID прошёл исходные пороги. От начала до конца зафиксированы AC=1 и профиль `performance`, заряд 11–13%. Chromium 158.0.8127.88, Intel ADL GT2 / Mesa 26.2.5, desktop 1280×720 и balanced 390×844, DPR браузера и буфера 1. Независимый пересчёт первичных JSON дал exit 0 на обеих ориентациях. [Контроль питания](../../review/HF-03/perf-controlled-candidate-baseline/power-and-build.txt) · [W raw](../../review/HF-03/perf-controlled-candidate-baseline/data/desktop-baseline.json) · [P raw](../../review/HF-03/perf-controlled-candidate-baseline/data/portrait-baseline.json) · [Независимый пересчёт](../../review/HF-03/reviewer/a5d3-controlled-thresholds.txt)
+
+| Метрика | W desktop | P balanced |
+|---|---:|---:|
+| Худший p95 rAF и renderer, S0–S11 | 16,8 мс | 16,8 мс |
+| Всплытие из рубки / разлома, p95 | 16,8 / 16,7 мс | 16,7 / 16,7 мс |
+| Оба окна ватерлинии, худший p95 | 16,7 мс | 16,7 мс |
+| Холодный старт / тёплый reload | 20,114 / 6,779 с | 6,629 / 6,163 с |
+| Передача до завершения обеих веток | 12 627 976 Б | 12 306 628 Б |
+| Обязательные запросы после готовности | 0 | 0 |
+| Canvas / renderer после обоих выходов | 1 / 1 | 1 / 1 |
+
+В обоих режимах при уходе в проекты canvas освобождён. Максимумы calls и треугольников по всем W позам совпали с HF-00, на P наибольшее увеличение в S1 составило 2,78% calls и 0,80% треугольников, ниже порога 10%. Короткая серия сохраняет JS, DOM и ресурсы renderer для оценки повторного прохода. Измерение на физическом мобильном GPU и долговременной тепловой нагрузки остаётся `UNVERIFIED` до релизной матрицы HF-12. [Полная сводка](../../review/HF-03/perf-controlled-summary.tsv) · [Пороги](../../docs/high-fidelity/PERFORMANCE_BUDGETS.md)
+
+Сопоставлены 24 позиции парного CPU/GPU-прогона HF-02 `a1aab4e` → HF-03 `a5d3f66`. Совпадают viewport, framebuffer, DPR, позы, Chromium и GPU. Перед и после каждого профиля проверены AC=1 и `performance`. У всех четырёх трасс нет потери данных и disjoint GPU query. Время холодного пуска измерялось в отдельном процессе Chromium для каждой ориентации. Кандидат готов к управлению за 19,535 с W и 21,147 с P, при пределах 37 и 35 с соответственно. [Снимки AC и профиля A](../../review/HF-03/perf-controlled-reference-profile/power-and-build.txt) · [Снимки B](../../review/HF-03/perf-controlled-candidate-profile/power-and-build.txt) · [Сравнение p95](../../review/HF-03/perf-controlled-profile.tsv) · [Независимый p50/p95 CPU и GPU](../../review/HF-03/reviewer/a5d3-controlled-profile.txt)
+
+На W S0 CPU thread p95 1,410 → 2,023 мс и GPU p95 8,872 → 9,594 мс, на W S1 1,650 → 2,127 мс и 9,723 → 11,007 мс. На P S1 1,381 → 1,805 мс и 8,610 → 11,106 мс. На W S6 GPU p95 32,811 → 15,602 мс в окнах с 21 и 44 валидными пробами. Температура CPU W составила 84 → 92 °C на A, 89 → 88 °C на B. Разница в частоте представленных кадров и температуре ограничивает интерпретацию крупных GPU-дельт одного порядка A→B. Preview был запущен после нетрассируемой матрицы, нагрузка от него при профилировании отдельно не измерялась. Порог кадров подтверждён самостоятельным нетрассируемым прогоном B. В браузерных журналах профиля только исходное предупреждение Three.js о deprecated `Clock`. [W A](../../review/HF-03/perf-controlled-reference-profile/data/desktop-profile.json) · [P A](../../review/HF-03/perf-controlled-reference-profile/data/portrait-profile.json) · [W B](../../review/HF-03/perf-controlled-candidate-profile/data/desktop-profile.json) · [P B](../../review/HF-03/perf-controlled-candidate-profile/data/portrait-profile.json)
+
+| Финальная команда | Результат |
+|---|---|
+| `npm run check`, `npm run build`, `npm run test:e2e` | Exit 0 на production Build ID `1YQf6x10SBt0x6cjDCpeW`, 11/11 и 14/14 |
+| `bash review/HF-03/run-controlled-performance.sh` | Exit 0, исходный `baseline` W/P и парный `profile` A→B. В пороговом журнале 160 PASS. [Runner](../../review/HF-03/perf-controlled-runner.exit) · [Пределы](../../review/HF-03/perf-controlled-limits.log) |
+| `python3 review/HF-03/reviewer/performance-audit.py baseline review/HF-03/perf-controlled-candidate-baseline/data a5d3f6644c156db7f5a4af89831bbbe723fdcc3f` | Exit 0 |
+| `python3 review/HF-03/reviewer/performance-audit.py profile review/HF-03/perf-controlled-candidate-profile/data a5d3f6644c156db7f5a4af89831bbbe723fdcc3f --reference-dir review/HF-03/perf-controlled-reference-profile/data --reference-sha a1aab4ef416f0da21919a1eddffed0354144fc26` | Exit 0 |

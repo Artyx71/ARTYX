@@ -361,7 +361,7 @@
         "HF-03-004"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 4,
       "maxAttempts": 4,
@@ -412,7 +412,13 @@
         "review/HF-03/gate/seam-v4/build-id",
         "review/HF-03/gate/candidate-v4.log",
         "review/HF-03/perf-final-baseline/data/desktop-baseline.json",
-        "review/HF-03/battery-observation.txt"
+        "review/HF-03/battery-observation.txt",
+        ".orchestration/reports/HF-03-REVIEW.md",
+        "review/HF-03/perf-controlled-summary.tsv",
+        "review/HF-03/perf-controlled-limits.log",
+        "review/HF-03/perf-controlled-profile.tsv",
+        "review/HF-03/reviewer/a5d3-controlled-thresholds.txt",
+        "review/HF-03/reviewer/a5d3-controlled-profile.txt"
       ],
       "resultingCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
       "inputCommit": "645c22f26ab269aa76b959d1e11e8d0f458b0be4"
