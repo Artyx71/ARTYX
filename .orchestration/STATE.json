@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-08",
-  "currentTask": null,
+  "currentTask": "HF-08-001",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -18,10 +18,13 @@
   ],
   "lastAcceptedCommit": "9d6ef1b6d268d41f5daa0cc35a6b991c68cf4912",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf08_camera",
+    "/root/hf08_motion"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Начать HF-08-001 с проверки движения камеры и фауны на принятом маршруте. Затем HF-08-002 записывает и проверяет пение горбача и крики чаек.",
+  "nextAction": "Измерить стыки движения камеры у люка и на ватерлинии, проверить циклы горбача, чаек и реакции стай на принятом маршруте W/P.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

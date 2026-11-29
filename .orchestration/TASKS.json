@@ -2754,9 +2754,9 @@
         "HF-07-001"
       ],
       "role": "hf-cinematic-director",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/model/ascent.ts",
@@ -2784,7 +2784,8 @@
       ],
       "stopCondition": "Потеря контроля, скачок камеры, несинхронный звук или утечка.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "4e6d0a63e460eab28db647f58a78d811aa9a7dcc"
     },
     {
       "id": "HF-08-002",
