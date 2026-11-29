@@ -1,5 +1,5 @@
 import {
-	type Camera, Color, Group, LineSegments, type Material, MathUtils, Mesh, MeshStandardMaterial,
+	type Camera, Color, Group, LineSegments, type Material, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
 	type Object3D, PerspectiveCamera,
 } from "three";
 import { assetPath } from "../../../../shared/asset";
@@ -66,7 +66,8 @@ function makeTier(source: Object3D, setting: OpticalSetting, lod: Lod) {
 		part.renderOrder = part.name === "gelatinous_umbrella" ? 2 : part === oral || part === veil ? 1 : 0;
 	});
 	if (setting === "rift") {
-		if (!(oral.material instanceof MeshStandardMaterial && veil.material instanceof MeshStandardMaterial))
+		if (!(oral.material instanceof MeshStandardMaterial) ||
+			!(veil.material instanceof MeshStandardMaterial || veil.material instanceof MeshBasicMaterial))
 			throw new Error("У щупалец медузы отсутствуют материалы");
 		oral.material.opacity *= .66;
 		oral.material.color.multiply(new Color(.53, .77, .82));
