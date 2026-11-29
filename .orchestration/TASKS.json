@@ -36,7 +36,8 @@
       "evidence": [
         ".orchestration/reports/HF-00-INVENTORY.md",
         "review/HF-00/inventory",
-        "review/HF-00/gate/initial.log"
+        "review/HF-00/gate/initial.log",
+        ".orchestration/reports/HF-00-REVIEW.md"
       ],
       "resultingCommit": "d81b3d98840c4c1a750f49e852eb753ceb3655b5",
       "inputCommit": "7ffa50c0aa03e7022065587f5e8fbc69cf568849"
@@ -50,9 +51,9 @@
         "HF-00-001"
       ],
       "role": "hf-performance-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         ".orchestration/reports/",
@@ -82,10 +83,17 @@
       "stopCondition": "Штатная сборка и сравнимые замеры отсутствуют либо известный дефект лишает сценарий baseline.",
       "evidence": [
         ".orchestration/reports/HF-00-FRAMES.md",
-        "review/HF-00/voyage/timeline.json"
+        "review/HF-00/voyage/timeline.json",
+        ".orchestration/reports/HF-00-PERFORMANCE.md",
+        "review/HF-00/performance/validation.log",
+        "review/HF-00/frames/capture.log",
+        "review/HF-00/gate/candidate.log",
+        "review/HF-00/gate/budget-metrics.log",
+        "review/HF-00/gate/candidate-v2.log",
+        ".orchestration/reports/HF-00-REVIEW.md"
       ],
-      "resultingCommit": null,
-      "inputCommit": "d79d5d0794fc71415251b33632d7116a0543b15b"
+      "resultingCommit": "e3511a0f0e7d04bad88a2c0c8c7a7c39544733f3",
+      "inputCommit": "3f2c994f1ffebe042f150579b9902cf08384c2a0"
     },
     {
       "id": "HF-01-001",

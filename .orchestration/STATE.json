@@ -4,17 +4,17 @@
   "release": "High Fidelity Update",
   "status": "running",
   "branch": "feat/high-fidelity",
-  "currentPhase": "HF-00",
-  "currentTask": "HF-00-002",
-  "acceptedPhases": [],
-  "lastAcceptedCommit": null,
-  "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf00_measure"
+  "currentPhase": "HF-01",
+  "currentTask": null,
+  "acceptedPhases": [
+    "HF-00"
   ],
+  "lastAcceptedCommit": "e3511a0f0e7d04bad88a2c0c8c7a7c39544733f3",
+  "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Кадры и обе ветки записаны. Завершить замеры HF-00-002 и передать фазу независимому reviewer.",
+  "nextAction": "Запустить HF-01-001 и зафиксировать художественный стандарт по 16 кадрам и переходу от буя.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
