@@ -47,13 +47,15 @@ export function bindFishLods(
 		capacity,
 		source,
 	);
-	const distant = cod ? batch(fishGeometry("cod", false), fishMaterial(swim, true, { stableIndex: true }), source.count, source) : null;
-	close.mesh.name = cod ? "Polar cod LOD 0" : "Atlantic herring LOD 0";
+	const distant = batch(
+		fishGeometry(cod ? "cod" : "herring", false), fishMaterial(swim, cod, { stableIndex: true }),
+		source.count, source,
+	);
+	const name = cod ? "Polar cod" : "Atlantic herring";
+	close.mesh.name = `${name} LOD 0`;
 	close.mesh.userData.lod = 0;
-	if (distant) {
-		distant.mesh.name = "Polar cod LOD 2";
-		distant.mesh.userData.lod = 2;
-	}
+	distant.mesh.name = `${name} LOD 2`;
+	distant.mesh.userData.lod = 2;
 
 	const matrices = Array.from({ length: source.count }, () => new Matrix4());
 	const coverage = new Float32Array(source.count);
@@ -64,14 +66,12 @@ export function bindFishLods(
 	const collapsed = new Matrix4().makeScale(0, 0, 0);
 
 	return {
-		meshes: distant ? [close.mesh, distant.mesh] : [close.mesh],
+		meshes: [close.mesh, distant.mesh],
 		update(camera: Camera, frameHeight: number) {
 			close.mesh.count = 0;
 			close.mesh.visible = false;
-			if (distant) {
-				distant.mesh.count = 0;
-				distant.mesh.visible = false;
-			}
+			distant.mesh.count = 0;
+			distant.mesh.visible = false;
 			if (!source.visible || !(camera instanceof PerspectiveCamera)) return;
 			source.updateWorldMatrix(true, false);
 			const focal = frameHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
@@ -103,14 +103,14 @@ export function bindFishLods(
 			}
 			[selected, next] = [next, selected];
 			for (const variant of [close, distant]) {
-				if (!variant?.mesh.count) continue;
+				if (!variant.mesh.count) continue;
 				variant.mesh.visible = true;
 				variant.mesh.instanceMatrix.needsUpdate = true;
 				variant.phase.needsUpdate = true;
 			}
 		},
 		dispose() {
-			for (const variant of [close, distant]) variant?.mesh.dispose();
+			for (const variant of [close, distant]) variant.mesh.dispose();
 		},
 	};
 }
