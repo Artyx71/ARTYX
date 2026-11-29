@@ -127,6 +127,8 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const underwater = MathUtils.smoothstep(position, .80, 1.50);
 	const shallows = underwater * (1 - MathUtils.smoothstep(position, 3.3, 4.0));
 	const attenuation = MathUtils.smoothstep(position, 0.8, 5);
+	const whaleKey = risingPosition !== null || warmRise !== undefined ? 0
+		: .20 * MathUtils.smoothstep(position, 1.32, 1.90) * (1 - MathUtils.smoothstep(position, 2.20, 2.60));
 	const cabin = bridge ? MathUtils.smoothstep(position, 6, 7.5) : 0;
 	const [firn,cleavage,shingle]=useLoader(TextureLoader,terrainMaps);
 	const uniforms=useMemo(()=>{
@@ -289,7 +291,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 				target={shipCenter}
 				position={[-14, -24, 4]}
 				color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
-				intensity={2.1 - attenuation * .65 - 1.15 * shallows}
+				intensity={2.1 - attenuation * .65 - 1.15 * shallows + whaleKey}
 				castShadow
 				shadow-intensity={position > 2.65 ? 1 : 0}
 				shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
