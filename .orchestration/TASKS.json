@@ -2164,6 +2164,58 @@
       "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
     },
     {
+      "id": "HF-04-036",
+      "phase": "HF-04",
+      "objective": "Измерить стоимость отдельных вызовов и проверить варианты сохранения нативного буфера и полного LOD 0.",
+      "priority": 2,
+      "dependencies": [
+        "HF-04-035"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "accepted",
+      "required": false,
+      "attempts": 1,
+      "maxAttempts": 1,
+      "allowedPaths": [
+        "review/HF-04/double-detail/",
+        ".orchestration/reports/HF-04-DETAIL.md"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/environment/",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Production-код, геометрия и пороги приёмки."
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Сравнить порядок непрозрачного прохода, индексы, вычисления движения и света при 1280×720 с 4× MSAA. Измерить равномерность кадров в отдельной диагностической пробе."
+      ],
+      "requiredEvidence": [
+        "Замеры GPU и межкадровых интервалов, размеры буфера, видимые треугольники, браузерные пары и точный SHA."
+      ],
+      "stopCondition": "Полезный для production вариант выделен по результатам живого маршрута либо измеренные ограничения записаны.",
+      "evidence": [
+        "review/HF-04/double-detail/opaque-order/REPORT.md",
+        "review/HF-04/double-detail/opaque-order/comparison.json",
+        "review/HF-04/double-detail/opaque-order/draw-breakdown.json",
+        "review/HF-04/double-detail/opaque-order/production/desktop-baseline.json",
+        "review/HF-04/double-detail/opaque-order/independent/pixel-difference.json",
+        "review/HF-04/double-detail/gpu-indices/comparison.json",
+        "review/HF-04/double-detail/fish-tail-cache/comparison.json",
+        "review/HF-04/double-detail/zero-wake/comparison.json",
+        "review/HF-04/double-detail/native-cadence/comparison.json",
+        "review/HF-04/double-detail/native-cadence/production/desktop-baseline.json"
+      ],
+      "resultingCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8",
+      "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Принять дополнительную детализацию Blender LOD 0 в рабочей сцене по качеству, поведению и стоимости.",
