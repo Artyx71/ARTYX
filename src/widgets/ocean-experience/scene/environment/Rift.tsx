@@ -205,15 +205,17 @@ function RiftLight({time}: {time: Clock}) {
 
 export function Rift({position,bridge,time,balanced}: Props) {
 	const active = !bridge && position>=5.9;
-	return <group name="Glacial rift" visible={active}>
-		<RiftStone time={time} />
-		<group visible={position>7.45}>
-			<RiftCurrent time={time} balanced={balanced} />
-			<RiftLight time={time} />
-			<RiftBlooms time={time} active={active && position>7.45} />
-			<RiftGlow time={time} />
+	return <>
+		<group name="Glacial rift" visible={active}>
+			<RiftStone time={time} />
+			<group visible={position>7.45}>
+				<RiftCurrent time={time} balanced={balanced} />
+				<RiftLight time={time} />
+				<RiftBlooms time={time} active={active && position>7.45} />
+				<RiftGlow time={time} />
+			</group>
 		</group>
-		<hemisphereLight color="#91c7d1" groundColor="#102c32" intensity={.24} />
-		<pointLight color="#b8e0e3" position={[48,-107,-3]} intensity={64} distance={32} decay={2} />
-	</group>;
+		<hemisphereLight color="#91c7d1" groundColor="#102c32" intensity={active ? .24 : 0} />
+		<pointLight color="#b8e0e3" position={[48,-107,-3]} intensity={active ? 64 : 0} distance={32} decay={2} />
+	</>;
 }

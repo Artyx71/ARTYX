@@ -286,7 +286,8 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 				position={[-14, -24, 4]}
 				color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
 				intensity={2.1 - attenuation * .65 - 1.15 * shallows}
-				castShadow={position > 2.65}
+				castShadow
+				shadow-intensity={position > 2.65 ? 1 : 0}
 				shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
 				shadow-camera-left={-17}
 				shadow-camera-right={17}

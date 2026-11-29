@@ -242,63 +242,65 @@ export default function Wreck({ position, bridge, time, warming }: Props) {
 	const visible = position >= 2.7 && (bridge || position <= 8.55);
 	const nearCabin = position > 5.42 && (bridge || position < 6.75);
 	return (
-		<group ref={ship} visible={visible} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
-			<group visible={bridge && position > 5.85}><WindowWater time={time} /></group>
-			<MooringLine time={time} position={warming ? -1 : position} />
-				<Model file={assetPath("/models/wreck-exterior.glb")} time={time} />
-			<group visible={nearCabin || (bridge && position > 4.45)}>
-					<Model file={assetPath("/models/wreck-interior.glb")} time={time} />
-			</group>
-			<group visible={nearCabin}>
-					<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />
-					<HangingLead anchor={[0.85, 2.5, 1.27]} phase={2.8} scale={0.81} time={time} />
-					<HangingLead
-						anchor={[1.83, 2.55, -2.85]}
-						phase={0.4}
-						scale={0.69}
-						time={time}
+		<>
+			<group ref={ship} visible={visible} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
+				<group visible={bridge && position > 5.85}><WindowWater time={time} /></group>
+				<MooringLine time={time} position={warming ? -1 : position} />
+					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} />
+				<group visible={nearCabin || (bridge && position > 4.45)}>
+						<Model file={assetPath("/models/wreck-interior.glb")} time={time} />
+				</group>
+				<group visible={nearCabin}>
+						<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />
+						<HangingLead anchor={[0.85, 2.5, 1.27]} phase={2.8} scale={0.81} time={time} />
+						<HangingLead
+							anchor={[1.83, 2.55, -2.85]}
+							phase={0.4}
+							scale={0.69}
+							time={time}
+						/>
+				</group>
+				<mesh position={[0.91, 2.23, 3.12]}>
+					<planeGeometry args={[1.5, 1.5]} />
+					<shaderMaterial
+						transparent
+						depthWrite={false}
+						blending={AdditiveBlending}
+						vertexShader={`varying vec2 tex;
+							void main(){ tex=uv; vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.); p.xy+=position.xy; gl_Position=projectionMatrix*p; }`}
+						fragmentShader={`varying vec2 tex;
+							void main(){ float r=length(tex-.5)*2.; float glow=exp(-6.*r*r)*(1.-smoothstep(.65,1.,r)); gl_FragColor=vec4(1.,.42,.07,.53*glow); }`}
 					/>
+				</mesh>
 			</group>
-			<mesh position={[0.91, 2.23, 3.12]}>
-				<planeGeometry args={[1.5, 1.5]} />
-				<shaderMaterial
-					transparent
-					depthWrite={false}
-					blending={AdditiveBlending}
-					vertexShader={`varying vec2 tex;
-						void main(){ tex=uv; vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.); p.xy+=position.xy; gl_Position=projectionMatrix*p; }`}
-					fragmentShader={`varying vec2 tex;
-						void main(){ float r=length(tex-.5)*2.; float glow=exp(-6.*r*r)*(1.-smoothstep(.65,1.,r)); gl_FragColor=vec4(1.,.42,.07,.53*glow); }`}
+			{/* Общий набор источников сохраняет те же GLSL-программы на обоих маршрутах. */}
+			<group position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
+				<pointLight
+					position={[0.88, 2.1, 3.34]}
+					color="#ffad60"
+					intensity={visible ? 4.9 : 0}
+					distance={5.2}
+					decay={1.65}
 				/>
-			</mesh>
-			<pointLight
-				position={[0.88, 2.1, 3.34]}
-				color="#ffad60"
-				intensity={4.9}
-				distance={5.2}
-				decay={1.65}
-			/>
-			<group visible={nearCabin}>
-					<pointLight
-						position={[-0.65, 2.31, 1.56]}
-						color="#ffc485"
-						intensity={2.6}
-						distance={4.5}
-					/>
-
-					<pointLight
-						position={[-1.94, 2.31, -1.65]}
-						color="#ffbe88"
-						intensity={6.7}
-						distance={5.0}
-					/>
-					<pointLight
-						position={[1.66, 2.28, -1.15]}
-						color="#8dcdd3"
-						intensity={6.1}
-						distance={6}
-					/>
+				<pointLight
+					position={[-0.65, 2.31, 1.56]}
+					color="#ffc485"
+					intensity={visible && nearCabin ? 2.6 : 0}
+					distance={4.5}
+				/>
+				<pointLight
+					position={[-1.94, 2.31, -1.65]}
+					color="#ffbe88"
+					intensity={visible && nearCabin ? 6.7 : 0}
+					distance={5.0}
+				/>
+				<pointLight
+					position={[1.66, 2.28, -1.15]}
+					color="#8dcdd3"
+					intensity={visible && nearCabin ? 6.1 : 0}
+					distance={6}
+				/>
 			</group>
-		</group>
+		</>
 	);
 }
