@@ -91,7 +91,8 @@ export function bindFishLods(
 			next.fill(1);
 			for (let slot = 0; slot < Math.min(candidates.length, capacity); slot++) next[candidates[slot]] = 0;
 			for (let i = 0; i < source.count; i++) {
-				const farThreshold = selected[i] === 2 ? 15 : 11;
+				// Сельдь уходит из прохода быстрее. Дальний силуэт используется до того, как стая исчезнет из кадра.
+				const farThreshold = (cod ? 11 : 18) + (selected[i] === 2 ? 4 : 0);
 				const variant = next[i] === 0 ? close : coverage[i] < farThreshold ? distant : null;
 				if (!variant) continue;
 				if (variant === distant) next[i] = 2;
