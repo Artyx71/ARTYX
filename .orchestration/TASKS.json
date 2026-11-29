@@ -1709,7 +1709,7 @@
         "HF-04-020"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1741,7 +1741,8 @@
       "evidence": [
         "review/HF-04/double-detail/whale/REPORT.md",
         "review/HF-04/double-detail/whale/motion-contact.jpg",
-        "review/HF-04/double-detail/whale/runtime-contract.json"
+        "review/HF-04/double-detail/whale/runtime-contract.json",
+        "review/HF-04/double-detail/optimized/fixture/scene-stats.json"
       ],
       "resultingCommit": "ace9a27e1aa847e796ea657ed9edf359fe851d0d",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
@@ -1755,7 +1756,7 @@
         "HF-04-006"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1791,7 +1792,8 @@
         "review/HF-04/double-detail/fish/revision2/runtime-compression.json",
         "review/HF-04/double-detail/fish/revision2/studio/silver-fish-head-after.png",
         "review/HF-04/double-detail/fish/revision2/tail-042/render-resume.exit",
-        "review/HF-04/double-detail/fish/revision2/tail-096/render.exit"
+        "review/HF-04/double-detail/fish/revision2/tail-096/render.exit",
+        "review/HF-04/double-detail/optimized/fixture/scene-stats.json"
       ],
       "resultingCommit": "6c36767e782d41ee3167b7886ea778420703d4ea",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
@@ -1805,7 +1807,7 @@
         "HF-04-021"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1842,7 +1844,9 @@
         "review/HF-04/double-detail/gull/wing-detail.jpg",
         "review/HF-04/double-detail/medusa/final-preview.jpg",
         "review/HF-04/double-detail/gull/REPORT.md",
-        "review/HF-04/double-detail/medusa/REPORT.md"
+        "review/HF-04/double-detail/medusa/REPORT.md",
+        "review/HF-04/double-detail/optimized/fixture/scene-stats.json",
+        "review/HF-04/double-detail/close-browser/W-primary.jpg"
       ],
       "resultingCommit": "46d2d39845968b8446bfddcd7039ce45047eac44",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
@@ -1857,7 +1861,7 @@
         "HF-04-022"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1893,7 +1897,8 @@
         "review/HF-04/double-detail/benthos/staging/manifest.json",
         "review/HF-04/double-detail/close-browser/isolated-W.jpg",
         "review/HF-04/double-detail/close-browser/isolated-P.jpg",
-        "review/HF-04/double-detail/close-browser/isolated-frames.json"
+        "review/HF-04/double-detail/close-browser/isolated-frames.json",
+        "review/HF-04/double-detail/optimized/fixture/scene-stats.json"
       ],
       "resultingCommit": "0a6c18ec4090b3f4fb8db8f45823c182bbc4f2ea",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
@@ -2103,7 +2108,8 @@
         "review/HF-04/double-detail/lighting/comparison.json",
         "review/HF-04/double-detail/optimized/fixture/image-difference.json",
         "review/HF-04/double-detail/optimized/gate/manifest.txt",
-        "review/HF-04/double-detail/optimized/gate/e2e.log"
+        "review/HF-04/double-detail/optimized/gate/e2e.log",
+        "review/HF-04/double-detail/optimized/gate/data/desktop-baseline.json"
       ],
       "resultingCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8",
       "inputCommit": "d91c519b97ba1c5716f324a522cef05987ec5b7d"
