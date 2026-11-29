@@ -2594,7 +2594,7 @@
         "HF-05-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 3,
       "maxAttempts": 4,
@@ -2655,9 +2655,20 @@
         "review/HF-06/revision2/integrated/rift-comparison.json",
         "review/HF-06/revision2/integrated/winding-pixel-comparison.json",
         "review/HF-06/rift/revision2/studio/chip-before.png",
-        "review/HF-06/rift/revision2/studio/chip-after.png"
+        "review/HF-06/rift/revision2/studio/chip-after.png",
+        ".orchestration/reports/HF-06-RIFT.md",
+        "review/HF-06/rift/revision3/studio-manifest.json",
+        "review/HF-06/rift/revision3/runtime-report.json",
+        "review/HF-06/rift/revision3/reproducibility.json",
+        "review/HF-06/rift/revision3/independent.md",
+        "review/HF-06/revision3/integrated/gate/manifest.txt",
+        "review/HF-06/revision3/integrated/gate/e2e.log",
+        "review/HF-06/revision3/integrated/gate/clearance.json",
+        "review/HF-06/revision3/integrated/rift-comparison.json",
+        "review/HF-06/revision3/gate/voyage-exact/wide/timeline.json",
+        "review/HF-06/revision3/gate/voyage-exact/tall/timeline.json"
       ],
-      "resultingCommit": "e4ab489c4a3c8b378376ae1a6f1b9cfadb3eaa30",
+      "resultingCommit": "21a694e69fff15f7020ac399d56d7d88d2f18640",
       "inputCommit": "0dc93e0dc75e24dd22683224ae79c2b5c81b920d"
     },
     {
