@@ -14,11 +14,11 @@
   "lastAcceptedCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf03_graphics"
+    "/root/hf03_review"
   ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Согласовать фазу воды и отражение с видео, уточнить оптику ватерлинии и читаемость ближних граней.",
+  "nextAction": "E2E 14/14 на a5d3f66. Первый desktop p95 вышел за пределы на большинстве поз. Завершить текущий замер, сопоставить исходную и текущую сборки при одинаковом питании. На ноутбуке 6% заряда, питание от батареи.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

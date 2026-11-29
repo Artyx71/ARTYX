@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-29T11:30:26.495458+00:00",
+  "head": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "High Fidelity Update",
+    "status": "running",
+    "branch": "feat/high-fidelity",
+    "currentPhase": "HF-03",
+    "currentTask": "HF-03-002",
+    "acceptedPhases": [
+      "HF-00",
+      "HF-01",
+      "HF-02"
+    ],
+    "lastAcceptedCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26",
+    "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
+    "activeAgents": [
+      "/root/hf03_review"
+    ],
+    "blockers": [
+      "HF-B02"
+    ],
+    "nextAction": "Точные пять пограничных и два штатных стыка прошли. Завершить production E2E, нетрассируемую матрицу и сопоставимый CPU/GPU профиль; получить независимую фазовую приёмку.",
+    "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
+  },
+  "tasks": [
+    {
+      "id": "HF-00-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        ".orchestration/reports/HF-00-INVENTORY.md",
+        "review/HF-00/inventory",
+        "review/HF-00/gate/initial.log",
+        ".orchestration/reports/HF-00-REVIEW.md"
+      ],
+      "resultingCommit": "d81b3d98840c4c1a750f49e852eb753ceb3655b5"
+    },
+    {
+      "id": "HF-00-002",
+      "status": "accepted",
+      "attempts": 2,
+      "evidence": [
+        ".orchestration/reports/HF-00-FRAMES.md",
+        "review/HF-00/voyage/timeline.json",
+        ".orchestration/reports/HF-00-PERFORMANCE.md",
+        "review/HF-00/performance/validation.log",
+        "review/HF-00/frames/capture.log",
+        "review/HF-00/gate/candidate.log",
+        "review/HF-00/gate/budget-metrics.log",
+        "review/HF-00/gate/candidate-v2.log",
+        ".orchestration/reports/HF-00-REVIEW.md"
+      ],
+      "resultingCommit": "e3511a0f0e7d04bad88a2c0c8c7a7c39544733f3"
+    },
+    {
+      "id": "HF-01-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        ".orchestration/reports/HF-01-ART.md",
+        "review/HF-01/art-direction/contact-16.jpg",
+        "review/HF-01/art-direction/buoy-handoff.jpg",
+        "review/HF-01/portrait-voyage/validation.txt",
+        "review/HF-01/gate/candidate.log",
+        ".orchestration/reports/HF-01-REVIEW.md"
+      ],
+      "resultingCommit": "a2c90179e70ed288cd7de213e3c410b667d848bf"
+    },
+    {
+      "id": "HF-02-001",
+      "status": "accepted",
+      "attempts": 2,
+      "evidence": [
+        ".orchestration/reports/HF-02-ASSET.md",
+        "review/HF-02/asset/final/commands.json",
+        "review/HF-02/asset/factory-staging-comparison.json",
+        ".orchestration/reports/HF-02-BROWSER.md",
+        "review/HF-02/browser/probe.json",
+        "review/HF-02/browser/close-material.jpg",
+        "review/HF-02/browser/matched-switches.jpg",
+        "review/HF-02/gate/candidate.log",
+        "review/HF-02/asset/review-fix/verification.txt",
+        "review/HF-02/gate/candidate-v2.log",
+        ".orchestration/reports/HF-02-REVIEW.md"
+      ],
+      "resultingCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26"
+    },
+    {
+      "id": "HF-03-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        ".orchestration/reports/HF-03-BUOY.md",
+        "review/HF-03/buoy/final-files.json",
+        "review/HF-03/buoy-compare/detail-contact.jpg",
+        "review/HF-03/buoy-compare/contract-check.json"
+      ],
+      "resultingCommit": "2a4f34dfe86e09d753cd1de4e844ecf4ea79e0a0"
+    },
+    {
+      "id": "HF-03-003",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        ".orchestration/reports/HF-03-ICE.md",
+        "review/HF-03/ice/clearance.json",
+        "review/HF-03/ice-compare/ice-contact.jpg",
+        "review/HF-03/ice-compare/http-asset.sha256"
+      ],
+      "resultingCommit": "0b7f51d99026e096341ed1f7382064809a9f2c68"
+    },
+    {
+      "id": "HF-03-004",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        ".orchestration/reports/HF-03-SHELF.md",
+        "review/HF-03/shelf/source-manifest.json",
+        "review/HF-03/shelf-compare/shelf-contact.jpg",
+        "review/HF-03/shelf-compare/http-asset.sha256"
+      ],
+      "resultingCommit": "aeea3b86ff0736f3fb081090aca9638fa844efaa"
+    },
+    {
+      "id": "HF-03-002",
+      "status": "review",
+      "attempts": 4,
+      "evidence": [
+        ".orchestration/reports/HF-03-WATER.md",
+        "review/HF-03/candidate-fixed/metadata.txt",
+        "review/HF-03/candidate-fixed/environment-contact.jpg",
+        "review/HF-03/candidate-fixed/reflection-comparison.txt",
+        "review/HF-03/reviewer/seam-52a-adjacent.txt",
+        "review/HF-03/reviewer/seam-700e.log",
+        "review/HF-03/reviewer/seam-645c.log",
+        "review/HF-03/reviewer/seam-a5d3-status.txt",
+        "review/HF-03/reviewer/compare-a5d3/summary.txt",
+        "review/HF-03/gate/seam-v4/build-id"
+      ],
+      "resultingCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f"
+    },
+    {
+      "id": "HF-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-11-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-12-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-13-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/DECISIONS.md",
+  "knownIssues": ".orchestration/BLOCKERS.md"
+}

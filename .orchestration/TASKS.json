@@ -361,9 +361,9 @@
         "HF-03-004"
       ],
       "role": "hf-graphics-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
-      "attempts": 1,
+      "attempts": 4,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/sky/",
@@ -373,7 +373,9 @@
         "src/widgets/ocean-experience/scene/Surface.tsx",
         "review/HF-03/",
         ".orchestration/reports/HF-03-WATER.md",
-        "src/widgets/ocean-experience/scene/buoy/light.ts"
+        "src/widgets/ocean-experience/scene/buoy/light.ts",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "art/buoy/README.md"
       ],
       "relevantFiles": [
         "art/sky/",
@@ -397,9 +399,23 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
-      "evidence": [],
-      "resultingCommit": null,
-      "inputCommit": "aeea3b86ff0736f3fb081090aca9638fa844efaa"
+      "evidence": [
+        ".orchestration/reports/HF-03-WATER.md",
+        "review/HF-03/candidate-fixed/metadata.txt",
+        "review/HF-03/candidate-fixed/environment-contact.jpg",
+        "review/HF-03/candidate-fixed/reflection-comparison.txt",
+        "review/HF-03/reviewer/seam-52a-adjacent.txt",
+        "review/HF-03/reviewer/seam-700e.log",
+        "review/HF-03/reviewer/seam-645c.log",
+        "review/HF-03/reviewer/seam-a5d3-status.txt",
+        "review/HF-03/reviewer/compare-a5d3/summary.txt",
+        "review/HF-03/gate/seam-v4/build-id",
+        "review/HF-03/gate/candidate-v4.log",
+        "review/HF-03/perf-final-baseline/data/desktop-baseline.json",
+        "review/HF-03/battery-observation.txt"
+      ],
+      "resultingCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
+      "inputCommit": "645c22f26ab269aa76b959d1e11e8d0f458b0be4"
     },
     {
       "id": "HF-04-001",
