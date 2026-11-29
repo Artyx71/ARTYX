@@ -1035,7 +1035,7 @@
         "HF-04-008"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 2,
       "maxAttempts": 4,
@@ -1066,7 +1066,7 @@
       "acceptance": [
         "Для двух кораллов и двух губок три согласованных Blender формы с общей опорой. Остальной бентос и криль используют Blender LOD 0/2 и существующий LOD 1.",
         "Сохранены расположение, анимированные ткани и течение, подтверждены число инстансов и сравнимые кадры.",
-        "Проверены одинаковая посадка и плавная смена видимой модели у одного экземпляра."
+        "Проверены одинаковая посадка и смена уровней у одного экземпляра в сравнительной сборке. На рабочем маршруте закреплён LOD 0 по последнему требованию владельца."
       ],
       "requiredEvidence": [
         "Коммит, воспроизводимые команды, точные кадры и замеры, остаточные ограничения."
@@ -1078,7 +1078,8 @@
         "review/HF-04/quality-benthos-krill/runtime/wide-coral-pairs.jpg",
         "review/HF-04/revision-2/fixture/benthos-transition.json",
         "review/HF-04/revision-2/fixture/wide-approach.png",
-        "review/HF-04/revision-2/fixture/tall-approach.png"
+        "review/HF-04/revision-2/fixture/tall-approach.png",
+        "review/HF-04/max-fauna/final-fixture/scene-stats.json"
       ],
       "resultingCommit": "a6fd010eb572a5852f2c90a0672eff58f102c474",
       "inputCommit": "5b3a118338d05b12a1265ee17968fd90d836ff20"
@@ -1294,6 +1295,268 @@
       "inputCommit": "929ad8d8d49a4419d89a18ed42f4cd6e4833e4e0"
     },
     {
+      "id": "HF-04-019",
+      "phase": "HF-04",
+      "objective": "Устранить поздний возврат на ватерлинию при быстрой прокрутке после ссылки начала погружения.",
+      "priority": 9,
+      "dependencies": [
+        "HF-04-002"
+      ],
+      "role": "hf-frontend-engineer",
+      "status": "review",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/Experience.tsx",
+        "review/HF-04/navigation/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/Experience.tsx",
+        "tests/route.spec.ts"
+      ],
+      "prohibitedModifications": [
+        "Маршрут, глубина, кнопки, исходные E2E и пороги приёмки."
+      ],
+      "requiredSkills": [
+        "artyx-cinematic",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "После перехода на ватерлинию следующая ручная прокрутка остаётся на выбранной главе. Deep links, Back и обе ветки работают."
+      ],
+      "requiredEvidence": [
+        "Трассировка последовательности до и после, многократный переход на люк, E2E."
+      ],
+      "stopCondition": "Принимается только воспроизведённый и исправленный скачок без смены продуктового маршрута.",
+      "evidence": [
+        "review/HF-04/revision-2/gate/e2e.log",
+        "review/HF-04/navigation/a6fd010.json",
+        "review/HF-04/navigation/5d2e31f.json"
+      ],
+      "resultingCommit": "b35988645b440520e315db8efca5060b77824afd",
+      "inputCommit": "aa051a0e88775bfd329f56cb4aa769d242fa7d73"
+    },
+    {
+      "id": "HF-04-020",
+      "phase": "HF-04",
+      "objective": "По последнему указанию владельца закрепить LOD 0 горбача во всех ракурсах и сохранить непрерывную позу.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-005",
+        "HF-04-010"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/creatures/Creatures.tsx",
+        "src/widgets/ocean-experience/scene/creatures/whale-lod.ts",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "review/HF-04/whale-max/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/creatures/Creatures.tsx",
+        "src/widgets/ocean-experience/scene/creatures/whale-lod.ts",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts"
+      ],
+      "prohibitedModifications": [
+        "Изменения маршрута, фаз гребка, аудио, кнопок и внешняя публикация."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-asset-optimization",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "Живой горбач всё время использует 146 872 треугольника, включая всплытие и дальний кадр.",
+        "Траектория и гребок непрерывны, сборка на 4185 проверена в браузере."
+      ],
+      "requiredEvidence": [
+        "Build, SHA, кадры, телеметрия поворотов, нагрузки и этапов."
+      ],
+      "stopCondition": "Браузер не подтверждает LOD 0 или видимый скачок сохраняется.",
+      "evidence": [
+        "review/HF-04/whale-max/preview/smoke.json",
+        "review/HF-04/whale-max/preview/smoke-tall.json",
+        "review/HF-04/whale-max/preview/trace-wide.json",
+        "review/HF-04/whale-max/preview/trace-tall.json"
+      ],
+      "resultingCommit": "305b96d6553c31bb941013458ec9b2af4369c0fc",
+      "inputCommit": "b35988645b440520e315db8efca5060b77824afd"
+    },
+    {
+      "id": "HF-04-021",
+      "phase": "HF-04",
+      "objective": "Сделать максимальную геометрию всех чаек и медуз единственной отображаемой версией.",
+      "priority": 2,
+      "dependencies": [
+        "HF-04-007",
+        "HF-04-012"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/gull-lod.ts",
+        "src/widgets/ocean-experience/scene/creatures/jelly-lod.ts",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "review/HF-04/max-fauna/birds-jellies/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/gull-lod.ts",
+        "src/widgets/ocean-experience/scene/creatures/jelly-lod.ts",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx"
+      ],
+      "prohibitedModifications": [
+        "Траектории, освещение, фазы движения, звук, UI и внешняя публикация."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Все экземпляры сохраняют настоящие высокодетализированные 23 848 и 33 880 треугольников в обычной сцене.",
+        "Используются общие ресурсы, отсечение за кадром, действующие материалы, пульсации и шарниры."
+      ],
+      "requiredEvidence": [
+        "Геометрия, проверка матриц и морфов, нагрузка."
+      ],
+      "stopCondition": "Падает качество ниже LOD 0 или нарушается поведение.",
+      "evidence": [
+        "review/HF-04/max-fauna/birds-jellies/geometry.json",
+        "review/HF-04/max-fauna/final-fixture/scene-stats.json",
+        "review/HF-04/independent-review/5d2e31f-wide-before-after.jpg",
+        "review/HF-04/independent-review/5d2e31f-tall-before-after.jpg"
+      ],
+      "resultingCommit": "a365f5040fdf208911d6da6cb1243498f5d8dd0e",
+      "inputCommit": "441b06861a0447af4d79c9c5b5a1eef36f8cdcde"
+    },
+    {
+      "id": "HF-04-022",
+      "phase": "HF-04",
+      "objective": "Использовать LOD 0 всех видимых рыб, криля и донных колоний, сохранить симуляцию и отсекать невидимые объекты.",
+      "priority": 2,
+      "dependencies": [
+        "HF-04-006",
+        "HF-04-008"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/Creatures.tsx",
+        "src/widgets/ocean-experience/scene/creatures/fish-lod.ts",
+        "src/widgets/ocean-experience/scene/creatures/lod-material.ts",
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "review/HF-04/max-fauna/",
+        "src/widgets/ocean-experience/scene/environment/RiftGlow.tsx"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/Creatures.tsx",
+        "src/widgets/ocean-experience/scene/creatures/fish-lod.ts",
+        "src/widgets/ocean-experience/scene/creatures/lod-material.ts",
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
+        "src/widgets/ocean-experience/scene/environment/RiftGlow.tsx"
+      ],
+      "prohibitedModifications": [
+        "Положение, число симулируемых объектов, фазы, ввод, кадрирование и внешняя публикация."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-asset-optimization",
+        "artyx-performance"
+      ],
+      "acceptance": [
+        "Все видимые экземпляры используют отдельный Blender LOD 0 без подмены на средний и дальний уровни.",
+        "Сохраняются seed, фазы хвоста, течение, траектории, события, геометрия и цвет. Вне кадра применяется консервативное отсечение."
+      ],
+      "requiredEvidence": [
+        "Матрицы и значения заявленных треугольников в W/P, загрузка и профиль настоящих сцен."
+      ],
+      "stopCondition": "Показывается более простая геометрия или нарушается внешний вид и движение.",
+      "evidence": [
+        "review/HF-04/max-fauna/final-fixture/scene-stats.json",
+        "review/HF-04/max-fauna/final-fixture/wide-school.png",
+        "review/HF-04/max-fauna/final-fixture/wide-shelf.png",
+        "review/HF-04/max-fauna/final-fixture/wide-rift.png",
+        "review/HF-04/max-fauna/final-production/smoke.json",
+        "review/HF-04/independent-review/REPORT.md"
+      ],
+      "resultingCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0",
+      "inputCommit": "441b06861a0447af4d79c9c5b5a1eef36f8cdcde"
+    },
+    {
+      "id": "HF-04-023",
+      "phase": "HF-04",
+      "objective": "Зафиксировать режим максимальной геометрии по умолчанию во всех последующих фазах.",
+      "priority": 3,
+      "dependencies": [
+        "HF-04-020"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        "docs/high-fidelity/ACCEPTANCE.md",
+        "docs/high-fidelity/ROADMAP.md",
+        "docs/high-fidelity/CINEMATIC_SCRIPT.md",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md",
+        ".codex/agents/hf-asset-engineer.toml",
+        ".codex/agents/hf-reviewer.toml",
+        "src/widgets/ocean-experience/scene/creatures/REGISTER.md"
+      ],
+      "relevantFiles": [
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        "docs/high-fidelity/ACCEPTANCE.md",
+        "docs/high-fidelity/ROADMAP.md",
+        "docs/high-fidelity/CINEMATIC_SCRIPT.md",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md",
+        ".codex/agents/hf-asset-engineer.toml",
+        ".codex/agents/hf-reviewer.toml",
+        "src/widgets/ocean-experience/scene/creatures/REGISTER.md"
+      ],
+      "prohibitedModifications": [
+        "Не переносить пороги производительности и ранее принятые фазы."
+      ],
+      "requiredSkills": [
+        "artyx-orchestration",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Рабочая сцена всех фаз использует максимальную геометрию, нижние уровни хранятся для архива и сравнений.",
+        "Приёмка требует нейтральных и браузерных сравнений движения и фактической нагрузки."
+      ],
+      "requiredEvidence": [
+        "Точные пути документов и проверка TOML."
+      ],
+      "stopCondition": "В актуальных требованиях нет противоречия с указанием владельца.",
+      "evidence": [
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        "docs/high-fidelity/ACCEPTANCE.md",
+        "docs/high-fidelity/ROADMAP.md",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md",
+        "docs/high-fidelity/CINEMATIC_SCRIPT.md"
+      ],
+      "resultingCommit": "2494722bf152360f1a3a85db77fbe4547b5535d1",
+      "inputCommit": "e2884e8f62d2dd295b531458325cf29992f41b02"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Подключить Blender LOD в действующую сцену и повторно принять HF-04 по качеству, поведению и бюджету.",
@@ -1311,7 +1574,12 @@
         "HF-04-015",
         "HF-04-016",
         "HF-04-017",
-        "HF-04-018"
+        "HF-04-018",
+        "HF-04-019",
+        "HF-04-020",
+        "HF-04-021",
+        "HF-04-022",
+        "HF-04-023"
       ],
       "role": "hf-graphics-engineer",
       "status": "pending",
@@ -1349,7 +1617,7 @@
         "artyx-asset-optimization"
       ],
       "acceptance": [
-        "В браузере для каждого ключевого ассета наблюдаются фактический LOD 0 на близкой дистанции и переход к остальным уровням.",
+        "Загруженные Blender LOD 0 подтверждены днём и под водой для всех экземпляров на любой видимой дистанции и в обоих маршрутах. При реальном движении отсутствует смена геометрии.",
         "Сохранены замкнутая траектория, морфы, посадка шарниров, существующая реакция на ввод, offline и оба маршрута.",
         "Подтверждены заметный визуальный выигрыш, полная приёмка production и сопоставимое профилирование."
       ],
@@ -1362,7 +1630,10 @@
         "review/HF-04/preview-verified.txt",
         "review/HF-04/gate/expanded-fe02e6f/manifest.txt",
         "review/HF-04/independent-review/REPORT.md",
-        "review/HF-04/revision-2/gate/manifest.txt"
+        "review/HF-04/revision-2/gate/manifest.txt",
+        "review/HF-04/max-fauna/gate/manifest.txt",
+        "review/HF-04/independent-review/5d2e31f-wide-before-after.jpg",
+        "review/HF-04/independent-review/5d2e31f-tall-before-after.jpg"
       ],
       "resultingCommit": null,
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
