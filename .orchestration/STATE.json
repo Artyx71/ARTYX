@@ -2,18 +2,19 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "High Fidelity Update",
-  "status": "ready",
+  "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-00",
-  "currentTask": null,
+  "currentTask": "HF-00-001",
   "acceptedPhases": [],
   "lastAcceptedCommit": null,
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "hf-explorer"
+  ],
   "blockers": [
-    "HF-B01",
     "HF-B02"
   ],
-  "nextAction": "После отдельного запуска Goal начать HF-00-001 с инвентаризации baseline.",
+  "nextAction": "Собрать инвентарь исходной сборки 594951c и проверить шесть GLB.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

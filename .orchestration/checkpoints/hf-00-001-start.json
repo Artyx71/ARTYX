@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-29T09:19:19+00:00",
+  "head": "7ffa50c0aa03e7022065587f5e8fbc69cf568849",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "High Fidelity Update",
+    "status": "running",
+    "branch": "feat/high-fidelity",
+    "currentPhase": "HF-00",
+    "currentTask": "HF-00-001",
+    "acceptedPhases": [],
+    "lastAcceptedCommit": null,
+    "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
+    "activeAgents": [
+      "hf-explorer"
+    ],
+    "blockers": [
+      "HF-B01",
+      "HF-B02"
+    ],
+    "nextAction": "Собрать инвентарь исходной сборки 594951c и проверить шесть GLB.",
+    "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
+  },
+  "tasks": [
+    {
+      "id": "HF-00-001",
+      "status": "in_progress",
+      "attempts": 1,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-00-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-01-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-02-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-002",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-11-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-12-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-13-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/DECISIONS.md",
+  "knownIssues": ".orchestration/BLOCKERS.md"
+}

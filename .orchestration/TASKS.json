@@ -8,9 +8,9 @@
       "priority": 1,
       "dependencies": [],
       "role": "hf-explorer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         ".orchestration/reports/",
@@ -34,7 +34,8 @@
       ],
       "stopCondition": "Штатная сборка и сравнимые замеры отсутствуют либо известный дефект лишает сценарий baseline.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "7ffa50c0aa03e7022065587f5e8fbc69cf568849"
     },
     {
       "id": "HF-00-002",
