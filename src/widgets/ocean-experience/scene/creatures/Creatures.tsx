@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
-import { makeWhale, makeGull, swimPose } from "./anatomy";
+import { makeWhale, swimPose } from "./anatomy";
 import { bindWhaleLods } from "./whale-lod";
 import { bindFishLods } from "./fish-lod";
+import { gullLodPaths, makeGulls } from "./gull-lod";
 import { FaunaLoader, fishLodPaths, whaleLodPaths } from "../assets/fauna-loader";
 import { fishGeometry, fishMaterial } from "./fish";
 import { surfaceGust } from "../water/wind";
@@ -59,12 +60,13 @@ function buildAnimals(
 	count: number,
 	whaleModels: [T.Object3D, T.Object3D],
 	fishModels: [T.Object3D, T.Object3D],
+	gullModels: [T.Object3D, T.Object3D],
 ) {
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
 	const whaleLods = bindWhaleLods(whale, ...whaleModels, swim);
-	const gulls = Array.from({ length: gullCount }, (_, i) => makeGull(i === 0));
+	const gulls = makeGulls(gullCount, ...gullModels);
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
 		const jelly = makeJelly(i === 0, i === 0);
 		jelly.group.position.set(x, y, z);
@@ -140,9 +142,10 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 	const count = balanced ? 76 : 156;
 	const [closeWhale, distantWhale] = useLoader(FaunaLoader, whaleLodPaths);
 	const [herring, cod] = useLoader(FaunaLoader, fishLodPaths);
+	const [closeGull, distantGull] = useLoader(FaunaLoader, gullLodPaths);
 	const animals = useMemo(
-		() => buildAnimals(count, [closeWhale.scene, distantWhale.scene], [herring.scene, cod.scene]),
-		[count, closeWhale, distantWhale, herring, cod],
+		() => buildAnimals(count, [closeWhale.scene, distantWhale.scene], [herring.scene, cod.scene], [closeGull.scene, distantGull.scene]),
+		[count, closeWhale, distantWhale, herring, cod, closeGull, distantGull],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -261,7 +264,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		},
 		[animals],
 	);
-	useFrame(({ camera, gl }, delta) => {
+	useFrame(({ camera, gl, size }, delta) => {
 		if (document.hidden) return;
 		const s = state.current;
 		const now = fixture ?? clock?.value ?? s.time + Math.min(delta, .08);
@@ -285,9 +288,13 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		};
 		const { whale, gulls, jellies, school, fish } = animals;
 		const wind = surfaceGust(s.time);
-		gulls.forEach(({ group, wings, hands, tail }, i) => {
+		const warmGulls = warming && gl.domElement.dataset.sceneReady !== "true";
+		gulls.forEach(({ group, wings, hands, tail, updateLod }, i) => {
 			group.visible = position < 1.3;
-			if (!group.visible) return;
+			if (!group.visible) {
+				updateLod(camera, size.height, 0, false, false);
+				return;
+			}
 			const a = s.time * (0.075 + i * 0.009) + i * 1.57 + 0.5;
 			const lift = wind * (.57 + .43 * Math.sin(.13 * s.time + i * 1.97));
 			if (i === 0) {
@@ -329,6 +336,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 				hands[n].rotation.y = side * (0.015 + 0.17 * burst * (0.5 + 0.5 * Math.cos(beat)));
 			}
 			tail.rotation.z = 0.055 * Math.sin(a) + 0.06 * burst * Math.cos(beat - 0.7);
+			updateLod(camera, size.height, Math.min(delta, .08), !warming && fixture === null, warmGulls);
 		});
 		if (fixture === null && position < .75 && s.time >= s.nextGull) {
 			emit("gull", gulls[(3 * s.gullCalls) % gulls.length].group.position);

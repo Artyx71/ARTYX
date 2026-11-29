@@ -10,29 +10,12 @@ import {
 } from "three";
 import { type makeWhale, setWhaleBodyMorphs, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
 import { geometryInLocalSpace } from "../assets/fauna-loader";
+import { bindOpaqueLodVisibility } from "./lod-material";
 
 type Lod = 0 | 1 | 2;
 type Whale = ReturnType<typeof makeWhale>;
 type Look = Pick<Mesh, "geometry" | "material">;
 const transitionSeconds = .24;
-
-function bindVisibility(material: Material, range: { value: Vector2 }) {
-	const compile = material.onBeforeCompile.bind(material);
-	const program = material.customProgramCacheKey();
-	material.customProgramCacheKey = () => `${program}:whale-lod`;
-	material.onBeforeCompile = (shader, renderer) => {
-		compile(shader, renderer);
-		shader.uniforms.whaleLodRange = range;
-		shader.fragmentShader = "uniform vec2 whaleLodRange;\n" + shader.fragmentShader.replace(
-			"void main() {",
-			`void main() {
-				if (whaleLodRange.y - whaleLodRange.x < 1.) {
-					float pixel = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-					if (pixel < whaleLodRange.x || pixel >= whaleLodRange.y) discard;
-				}`,
-		);
-	};
-}
 
 export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D, clock: { value: number }) {
 	whale.group.updateMatrixWorld(true);
@@ -44,7 +27,7 @@ export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D, 
 	function materials(source: Mesh["material"], lod: Lod): Mesh["material"] {
 		const bind = (material: Material) => {
 			if (lod === 1) {
-				if (!legacyMaterials.has(material)) bindVisibility(material, ranges[1]);
+				if (!legacyMaterials.has(material)) bindOpaqueLodVisibility(material, ranges[1]);
 				legacyMaterials.add(material);
 				return material;
 			}
@@ -53,7 +36,7 @@ export function bindWhaleLods(whale: Whale, close: Object3D, distant: Object3D, 
 			if (cached) return cached;
 			const owned = lod === 0 && material instanceof MeshStandardMaterial
 				? whaleSkin(clock, material) : material.clone();
-			bindVisibility(owned, ranges[lod]);
+			bindOpaqueLodVisibility(owned, ranges[lod]);
 			cache.set(material, owned);
 			return owned;
 		};
