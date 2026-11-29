@@ -1,4 +1,36 @@
-# Горбач · HF-04-005
+# Горбач · HF-04
+
+## Дополнительная детализация по требованию владельца
+
+Текущий `parameters.json` задаёт 273 056 треугольников LOD 0, 91,0% ориентира 300 000. Предыдущий LOD 0 содержал 146 872. Сетка формирует выпуклый профиль нижней челюсти и лопаточного участка, локальный валик и узкую борозду горловых складок, дополнительную кривизну хвоста и плавников. Головные бугорки получили неравномерный кожный ободок, отдельные известковые обросты имеют стенки, пластины и углублённое устье. Все новые детали создаются условно для LOD 0. Отдельный LOD 2 сохраняет 9 088 треугольников, LOD 1 — существующие 51 762.
+
+Для нового сравнения используется предыдущий LOD 0 на входном SHA `5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0`. Его plain и опубликованный GLB сохранены в `review/HF-04/double-detail/whale/before/`. Прежний LOD 1 служит дополнительной проверкой оболочки. Исходник LOD 1 восстанавливается существующим генератором проекта и хранится в проверенном локальном архиве по `reference_glb`.
+
+Команды текущей версии из корня проекта
+
+```sh
+whale_evidence="$PWD/review/HF-04/double-detail/whale"
+whale_blender=/home/artyx/.local/share/artyx-tools/blender-4.5.3-linux-x64/blender
+whale_modules=/home/artyx/.npm/_npx/d659fe5fabadba55/node_modules
+export TMPDIR=/home/artyx/.cache/artyx-hf-work/whale-double
+"$whale_blender" -b -t 4 --python-exit-code 1 -P art/models/fauna/whale/build_whale.py -- --staging "$whale_evidence/staging" --output "$whale_evidence"
+"$whale_blender" -b -t 4 --python-exit-code 1 -P art/models/fauna/whale/verify_whale.py -- --staging "$whale_evidence/staging" --output "$whale_evidence"
+node art/models/fauna/whale/encode_detail.mjs "$whale_modules" "$whale_evidence"
+node art/models/fauna/whale/verify_detail.mjs "$whale_modules" "$whale_evidence"
+node art/models/fauna/whale/check_runtime_detail.mjs "$whale_evidence"
+"$whale_blender" -b -t 4 --python-exit-code 1 -P art/models/fauna/whale/render_detail.py -- --staging "$whale_evidence/staging" --output "$whale_evidence"
+python3 art/models/fauna/whale/pairs_detail.py "$whale_evidence"
+ARTYX_WHALE_EVIDENCE="$whale_evidence" node --experimental-strip-types art/models/fauna/whale/sample_clearance.mjs lod0
+ARTYX_WHALE_EVIDENCE="$whale_evidence" node --experimental-strip-types art/models/fauna/whale/sample_clearance.mjs lod0 271.17
+"$whale_blender" -b -t 2 --python-exit-code 1 -P art/models/fauna/whale/build_whale.py -- --staging "$whale_evidence/repeat" --output "$whale_evidence/repeat-evidence"
+python3 art/models/fauna/whale/compare_rebuild.py --output "$whale_evidence" --repeat "$whale_evidence/repeat"
+```
+
+`encode_detail.mjs` создаёт финальный Meshopt medium GLB и проверяет все lossless WebP по декодированным пикселям. `verify_detail.mjs` сверяет мировые точки после квантования, число морфов и точность исходных WaveSin/WaveCos/Flex. `check_runtime_detail.mjs` загружает публичный формат существующим FaunaLoader и сверяет 121 позу привязанного `swimPose` с прежним LOD 0. Текстуры в этом CPU-контракте представлены заглушкой, изображения проверяются отдельно.
+
+Нейтральные пары создаются при 1200×800, Cycles CPU, 48 samples, Standard, без тумана, denoise и compositor. У before/after совпадают камера, освещение, масштаб и фаза. Отчёт текущей версии — `review/HF-04/double-detail/whale/REPORT.md`.
+
+## Первоначальный процесс HF-04-005
 
 Редактируемый параметрический Blender remaster; runtime не меняется. Вход проекта `90691c71072fa127a73951dcfec036729e661fa0`. Геометрия создаётся заново по параметрам `parameters.json`, без subdivision и без сторонних моделей. Исходный LOD1 нужен только как визуальная/габаритная опора и остаётся неизменным.
 

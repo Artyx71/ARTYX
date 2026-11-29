@@ -47,13 +47,14 @@ def pose(objects,phase):
    o.rotation_mode='QUATERNION';o.rotation_quaternion=Quaternion((qw,qx,-qz,qy))
 
 views={'profile':((0,1,26),(.8,0,0),18),'head':((-10,3,12),(-4.4,.2,0),7),'ventral':((-2,-24,8),(-1,0,0),16),'fins':((-3,9,17),(-.8,-.5,0),13),'tail':((12,8,11),(6.7,.2,0),9),'distance':((0,1,50),(.8,0,0),60)}
-for tag,model in [('lod1',ROOT/'review/HF-04/benthos-krill/archive-final/humpback.glb'),('lod0',STAGING/'humpback-lod0.glb'),('lod2',STAGING/'humpback-lod2.glb'),('lod2-pbr',STAGING/'humpback-lod2-pbr-comparison.glb')]:
- objects,cam=scene(model)
- for phase_id,phase in [('neutral',None),('stroke-up',math.pi/2),('stroke-down',3*math.pi/2)]:
-  if '--poses-only' in sys.argv and phase is None:continue
-  if tag=='lod2-pbr' and phase is not None:continue
-  if phase is not None:pose(objects,phase)
-  for view,(position,target,scale) in views.items():
-   if phase is not None and view not in ['profile','fins','tail']:continue
-   cam.location=xyz(position);cam.data.ortho_scale=scale;cam.rotation_euler=(Vector(xyz(target))-cam.location).to_track_quat('-Z','Y').to_euler()
-   bpy.context.scene.render.filepath=str(OUT/f'{tag}-{phase_id}-{view}.png');bpy.ops.render.render(write_still=True)
+if __name__=='__main__':
+ for tag,model in [('lod1',ROOT/'review/HF-04/benthos-krill/archive-final/humpback.glb'),('lod0',STAGING/'humpback-lod0.glb'),('lod2',STAGING/'humpback-lod2.glb'),('lod2-pbr',STAGING/'humpback-lod2-pbr-comparison.glb')]:
+  objects,cam=scene(model)
+  for phase_id,phase in [('neutral',None),('stroke-up',math.pi/2),('stroke-down',3*math.pi/2)]:
+   if '--poses-only' in sys.argv and phase is None:continue
+   if tag=='lod2-pbr' and phase is not None:continue
+   if phase is not None:pose(objects,phase)
+   for view,(position,target,scale) in views.items():
+    if phase is not None and view not in ['profile','fins','tail']:continue
+    cam.location=xyz(position);cam.data.ortho_scale=scale;cam.rotation_euler=(Vector(xyz(target))-cam.location).to_track_quat('-Z','Y').to_euler()
+    bpy.context.scene.render.filepath=str(OUT/f'{tag}-{phase_id}-{view}.png');bpy.ops.render.render(write_still=True)

@@ -1,6 +1,9 @@
 # Проверка повторной сборки по буферам, отдельно от вариации вычисленного Mikk tangent space.
-import pathlib,json,struct,hashlib
-ROOT=pathlib.Path(__file__).resolve().parents[4];OUT=ROOT/'review/HF-04/quality-whale';A=OUT/'staging';B=pathlib.Path('/home/artyx/.cache/artyx-hf-work/whale/repeat')
+import pathlib,json,struct,hashlib,sys
+ROOT=pathlib.Path(__file__).resolve().parents[4]
+OUT=pathlib.Path(sys.argv[sys.argv.index('--output')+1]).resolve() if '--output' in sys.argv else ROOT/'review/HF-04/quality-whale'
+A=OUT/'staging'
+B=pathlib.Path(sys.argv[sys.argv.index('--repeat')+1]).resolve() if '--repeat' in sys.argv else pathlib.Path('/home/artyx/.cache/artyx-hf-work/whale/repeat')
 def parse(p):
  raw=p.read_bytes();n=struct.unpack_from('<I',raw,12)[0];return raw,json.loads(raw[20:20+n]),raw[28+n:]
 report={}

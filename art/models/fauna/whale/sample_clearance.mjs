@@ -2,12 +2,14 @@
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import * as T from 'three';
 import {swimPose} from '../../../../src/widgets/ocean-experience/scene/creatures/anatomy.ts';
 import {strokeEffort,whaleRoutePose} from '../../../../src/widgets/ocean-experience/scene/creatures/whale-route.ts';
 import {iceBlocks,floorHeight,ledges} from '../../../../src/widgets/ocean-experience/scene/environment/layout.ts';
 import {cameraPose} from '../../../../src/widgets/ocean-experience/scene/camera/route.ts';
-const root=new URL('../../../../',import.meta.url),out=new URL('review/HF-04/quality-whale/',root);
+const root=new URL('../../../../',import.meta.url),out=process.env.ARTYX_WHALE_EVIDENCE
+ ? pathToFileURL(process.env.ARTYX_WHALE_EVIDENCE.replace(/\/$/,'')+'/') : new URL('review/HF-04/quality-whale/',root);
 const lod=process.argv[2]||'lod0',localTime=process.argv[3]===undefined?undefined:Number(process.argv[3]);
 const raw=readFileSync(new URL(`staging/humpback-${lod}.glb`,out));const len=raw.readUInt32LE(12),doc=JSON.parse(raw.subarray(20,20+len).toString()),bin=raw.subarray(28+len);
 // Blender экспортирует нулевые части морфов sparse accessors — читаем их явно.
@@ -30,6 +32,6 @@ const find=name=>nodes.find(n=>n.name===name),group=nodes[doc.scenes[doc.scene||
 const work=mkdtempSync('/home/artyx/.cache/artyx-hf-work/whale/clearance-'),point=new T.Vector3(),direction=new T.Vector3(),eye=new T.Vector3(),data=[];cameraPose(2,true,1.6,eye,new T.Vector3());let minFloor=Infinity;const seconds=310,step=.23;
 try{
  for(let time=localTime??0;time<(localTime===undefined?seconds:localTime+.00001);time+=step){const phase=whaleRoutePose(time,group.position,direction);group.rotation.set(.06+.12*Math.sin(time*.23)+.045*Math.cos(phase-.5),Math.atan2(direction.z,-direction.x),-Math.asin(direction.y)-.047*Math.cos(phase-.38),'YXZ');swimPose(animal,phase,strokeEffort(time),group.rotation.x);group.updateMatrixWorld(true);group.traverse(part=>{if(!part.isMesh)return;const stride=localTime===undefined?Math.max(1,Math.floor(part.geometry.attributes.position.count/160)):1;for(let i=0;i<part.geometry.attributes.position.count;i+=stride){part.getVertexPosition(i,point).applyMatrix4(part.matrixWorld);minFloor=Math.min(minFloor,point.y-floorHeight(point.x,point.z));data.push(time,point.x,point.y,point.z);}});}
- writeFileSync(join(work,'surface.bin'),Buffer.from(new Float32Array(data).buffer));writeFileSync(join(work,'scene.json'),JSON.stringify({iceBlocks,ledges:ledges.map(([x,z,a,w,h],i)=>({x,z,a,w,h,y:floorHeight(x,z)-.38*h,rx:.027*Math.sin(i*3.2),rz:.042*Math.cos(i)})),camera:eye.toArray(),seconds,step,sampledSurfacePoints:data.length/4,minFloor}));
+ writeFileSync(join(work,'surface.bin'),Buffer.from(new Float32Array(data).buffer));writeFileSync(join(work,'scene.json'),JSON.stringify({iceBlocks,ledges:ledges.map(([x,z,a,w,h],i)=>({x,z,a,w,h,y:floorHeight(x,z)-.38*h,rx:.027*Math.sin(i*3.2),rz:.042*Math.cos(i)})),camera:eye.toArray(),seconds,step,sampleMode:localTime===undefined?'route':'snapshot',sampleTime:localTime??null,sampledSurfacePoints:data.length/4,minFloor}));
  execFileSync(process.env.BLENDER||'/home/artyx/.local/share/artyx-tools/blender-4.5.3-linux-x64/blender',['-b','-t','4','--python-exit-code','1','-P','art/models/fauna/whale/clearance_bvh.py','--',work,lod+(localTime===undefined?'':'-local')],{stdio:'inherit'});
 }finally{rmSync(work,{recursive:true,force:true});}

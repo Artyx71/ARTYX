@@ -4,7 +4,7 @@ import numpy as np
 from mathutils import Vector
 ROOT=pathlib.Path(__file__).resolve().parents[4]
 ART=pathlib.Path(__file__).resolve().parent
-OUT=ROOT/'review/HF-04/quality-whale'
+OUT=pathlib.Path(sys.argv[sys.argv.index('--output')+1]).resolve() if '--output' in sys.argv else ROOT/'review/HF-04/quality-whale'
 STAGING=pathlib.Path(sys.argv[sys.argv.index('--staging')+1]).resolve() if '--staging' in sys.argv else OUT/'staging'
 P=json.loads((ART/'parameters.json').read_text())
 TAU=math.tau
@@ -21,7 +21,7 @@ def interp(x,col):
  def slope(j):
   lo=max(0,j-1);hi=min(len(rows)-1,j+1);return (rows[hi][col]-rows[lo][col])/(rows[hi][0]-rows[lo][0])
  return (2*t**3-3*t*t+1)*a[col]+(t**3-2*t*t+t)*dx*slope(i)+(-2*t**3+3*t*t)*b[col]+(t**3-t*t)*dx*slope(i+1)
-def skin_point(x,a,pleat_strength=1):
+def skin_point(x,a,pleat_strength=1,detailed=False):
  cy,h,w=interp(x,1),max(.007,interp(x,2)),max(.007,interp(x,3));s,c=math.sin(a),math.cos(a)
  head=1-smooth(-4.8,-2.6,x)
  upper=mix(s,s**.64,head) if s>0 else s
@@ -38,6 +38,22 @@ def skin_point(x,a,pleat_strength=1):
  # Продольные сухожильные валики стебля остаются внутри исходной оболочки.
  tendon=.013*math.exp(-((x-5.2)/1.4)**2)*math.cos(4*a)
  y+=s*tendon;z+=c*tendon*.3
+ if detailed:
+  anatomy=P['anatomy']
+  # Плотные сечения описывают поперечный профиль складок и мягкий подвижный валик между ними.
+  pleat_phase=P['pleat_pairs']*2*a+.10*math.sin(x*.45)
+  crease=math.exp(-((math.atan2(math.sin(pleat_phase),math.cos(pleat_phase)))/.24)**2)
+  raised=anatomy['pleat_lip_m']*throat*(1-crease)*(.76+.24*math.sin(x*1.8+.16*math.sin(a*5)))
+  y+=s*raised;z+=c*raised
+  # Выпуклая нижняя челюсть и лопаточный объём отделяют голову от корня длинного плавника.
+  jaw_pad=anatomy['jaw_pad_m']*math.exp(-((x+4.45)/1.22)**2)*math.exp(-((s+.42)/.42)**2)
+  shoulder=anatomy['shoulder_m']*math.exp(-((x+2.66)/.58)**2)*math.exp(-((abs(c)-.96)/.25)**2)
+  shoulder_crease=.010*math.exp(-((x+2.04)/.17)**2)*math.exp(-((abs(c)-.91)/.31)**2)
+  contour=jaw_pad+shoulder-shoulder_crease
+  y+=s*contour;z+=c*contour
+  # Две широкие сухожильные гряды продолжаются к хвостовому стеблю, с плавным затуханием.
+  tail_ridge=anatomy['peduncle_ridge_m']*math.exp(-((x-5.55)/1.04)**2)*math.cos(4*a)
+  y+=s*tail_ridge;z+=c*tail_ridge*.35
  return (x,y,z)
 def pigment(p,kind='body',a=0,t=0):
  x,y,z=p;n=.5+.25*math.sin(x*2.7+z*4.1)*math.cos(y*7.3-x*.8)+.12*math.sin(x*12.1+z*9)
@@ -63,11 +79,18 @@ class Builder:
    for k in range(sides):
     q=start+j*(sides+1)+k;r=q+sides+1
     face=(q,r,r+1,q+1);self.f.append(tuple(reversed(face)) if reverse else face)
- def ellipsoid(self,p,r,c,segments,rings,slot):
+ def ellipsoid(self,p,r,c,segments,rings,slot,sculpt=False):
   # Каждая деталь получает отдельную ячейку атласа, без наложения цветных глаз и кожи.
   col,row=slot%16,slot//16
   def fn(t,a):
-   e=math.pi*t;return tuple(p[i]+r[i]*v for i,v in enumerate((math.cos(e),math.sin(e)*math.sin(a),math.sin(e)*math.cos(a))))
+   e=math.pi*t
+   local=(math.cos(e),math.sin(e)*math.sin(a),math.sin(e)*math.cos(a))
+   if sculpt:
+    # Неравномерный валик кожи окружает бугорок, а на вершине видна небольшая ямка.
+    relief=1+.055*math.sin(5*a+.43*slot)*math.sin(e)**2
+    dimple=.12*math.exp(-((local[0]-.11)**2+(local[1]-.15)**2)/.07)
+    local=(local[0]*relief,local[1]*relief,local[2]*relief*(1-dimple))
+   return tuple(p[i]+r[i]*v for i,v in enumerate(local))
   start=len(self.f)
   self.grid(rings,segments,fn,lambda t,a:((col+.08+.84*t)/16,(row+.08+.84*a/TAU)/16),lambda p,t,a:c,True)
   # Полюса — треугольные вееры, без вырожденной половины четырёхугольника.
@@ -83,6 +106,23 @@ class Builder:
   for i in range(n-1):
    for k in range(sides):
     q=start+i*(sides+1)+k;r=q+sides+1;self.f.append((q,q+1,r+1,r))
+ def barnacle(self,center,side,scale,slot):
+  # Ракушка имеет выпуклые стенки, шесть пластин, толстую кромку и углублённое устье.
+  sections=[(0,.78),(.18,1),(.55,.92),(1,.67),(1.04,.54),(.65,.44),(.39,.17)]
+  col,row=slot%16,slot//16
+  start=len(self.v);sides=24
+  for ring,(height,radius) in enumerate(sections):
+   for k in range(sides+1):
+    angle=k/sides*TAU
+    plate=1+.13*math.cos(6*angle)+.035*math.sin(13*angle+slot)
+    rim=.05*math.cos(6*angle+.27)*math.sin(math.pi*ring/(len(sections)-1))
+    p=(center[0]+scale*radius*plate*math.cos(angle),center[1]+scale*radius*plate*math.sin(angle),center[2]+side*scale*(height+rim))
+    shade=.58+.33*height-.15*(ring>=5)
+    self.vertex(p,((col+.08+.84*ring/(len(sections)-1))/16,(row+.08+.84*k/sides)/16),(.32*shade,.31*shade,.27*shade))
+    if ring and k:
+     q=start+(ring-1)*(sides+1)+k-1;r=q+sides+1
+     face=(q,q+1,r+1,r)
+     self.f.append(face if side>0 else tuple(reversed(face)))
 
 def new_mesh(name,b,parent,pivot=(0,0,0),keys=None):
  mesh=bpy.data.meshes.new(name+'_geometry');mesh.from_pydata([xyz(v) for v in b.v],[],b.f);mesh.update()
@@ -108,13 +148,15 @@ def tail_wave(x,phase):
 
 def build(lod):
  cfg=P[lod];root=empty('Humpback_'+lod.upper());objects=[]
+ detailed=lod=='lod0'
+ def skin(x,a,strength=1):return skin_point(x,a,strength,detailed=detailed)
  b=Builder()
  # Дополнительные сечения спереди обслуживают рострум и настоящие складки.
  def body_fn(t,a):
   x=mix(-6.4,7.28,t**1.18)
   # Дальний шаг не должен превращать частые складки в ложную крупную волну.
   strength=min(1,(cfg['body_sides']/72)**4)
-  return skin_point(x,a,strength)
+  return skin(x,a,strength)
  b.grid(cfg['body_rows'],cfg['body_sides'],body_fn,lambda t,a:(t,a/TAU),lambda p,t,a:pigment(p,'body',a),False)
  obj=new_mesh('humpback_body',b,root,keys=[('WaveSin',lambda p:(p[0],p[1]+tail_wave(p[0],math.pi/2),p[2])),('WaveCos',lambda p:(p[0],p[1]+tail_wave(p[0],0),p[2]))]);objects.append(obj)
  for index,side in enumerate([-1,1]):
@@ -127,6 +169,12 @@ def build(lod):
    thick=math.sin(a)*width*(.095+.075*(1-chord));camber=.08*width*math.sin(chord*math.pi)
    # Выпуклость бугорка продолжается на обе поверхности, а не только на контур.
    rootlet=.025*lobe/.125*math.exp(-(chord/.19)**2)*math.sin(a)
+   if detailed:
+    # У корня виден объём плеча, лучевые складки и асимметричный бугорчатый передний край.
+    rootlet+=.024*math.exp(-(t/.20)**2)*math.sin(a)
+    rootlet+=.010*math.sin(a)*math.exp(-((chord-.46)/.36)**2)*math.sin(math.pi*t)
+    leading-=.017*math.sin(math.pi*t)**.65*(.5+.5*math.cos(47*t+3*t*t))
+    trailing+=.012*math.sin(71*t+.23)*math.sin(math.pi*t)*chord
    return (mix(leading,trailing,chord),-.18-2*t+.28*math.sin(TAU*t)+thick+camber+rootlet,side*t*4.3)
   b.grid(cfg['fin_rows'],cfg['fin_sides'],fin_fn,lambda t,a:(t,a/TAU),lambda p,t,a:pigment(p,'pectoral',a,t),side>0)
   objects.append(new_mesh('pectoral_'+str(index)+'_mesh',b,fin))
@@ -137,7 +185,13 @@ def build(lod):
    # Глубокая центральная выемка, острые законцовки и нерегулярный задний край.
    taper=math.sqrt(max(.00001,1-t*t));width=(1.13+.47*math.sin(math.pi*t))*taper;axis=-.34+.42*t+1.81*t*t
    chord=(1+math.cos(a))/2;trailing=axis+width+.06*math.sin(50*t)*math.sin(math.pi*t)
-   return (mix(axis,trailing,chord),.08+.25*t*t-.15*math.sin(math.pi*t)+math.sin(a)*width*(.09+.06*(1-chord))+.08*width*math.sin(chord*math.pi),side*t*3.15)
+   saddle=0
+   if detailed:
+    # Двойная кривизна хвоста и нерегулярная задняя кромка меняют объём и локальный силуэт.
+    saddle=.016*math.sin(a)*math.sin(math.pi*t)*math.sin(math.pi*chord)
+    saddle+=.008*math.sin(a)*math.exp(-((chord-.65)/.14)**2)*math.sin(math.pi*t)
+    trailing+=.018*math.sin(91*t+.41)*math.sin(math.pi*t)**.7
+   return (mix(axis,trailing,chord),.08+.25*t*t-.15*math.sin(math.pi*t)+math.sin(a)*width*(.09+.06*(1-chord))+.08*width*math.sin(chord*math.pi)+saddle,side*t*3.15)
   b.grid(cfg['tail_rows'],cfg['tail_sides'],fluke_fn,lambda t,a:(t,a/TAU),lambda p,t,a:pigment(p,'fluke',a,t),side>0)
   objects.append(new_mesh('fluke_blade_'+str(index),b,flukes,keys=[('Flex',lambda p:(p[0],p[1]+.35*(abs(p[2])/3.15)**1.6,p[2]))]))
  # Низкий спинной горб переходит в оттянутую назад вершину плавника.
@@ -151,32 +205,36 @@ def build(lod):
  # Головные детали объединены, но остаются самостоятельным мешем без суставной анимации.
  b=Builder();seg=cfg['detail_segments'];rings=cfg['detail_rings'];slot=0
  def bump(p,r,c):
-  nonlocal slot;b.ellipsoid(p,r,c,seg,rings,slot);slot+=1
+  nonlocal slot
+  sculpt=detailed and c[0]>.05 and min(r)>.035
+  b.ellipsoid(p,r,c,seg,rings,slot,sculpt=sculpt);slot+=1
  for side in [-1,1]:
   for i in range(10):
-   t=[0,.09,.17,.29,.40,.54,.66,.76,.90,1][i];t+=.007*side*math.sin(i*1.9);x=-6.15+3.08*t;a=.24+.22*t+.045*math.sin(i*2.6);p=list(skin_point(x,a));p[2]*=side;factor=[.75,1,.8,1.2,.95,1.1,.85,1.12,.9,.7][i]
+   t=[0,.09,.17,.29,.40,.54,.66,.76,.90,1][i];t+=.007*side*math.sin(i*1.9);x=-6.15+3.08*t;a=.24+.22*t+.045*math.sin(i*2.6);p=list(skin(x,a));p[2]*=side;factor=[.75,1,.8,1.2,.95,1.1,.85,1.12,.9,.7][i]
    bump(p,((.095+.018*t)*factor,(.060+.014*t)*factor,(.057+.013*t)*factor),(.083,.096,.099))
    # Один неправильный известковый оброст вместо одинаковых шариков по всей голове.
    if i in [0,3,7]:
     for j in range(3):
      q=(p[0]+.044*math.cos(j*2.2),p[1]+.025*math.sin(j*2.2),p[2]+side*.053)
-     bump(q,(.019,.017,.014),(.28+.025*j,.27+.02*j,.23+.02*j))
+     if detailed:
+      b.barnacle(q,side,.022+.002*math.sin(i+j),slot);slot+=1
+     else:bump(q,(.019,.017,.014),(.28+.025*j,.27+.02*j,.23+.02*j))
   # Шесть бугорков нижней губы и медиальные образования на роструме.
   for i in range(6):
-   t=[0,.13,.31,.53,.71,1][i];factor=[.72,1.12,.87,.9,1.2,.76][i];x=-6.05+2.15*t;p=list(skin_point(x,-.14));p[2]*=side;bump(p,(.083*factor,.042*factor,.048*factor),(.11,.12,.12))
-  eye=list(skin_point(-2.85,.21));eye[2]*=side;eye[2]+=side*.025
+   t=[0,.13,.31,.53,.71,1][i];factor=[.72,1.12,.87,.9,1.2,.76][i];x=-6.05+2.15*t;p=list(skin(x,-.14));p[2]*=side;bump(p,(.083*factor,.042*factor,.048*factor),(.11,.12,.12))
+  eye=list(skin(-2.85,.21));eye[2]*=side;eye[2]+=side*.025
   bump(eye,(.16,.09,.043),(.055,.064,.066));eye[2]+=side*.031
   bump(eye,(.070,.050,.022),(.009,.014,.016));eye[1]+=.011;eye[2]+=side*.018
   bump(eye,(.014,.011,.006),(.27,.30,.29))
-  crown=list(skin_point(-3.03,1.39));crown[2]*=side;bump(crown,(.23,.046,.079),(.072,.083,.087));crown[1]+=.033;bump(crown,(.15,.016,.041),(.014,.023,.025))
+  crown=list(skin(-3.03,1.39));crown[2]*=side;bump(crown,(.23,.046,.079),(.072,.083,.087));crown[1]+=.033;bump(crown,(.15,.016,.041),(.014,.023,.025))
  for i in range(9):
-  x=-6.15+2.9*i/8;p=skin_point(x,math.pi/2);bump(p,(.080,.057,.071),(.080,.091,.094))
+  x=-6.15+2.9*i/8;p=skin(x,math.pi/2);bump(p,(.080,.057,.071),(.080,.091,.094))
  # Губа — уплощённый валик с угловой бороздой, следующий геометрии головы.
  for side in [-1,1]:
-  n=100 if lod=='lod0' else 32;points=[]
+  n=154 if lod=='lod0' else 32;points=[]
   for i in range(n):
-   t=i/(n-1);p=list(skin_point(-6.35+3.47*t,.075-.15*math.sin(math.pi*t)));p[2]=(p[2]+.014)*side;points.append(p)
-  b.tube(points,.026,(.025,.035,.038),12 if lod=='lod0' else 6)
+   t=i/(n-1);p=list(skin(-6.35+3.47*t,.075-.15*math.sin(math.pi*t)));p[2]=(p[2]+.014)*side;points.append(p)
+  b.tube(points,.026,(.025,.035,.038),18 if lod=='lod0' else 6)
  objects.append(new_mesh('head_details',b,root))
  for o in objects:o['lod']=lod
  return root,objects
