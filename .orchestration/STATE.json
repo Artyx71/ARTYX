@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-08",
-  "currentTask": "HF-08-001",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -18,12 +18,10 @@
   ],
   "lastAcceptedCommit": "9d6ef1b6d268d41f5daa0cc35a6b991c68cf4912",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf04_independent"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Завершить просмотр точных W/P видеопроходов 59affb2 и независимую проверку движения. Затем интегрировать записи пения горбача и криков чаек.",
+  "nextAction": "Начать HF-08-002 на принятой сборке движения 59affb2. Интегрировать записи голосов и проверить реальный микс и пространственные события.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
