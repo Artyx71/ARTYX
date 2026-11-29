@@ -502,7 +502,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 				/>
 			</mesh>
 			</group>
-			<mesh ref={seabed} geometry={bed}>
+			<mesh ref={seabed} geometry={bed} userData={{ benthosOccluder: true }}>
 				<shaderMaterial
 					ref={bindClock}
 					uniforms={uniforms}

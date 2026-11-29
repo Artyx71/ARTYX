@@ -2,12 +2,14 @@ import { useEffect, useMemo } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import {
 	type Box3, type Camera, DynamicDrawUsage, Float32BufferAttribute, Frustum, Group, InstancedMesh,
-	MathUtils, Matrix4, type MeshStandardMaterial, Object3D, Vector3,
+	MathUtils, Matrix4, type MeshStandardMaterial, Object3D, type Scene, Vector3, type WebGLRenderer,
 } from "three";
 import { floorHeight } from "./layout";
 import { FaunaLoader, faunaPart, geometryInLocalSpace, seabedFaunaLodPaths } from "../assets/fauna-loader";
+import { createBenthosOcclusion, type OcclusionColony } from "./benthos-occlusion";
 
 type Clock = { value: number };
+type Placement = OcclusionColony & { bounds: Box3; center: Vector3 };
 const tau = Math.PI * 2;
 
 function random(seed: number) {
@@ -102,7 +104,7 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
 		geometry.setAttribute("tissue", new Float32BufferAttribute(tissue, 2));
 		return { name, geometry, bounds, material: colonyMaterial(clock, mesh.material) };
 	});
-	const placements = variants.map(() => [] as { matrix: Matrix4; bounds: Box3; center: Vector3 }[]);
+	const placements = variants.map(() => [] as Placement[]);
 
 	const rng = random(9873);
 	for (const [cx, cz, size] of gardens) {
@@ -129,8 +131,12 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
 				scale * (0.85 + 0.27 * rng()),
 			);
 			object.updateMatrix();
-			const bounds = variants[index].bounds.clone().applyMatrix4(object.matrix);
-			placements[index].push({ matrix: object.matrix, bounds, center: bounds.getCenter(new Vector3()) });
+			const variant = variants[index];
+			const bounds = variant.bounds.clone().applyMatrix4(object.matrix);
+			placements[index].push({
+				matrix: object.matrix, bounds, center: bounds.getCenter(new Vector3()), localBounds: variant.bounds,
+				triangles: (variant.geometry.index?.count ?? 0) / 3,
+			});
 		}
 	}
 	const group = new Group();
@@ -149,26 +155,55 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
 	const frustum = new Frustum();
 	const viewProjection = new Matrix4();
 	const previous = new Matrix4();
+	const inView = batches.map(() => [] as Placement[]);
+	const candidates: Placement[] = [];
+	const occlusion = createBenthosOcclusion();
+	let triangles = 0;
+	let applied: ReadonlySet<OcclusionColony> | undefined;
 
 	return {
 		group,
-		update(camera: Camera) {
+		update(camera: Camera, renderer: WebGLRenderer, scene: Scene) {
 			camera.updateMatrixWorld();
 			viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-			if (previous.equals(viewProjection)) return;
-			previous.copy(viewProjection);
-			frustum.setFromProjectionMatrix(viewProjection);
+			const moved = !previous.equals(viewProjection);
+			if (moved) {
+				previous.copy(viewProjection);
+				frustum.setFromProjectionMatrix(viewProjection);
+				candidates.length = 0;
+				triangles = 0;
+				for (const [i, available] of placements.entries()) {
+					const visible = inView[i];
+					visible.length = 0;
+					for (const placement of available) {
+						if (placement.center.distanceToSquared(camera.position) > 82 * 82 ||
+							!frustum.intersectsBox(placement.bounds)) continue;
+						visible.push(placement);
+						candidates.push(placement);
+						triangles += placement.triangles;
+					}
+				}
+			}
+			const hidden = occlusion.update(renderer, scene, camera, group, candidates, triangles);
+			group.userData.benthosOcclusion = occlusion.status;
+			if (!moved && applied === hidden) return;
+			applied = hidden;
+			group.userData.benthosOccludedCount = hidden.size;
 			for (const [i, mesh] of batches.entries()) {
 				mesh.count = 0;
-				for (const { matrix, bounds, center } of placements[i]) {
-					if (center.distanceToSquared(camera.position) > 82 * 82 || !frustum.intersectsBox(bounds)) continue;
-					mesh.setMatrixAt(mesh.count++, matrix);
+				for (const placement of inView[i]) {
+					if (!hidden.has(placement)) mesh.setMatrixAt(mesh.count++, placement.matrix);
 				}
 				mesh.visible = mesh.count > 0;
 				mesh.instanceMatrix.needsUpdate = mesh.visible;
 			}
 		},
+		pause() {
+			occlusion.invalidate();
+			group.userData.benthosOcclusion = "open";
+		},
 		dispose() {
+			occlusion.dispose();
 			for (const mesh of batches) {
 				mesh.dispose();
 				mesh.geometry.dispose();
@@ -183,8 +218,9 @@ export default function Benthos({ balanced, time, position }: { balanced: boolea
 	const field = useMemo(() => colonyField(balanced, time, close.scene), [balanced, time, close]);
 	useEffect(() => () => field.dispose(), [field]);
 	const visible = position > 2.55;
-	useFrame(({ camera }) => {
-		if (visible) field.update(camera);
+	useFrame(({ camera, gl, scene }) => {
+		if (visible) field.update(camera, gl, scene);
+		else field.pause();
 	});
 	return <primitive object={field.group} visible={visible} dispose={null} />;
 }

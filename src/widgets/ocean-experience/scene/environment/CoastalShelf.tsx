@@ -35,6 +35,7 @@ export function CoastalShelf() {
 			};
 		});
 		mesh.name = "Coastal shelf";
+		mesh.userData.benthosOccluder = true;
 		mesh.receiveShadow = true;
 		const frustum = new Frustum();
 		const view = new Matrix4(), previous = new Matrix4();
