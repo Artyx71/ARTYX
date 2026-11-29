@@ -353,6 +353,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		const whaleTime = fixture ?? (warming ? 2.45 : s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
 		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;
+		animals.whaleLods.select(camera, position > 1.25 && position < 3, !warming && fixture === null);
 		if (whale.group.visible) {
 			whale.group.rotation.set(
 				0.06 + 0.12 * Math.sin(whaleTime * 0.23) + 0.045 * Math.cos(phase - 0.5),
@@ -360,8 +361,8 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
 				"YXZ",
 			);
-			animals.whaleLods.select(camera, position > 1.25 && position < 3);
 			swimPose(whale, phase, strokeEffort(whaleTime), whale.group.rotation.x);
+			animals.whaleLods.updateTransition(Math.min(delta, .08));
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);
 				s.called = true;
