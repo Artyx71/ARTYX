@@ -3,10 +3,15 @@ from pathlib import Path
 from math import sin, cos, pi, radians
 from tempfile import TemporaryDirectory
 import sys
+import argparse
 import bpy
 from mathutils import Vector
 from collections import defaultdict
 root=Path(__file__).resolve().parents[2]
+parser=argparse.ArgumentParser(description='Воспроизводимый экспорт буя без изменения публичного файла при --output.')
+parser.add_argument('--output',type=Path,default=root/'public/models/amber-buoy.glb')
+args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+args.output.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 def metal(name,rgb,metallic=.65,roughness=.44):
@@ -74,6 +79,14 @@ with TemporaryDirectory() as tmp:
             tree.links.new(normal.outputs['Normal'],tree.nodes['Principled BSDF'].inputs['Normal'])
         else:tree.links.new(n.outputs['Color'],tree.nodes['Principled BSDF'].inputs[socket])
         n.image.pack()
+    # Отдельная UV шероховатости привязывает мокрый пояс к осадке, включая пьедестал.
+    tree=paint.node_tree
+    rough=tree.nodes.new('ShaderNodeTexImage')
+    rough.image=bpy.data.images.load(str(Path(tmp)/'paint-roughness.jpg'))
+    rough.image.colorspace_settings.name='Non-Color';rough.image.pack()
+    uv_node=tree.nodes.new('ShaderNodeUVMap');uv_node.uv_map='Wetness UV'
+    tree.links.new(uv_node.outputs['UV'],rough.inputs['Vector'])
+    tree.links.new(rough.outputs['Color'],tree.nodes['Principled BSDF'].inputs['Roughness'])
     hull=ringBody('Pressure hull',[(-.9,.12),(-.82,.49),(-.62,.78),(-.31,1.04),(-.20,1.10),(.16,1.12),(.24,1.10),(.55,.96),(.74,.78),(.78,.7),(.825,.51),(.85,.41)],paint)
     for z,r in [(-.12,1.115),(.17,1.115),(.72,.805),(.796,.62)]:rim(z,r,.012,weld)
     for angle in range(0,360,40):
@@ -106,6 +119,28 @@ with TemporaryDirectory() as tmp:
             t=i/88;phase=2*pi*strand/3+42*t
             pts.append((.87+1.5*t,.19+.55*t+.024*cos(phase),.70-2.12*t+.83*t*t+.025*sin(phase)))
         tube('Spliced pennant',pts,.022,rope)
+    # Под головками крепежа видны тонкие опорные шайбы, не меняющие силуэт корпуса.
+    for i in range(12):
+        a=i*pi/6
+        ringBody('Hatch bearing washer',[(.888,.014),(.889,.039),(.894,.039),(.895,.014)],steel,16).location=(.455*cos(a),.455*sin(a),0)
+    for i in range(4):
+        a=i*pi/2+.28
+        ringBody('Guard bearing washer',[(1.337,.018),(1.339,.039),(1.345,.039),(1.347,.018)],bronze,16).location=(.268*cos(a),.268*sin(a),0)
+    # Обвязка сплесня остаётся внутри прежней толщины каната и отделяет три пряди у проушины.
+    direction=Vector((1.5,.55,-2.12)).normalized()
+    across=direction.cross(Vector((0,0,1))).normalized();up=direction.cross(across)
+    for i in range(5):
+        t=.038+i*.006
+        center=Vector((.87+1.5*t,.19+.55*t,.70-2.12*t+.83*t*t))
+        tube('Splice whipping',[tuple(center+.041*(cos(j*2*pi/12)*across+sin(j*2*pi/12)*up)) for j in range(12)],.003,rope,True)
+    for obj in bpy.context.scene.objects:
+        if obj.type=='MESH' and obj.data.materials[0]==paint:
+            uv=obj.data.uv_layers.new(name='Wetness UV')
+            base=obj.data.uv_layers[0]
+            for polygon in obj.data.polygons:
+                for loop_id in polygon.loop_indices:
+                    vertex=obj.data.vertices[obj.data.loops[loop_id].vertex_index].co
+                    uv.data[loop_id].uv=(base.data[loop_id].uv.x,min(1,max(0,(vertex.z+.9)/1.75)))
     # Группировка по материалам сокращает вызовы отрисовки без изменения силуэта.
     objects=list(bpy.context.scene.objects)
     for obj in objects:
@@ -118,4 +153,8 @@ with TemporaryDirectory() as tmp:
         bpy.ops.object.select_all(action='DESELECT')
         for obj in objects:obj.select_set(True)
         bpy.context.view_layer.objects.active=objects[0];bpy.ops.object.join();bpy.context.view_layer.objects.active.name=key
-    bpy.ops.export_scene.gltf(filepath=str(root/'public/models/amber-buoy.glb'),export_format='GLB',export_animations=False,export_yup=True)
+    # У шести однотонных групп UV не используются; удаляем только эти атрибуты, сохраняя узлы.
+    for obj in bpy.context.scene.objects:
+        if obj.type=='MESH' and obj.data.materials[0]!=paint:
+            for uv in list(obj.data.uv_layers):obj.data.uv_layers.remove(uv)
+    bpy.ops.export_scene.gltf(filepath=str(args.output.resolve()),export_format='GLB',export_animations=False,export_yup=True)

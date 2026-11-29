@@ -10,7 +10,8 @@ import { openBrowser } from "../../scripts/browser.mjs";
 
 const root = fileURLToPath(new URL("../../",import.meta.url));
 const tmp = await mkdtemp(join(tmpdir(),"artyx-buoy-loop-"));
-const output = resolve(root,"public/intro");
+const stills = process.env.BUOY_CAPTURE_STILLS_DIR;
+const output = stills ? resolve(stills) : resolve(root,"public/intro");
 const port = Number(process.env.BUOY_CAPTURE_PORT || 4193);
 const origin = "http://127.0.0.1:"+port;
 const frames = 282, fade = 10, fps = 24, start = .45;
@@ -29,7 +30,7 @@ try {
 		plugins:[new webpack.DefinePlugin({"process.env.NEXT_PUBLIC_BASE_PATH":JSON.stringify(""),"process.env.NEXT_PUBLIC_SCENE_TEST":JSON.stringify("")})]});
 	await new Promise((done,fail)=>compiler.run((e,stats)=>e||stats.hasErrors()?fail(e||Error(stats.toString({all:false,errors:true}))):done()));
 	await new Promise(done=>compiler.close(done));
-	const html='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><div id="root"></div><script src="/loop.js"></script></body></html>';
+	const html='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"></head><body style="margin:0"><div id="root"></div><script src="/loop.js"></script></body></html>';
 	server=createServer(async(req,res)=>{
 		const url=new URL(req.url,origin);
 		try {
@@ -43,10 +44,30 @@ try {
 	browser=await openBrowser();
 	for(const [name,width,height] of [["wide",960,540],["tall",432,936]]) {
 		const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
-		page.on("pageerror",e=>console.error(e));
+		const errors = [];
+		page.on("pageerror", error => errors.push(error.message));
+		page.on("console", message => {
+			if (message.type() === "error") errors.push(message.text());
+		});
+		page.on("response", response => {
+			if (response.status() >= 400) errors.push(`HTTP ${response.status()} ${response.url()}`);
+		});
 		console.log("Начало захвата",name);
 		await page.goto(origin,{timeout:120000});
 		await page.waitForFunction(()=>Boolean(window.takeBuoyFrame),{},{timeout:90000});
+		if (stills) {
+			const frameNumbers = [0, 48, name === "wide" ? 112 : 108];
+			for (const frame of frameNumbers) {
+				const phase = start + frame / fps;
+				const data = await page.evaluate(time => window.takeBuoyFrame(time), phase);
+				const file = `${name}-${String(frame).padStart(3, "0")}.jpg`;
+				await writeFile(join(output, file), Buffer.from(data.slice(data.indexOf(",") + 1), "base64"));
+				console.log(file, width, height, phase);
+			}
+			if (errors.length) throw Error(errors.join("\n"));
+			await page.close();
+			continue;
+		}
 		const path=join(output,"buoy-"+name+".mp4");
 		const filter=`[0:v]split=2[a][b];[a]trim=end_frame=${frames},setpts=PTS-STARTPTS[main];[b]trim=start_frame=${frames},setpts=PTS-STARTPTS[tail];[main][tail]xfade=transition=fade:duration=${fade/fps}:offset=${(frames-fade)/fps},scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709[v]`;
 		const encoder=spawn("ffmpeg",["-hide_banner","-loglevel","error","-y","-threads","2","-filter_complex_threads","1","-f","image2pipe","-framerate",String(fps),"-vcodec","mjpeg","-i","-","-filter_complex",filter,"-map","[v]","-frames:v",String(frames),"-c:v","libx264","-profile:v","main","-level:v","3.1","-preset","fast","-crf","24","-maxrate","860k","-bufsize","1200k","-g","48","-threads","3","-pix_fmt","yuv420p","-color_range","tv","-movflags","+faststart",path],{stdio:["pipe","ignore","inherit"]});
@@ -62,6 +83,7 @@ try {
 		} finally { encoder.stdin.end(); }
 		const [status]=await closed;
 		if(status!==0)throw Error("Ошибка кодирования "+name);
+		if(errors.length)throw Error(errors.join("\n"));
 		await page.close();
 		console.log("Записан",path);
 	}

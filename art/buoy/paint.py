@@ -41,7 +41,12 @@ def paint(folder: Path):
     dy,dx=np.gradient(relief)
     n=np.stack([-dx*1.8,dy*1.8,np.ones_like(dx)],axis=-1)
     n/=np.linalg.norm(n,axis=-1)[...,None]
-    for name, data in [('paint',np.clip(colour,0,255)),('paint-normal',(n*.5+.5)*255)]:
+    # Мокрый пояс следует осадке z=0: UV.y=(z+.9)/1.75, без изменения базовой краски.
+    wet=np.clip((.535-y+.018*(large-.5))/.075,0,1)
+    dry=.64+.15*rust+.065*(grain-.5)
+    roughness=dry*(1-wet)+(.36+.065*grain)*wet
+    rough_rgb=np.repeat((np.clip(roughness,0,1)*255)[...,None],3,axis=-1)
+    for name, data in [('paint',np.clip(colour,0,255)),('paint-normal',(n*.5+.5)*255),('paint-roughness',rough_rgb)]:
         ppm=folder/(name+'.ppm')
         ppm.write_bytes(f'P6 {width} {height} 255\n'.encode()+data.astype('uint8').tobytes())
-        subprocess.run(['python3','-c',"import sys;from PIL import Image;i=Image.open(sys.argv[1]);i.thumbnail((512,256)) if 'normal' in sys.argv[2] else None;i.save(sys.argv[2],quality=85)",str(ppm),str(folder/(name+'.jpg'))],check=True)
+        subprocess.run(['python3','-c',"import sys;from PIL import Image;i=Image.open(sys.argv[1]);i.thumbnail((128,64)) if 'roughness' in sys.argv[2] else i.thumbnail((512,256)) if 'normal' in sys.argv[2] else None;i.save(sys.argv[2],quality=85)",str(ppm),str(folder/(name+'.jpg'))],check=True)
