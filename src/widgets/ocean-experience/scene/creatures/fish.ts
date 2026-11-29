@@ -260,7 +260,7 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 			ey = benthic ? 0.048 : 0.058,
 			er = benthic ? 0.037 : 0.029;
 		const start = marks.length,
-			steps = detailed ? 18 : 8;
+			steps = detailed ? 18 : benthic ? 8 : 6;
 		for (const [r, c, depth] of [
 			[1.15, flank, 0.002],
 			[0.99, new T.Color("#797966"), 0.0035],
@@ -268,6 +268,8 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 			[0.54, new T.Color("#303a37"), 0.0058],
 			[0.018, ink, 0.0074],
 		] as const) {
+			// Дальняя сельдь сохраняет радужку и зрачок при упрощённой окружности глаза.
+			if (!detailed && !benthic && r === 0.99) continue;
 			for (let j = 0; j < steps; j++) {
 				const a = (tau * j) / steps,
 					x = ex + er * r * Math.cos(a),

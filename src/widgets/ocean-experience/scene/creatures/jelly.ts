@@ -138,17 +138,18 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 			);
 		});
 		const curve = new T.CatmullRomCurve3(loop);
-		const organ = new T.TubeGeometry(curve, 40, 0.04, 10, false),
+		const along = detailed ? 40 : 32, around = detailed ? 10 : 8;
+		const organ = new T.TubeGeometry(curve, along, 0.04, around, false),
 			vertices = organ.attributes.position;
 		const c = new T.Vector3(),
 			v = new T.Vector3(),
 			colors: number[] = [];
-		for (let j = 0; j <= 40; j++) {
-			const t = j / 40,
+		for (let j = 0; j <= along; j++) {
+			const t = j / along,
 				thickness = 0.08 + 0.92 * Math.pow(Math.sin(Math.PI * t), 0.52);
 			curve.getPointAt(t, c);
-			for (let k = 0; k <= 10; k++) {
-				const index = j * 11 + k;
+			for (let k = 0; k <= around; k++) {
+				const index = j * (around + 1) + k;
 				v.fromBufferAttribute(vertices, index)
 					.sub(c)
 					.multiplyScalar(thickness * (1 + 0.13 * Math.sin(16 * Math.PI * t)));
