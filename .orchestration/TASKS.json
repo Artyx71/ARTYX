@@ -426,30 +426,23 @@
     {
       "id": "HF-04-001",
       "phase": "HF-04",
-      "objective": "Детализировать геометрию фауны по видам, сохраняя анимационные контракты.",
+      "objective": "Уточнить анатомию горбача и чайки, сохранив морфы, шарниры, размах и ориентацию.",
       "priority": 1,
       "dependencies": [
         "HF-03-001",
         "HF-03-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "accepted",
       "required": true,
-      "attempts": 0,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
-        "art/models/fauna/",
-        "src/widgets/ocean-experience/scene/creatures/",
-        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
-        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
-        "art/ASSET_REGISTER.md",
-        "review/HF-04/"
+        "src/widgets/ocean-experience/scene/creatures/anatomy.ts",
+        "review/HF-04/whale-gull/"
       ],
       "relevantFiles": [
-        "art/models/fauna/",
-        "src/widgets/ocean-experience/scene/creatures/",
-        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
-        "src/widgets/ocean-experience/scene/environment/Krill.tsx"
+        "src/widgets/ocean-experience/scene/creatures/anatomy.ts"
       ],
       "prohibitedModifications": [
         "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
@@ -460,22 +453,141 @@
         "artyx-asset-optimization"
       ],
       "acceptance": [
-        "Для каждого изменённого вида приложены анатомические пары и статистика."
+        "Сопоставить силуэт и гребок горбача, планирование и взмах ближней и дальней чайки на парных кадрах.",
+        "Проверить габариты, две волны корпуса и morph-дельты, шарниры и стоимость геометрии.",
+        "Ближняя чайка укладывается в 25 000 треугольников, дальняя в 6 000. Сравнить силуэт и крепления с ремастером первой попытки."
       ],
       "requiredEvidence": [
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Деградация реакции, траектории, плавности или производительности.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/HF-04/whale-gull/REPORT.md",
+        "review/HF-04/whale-gull/clearance.json",
+        "review/HF-04/whale-gull/budget-contracts.json",
+        "review/HF-04/whale-gull/glb-report.json"
+      ],
+      "resultingCommit": "86d964a3046b9a67a73f01af9627d5eccfb2e205",
+      "inputCommit": "5f34315d10fbb3dea9155bafd1330eccf5d847da"
+    },
+    {
+      "id": "HF-04-003",
+      "phase": "HF-04",
+      "objective": "Уточнить анатомию сельди, сайки и медуз, сохранив морфы и привязки плавников.",
+      "priority": 2,
+      "dependencies": [
+        "HF-03-001",
+        "HF-03-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 2,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/fish.ts",
+        "src/widgets/ocean-experience/scene/creatures/jelly.ts",
+        "review/HF-04/fish-jelly/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/fish.ts",
+        "src/widgets/ocean-experience/scene/creatures/jelly.ts"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Сопоставить планы сельди, сайки и медуз, крупные и дальние варианты на парных кадрах и фазах деформации.",
+        "Проверить габариты, плавники, ротовые лопасти, задержку пульсации и стоимость геометрии.",
+        "Дальняя медуза укладывается в 10 000 треугольников и сохраняет морфы и экранный силуэт."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Деградация реакции, траектории, плавности или производительности.",
+      "evidence": [
+        "review/HF-04/fish-jelly/REPORT.md",
+        "review/HF-04/fish-jelly/contract-report.json",
+        "review/HF-04/fish-jelly/geometry-report.json",
+        "review/HF-04/fish-jelly/renderer-report.json",
+        "review/HF-04/fish-jelly/lod-contract-report.json"
+      ],
+      "resultingCommit": "f1e5b2ea27e0abd742fc39ef5ce8b350693ed423",
+      "inputCommit": "5f34315d10fbb3dea9155bafd1330eccf5d847da"
+    },
+    {
+      "id": "HF-04-004",
+      "phase": "HF-04",
+      "objective": "Уточнить анатомию криля и донных колоний, сохранить seed, инстансы и течение.",
+      "priority": 3,
+      "dependencies": [
+        "HF-03-001",
+        "HF-03-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "accepted",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "art/models/fauna/",
+        "src/widgets/ocean-experience/scene/creatures/REGISTER.md",
+        "art/ASSET_REGISTER.md",
+        ".orchestration/reports/HF-04-ASSETS.md",
+        "review/HF-04/benthos-krill/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "art/models/fauna/",
+        "src/widgets/ocean-experience/scene/creatures/REGISTER.md",
+        "art/ASSET_REGISTER.md",
+        ".orchestration/reports/HF-04-ASSETS.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Приложить сопоставимые пары криля, кораллов, губок, актиний и офиур. Зафиксировать стоимость инстансов и неизменность посева.",
+        "Повторить локальный экспорт анимируемых моделей после интеграции и подтвердить контракты Blender/GLB."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Деградация реакции, траектории, плавности или производительности.",
+      "evidence": [
+        "review/HF-04/benthos-krill/original-stats.json",
+        "review/HF-04/benthos-krill/candidate-stats.json",
+        "review/HF-04/benthos-krill/pairs-1.jpg",
+        "review/HF-04/benthos-krill/pairs-2.jpg",
+        ".orchestration/reports/HF-04-ASSETS.md",
+        "review/HF-04/benthos-krill/archive-contract.txt",
+        "review/HF-04/benthos-krill/archive-final/complete.exit"
+      ],
+      "resultingCommit": "33eb7276e1609ab38d83c4af379f5a62f3f39608",
+      "inputCommit": "24202ea400c64f426c84314e19422081ed500ea3"
     },
     {
       "id": "HF-04-002",
       "phase": "HF-04",
       "objective": "Проверить совместимость новой геометрии с прежней процедурной симуляцией и вводом.",
-      "priority": 2,
+      "priority": 4,
       "dependencies": [
-        "HF-04-001"
+        "HF-04-001",
+        "HF-04-003",
+        "HF-04-004"
       ],
       "role": "hf-simulation-engineer",
       "status": "pending",
