@@ -209,7 +209,7 @@
         "HF-02-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -241,8 +241,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-03-BUOY.md",
+        "review/HF-03/buoy/final-files.json",
+        "review/HF-03/buoy-compare/detail-contact.jpg",
+        "review/HF-03/buoy-compare/contract-check.json"
+      ],
+      "resultingCommit": "2a4f34dfe86e09d753cd1de4e844ecf4ea79e0a0",
       "inputCommit": "9d50d5f5461fd66392714e7cc95bbadca4f5c6d5"
     },
     {
@@ -299,9 +304,9 @@
         "HF-02-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/seafloor/prepare.py",
@@ -332,7 +337,8 @@
       ],
       "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "2a4f34dfe86e09d753cd1de4e844ecf4ea79e0a0"
     },
     {
       "id": "HF-03-002",
