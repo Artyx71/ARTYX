@@ -44,7 +44,7 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 			r = Math.hypot(x, z),
 			a = Math.atan2(z, x);
 		const hem = 1 - T.MathUtils.smoothstep(y, -0.12, 0.29);
-		const arc = 16 * a + 0.41 * Math.sin(3 * a) + 0.34 * r + 0.25 * Math.sin(2 * a);
+		const arc = 8 * a + 0.12 * Math.sin(4 * a);
 		const fringe = hem * (0.029 * Math.cos(arc) + 0.018 * Math.cos(2 * arc + 0.4));
 		const ridge = 0.012 * Math.cos(arc) * r + 0.009 * Math.sin(3 * a + 0.2) * r;
 		pos.setXYZ(i, x * (1 + ridge), y + fringe, z * (1 + ridge));
@@ -105,23 +105,26 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 		for (let n = 1; n < points.length; n++)
 			output.push(...points[n - 1].toArray(), ...points[n].toArray());
 	}
+	// Каналы лежат в мезоглее: восемь прямых чередуются с восемью разветвлёнными.
+	function canalPoint(r: number, angle: number) {
+		const inner = profile.slice(12).toReversed();
+		const index = Math.max(1, inner.findIndex(([radius]) => radius >= r));
+		const [ra, ya] = inner[index - 1], [rb, yb] = inner[index];
+		const y = T.MathUtils.lerp(ya, yb, T.MathUtils.clamp((r - ra) / (rb - ra), 0, 1));
+		return new T.Vector3(r * Math.cos(angle), y + 0.018, r * Math.sin(angle));
+	}
 	for (let i = 0; i < 16; i++) {
 		const a = (i * tau) / 16;
-		for (const branch of [-1, 1]) {
-			const path = Array.from({ length: 15 }, (_, j) => {
-				const t = j / 14,
-					latitude = 0.18 + t * 1.36;
-				const angle =
-					a + 0.036 * Math.sin(t * 4 + i) + branch * Math.max(t - 0.58, 0) * 0.3;
-				return new T.Vector3(
-					Math.sin(latitude) * Math.cos(angle) * 0.97,
-					0.53 * Math.cos(latitude) + 0.014,
-					Math.sin(latitude) * Math.sin(angle) * 0.97,
-				);
-			});
-			line(path, anatomy);
+		line(Array.from({ length: 15 }, (_, j) => canalPoint(0.18 + j / 14 * 0.75, a)), anatomy);
+		if (i % 2 === 0) for (const branch of [-1, 1]) {
+			line(Array.from({ length: 8 }, (_, j) => {
+				const t = j / 7;
+				return canalPoint(0.57 + t * 0.36, a + branch * t * 0.11);
+			}), anatomy);
 		}
 	}
+	line(Array.from({ length: detailed ? 97 : 49 }, (_, j) =>
+		canalPoint(0.93, j / (detailed ? 96 : 48) * tau)), anatomy);
 	// Четыре подковообразных органа видны через объёмный купол.
 	for (let i = 0; i < 4; i++) {
 		const a = (i * Math.PI) / 2,
@@ -130,7 +133,7 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 			const p = 0.55 + (j / 23) * (tau - 1.1);
 			return new T.Vector3(
 				center * Math.cos(a) + 0.16 * Math.cos(p + a),
-				0.286 + 0.045 * Math.sin(p),
+				0.485 + 0.018 * Math.sin(p),
 				center * Math.sin(a) + 0.16 * Math.sin(p + a),
 			);
 		});
@@ -241,11 +244,12 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 		for (let j = 0; j <= 38; j++) {
 			const t = j / 38,
 				width = (0.135 + 0.235 * Math.sin(t * Math.PI)) * (1 - 0.88 * t);
-			const angle = a + t * 2.7 + 0.17 * Math.sin(t * 15 + i),
+			const angle = a + t * 1.15 + 0.12 * Math.sin(t * 15 + i),
 				curl = t * (0.13 * Math.sin(t * 6 + i) + 0.23 * t);
 			for (let u = 0; u <= 5; u++) {
 				const k = (u / 5 - 0.5) * 2,
 					ruffle = 0.057 * Math.sin(38 * t + i + Math.abs(k) * 2.6) * k * k;
+				// Центральный желоб и складчатые губы читаются при обеих фазах пульса.
 				const r = 0.144 + 0.16 * Math.sin(Math.PI * t) + width * k;
 				const fringe = Math.abs(k) ** 2,
 					fleck = 0.5 + 0.5 * Math.sin(t * 49 + i + 4 * k);
@@ -253,7 +257,7 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 				armColors.push(shade.r, shade.g, shade.b, 0.47 + 0.29 * fringe + 0.09 * fleck);
 				arms.push(
 					r * Math.cos(angle) + curl,
-					-0.04 - (1.65 + 0.27 * Math.sin(3 * i)) * t + ruffle,
+					-0.04 - (1.65 + 0.27 * Math.sin(3 * i)) * t + ruffle + 0.055 * (1 - k * k) * Math.sin(Math.PI * t),
 					r * Math.sin(angle) + 0.06 * Math.sin(t * 8 + i),
 				);
 				if (j < 38 && u < 5) {

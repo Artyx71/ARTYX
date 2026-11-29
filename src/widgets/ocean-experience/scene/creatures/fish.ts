@@ -4,8 +4,8 @@ type Point = [number, number, number];
 type Section = [number, number, number, number];
 const herring: Section[] = [
 	[-0.56, 0.037, 0.012, 0.012],
-	[-0.51, 0.031, 0.052, 0.04],
-	[-0.44, 0.023, 0.094, 0.064],
+	[-0.51, 0.025, 0.052, 0.036],
+	[-0.44, 0.02, 0.094, 0.058],
 	[-0.34, 0.018, 0.133, 0.088],
 	[-0.25, 0.007, 0.153, 0.096],
 	[-0.12, 0.004, 0.165, 0.1],
@@ -16,9 +16,9 @@ const herring: Section[] = [
 	[0.425, 0.018, 0.023, 0.016],
 ];
 const cod: Section[] = [
-	[-0.56, -0.004, 0.043, 0.032],
-	[-0.49, 0.002, 0.097, 0.083],
-	[-0.39, 0.01, 0.146, 0.12],
+	[-0.56, -0.012, 0.043, 0.032],
+	[-0.49, 0.002, 0.088, 0.076],
+	[-0.39, 0.01, 0.128, 0.108],
 	[-0.26, 0.013, 0.162, 0.127],
 	[-0.12, 0.023, 0.149, 0.114],
 	[0.02, 0.03, 0.128, 0.091],
@@ -76,7 +76,11 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 			if (i + 1 < sections.length) indices.push(n, m, n + sides, m, m + sides, n + sides);
 		}
 	}
-	for (let k = 1; k < sides - 1; k++) indices.push(0, k + 1, k);
+	for (let k = 1; k < sides - 1; k++) {
+		indices.push(0, k + 1, k);
+		const tail = (sections.length - 1) * sides;
+		indices.push(tail, tail + k, tail + k + 1);
+	}
 	// Обводы жаберной крышки, рта и боковой линии следуют выпуклой поверхности рыбы.
 	function stripe(side: number, pts: number[][], width: number, c: T.Color, lift = 0.002) {
 		const start = marks.length;
@@ -144,16 +148,16 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 			[
 				[0.53, 0.107, 0],
 				[0.6, 0.077, 0],
-				[0.572, 0.019, 0],
+				[0.502, 0.019, 0],
 				[0.6, -0.063, 0],
 				[0.53, -0.084, 0],
 			],
 			12,
 		);
 		for (const [a, b, h] of [
-			[-0.25, -0.07, 0.235],
-			[-0.07, 0.13, 0.183],
-			[0.13, 0.34, 0.135],
+			[-0.25, -0.083, 0.235],
+			[-0.048, 0.13, 0.217],
+			[0.165, 0.34, 0.165],
 		]) {
 			const ha = shape(a),
 				hb = shape(b);
@@ -194,16 +198,23 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 			9,
 		);
 	}
-	fin(
-		[0.134, -0.1, 0],
-		[0.325, -0.025, 0],
-		[
-			[0.17, -0.155, 0],
-			[0.245, -0.097, 0],
-			[0.348, -0.052, 0],
-		],
-		8,
-	);
+	// У сайки два раздельных анальных плавника; корни следуют брюшному профилю.
+	for (const [a, b, depth] of benthic
+		? [[-0.06, 0.135, 0.038], [0.17, 0.35, 0.038]]
+		: [[0.134, 0.325, 0.045]]) {
+		const ha = shape(a), hb = shape(b);
+		fin(
+			[a, ha[1] - ha[2] + 0.004, 0],
+			[b, hb[1] - hb[2] + 0.004, 0],
+			[
+				[a, ha[1] - ha[2], 0],
+				[a + 0.036, ha[1] - ha[2] - depth, 0],
+				[b - 0.025, hb[1] - hb[2] - depth * 0.7, 0],
+				[b, hb[1] - hb[2], 0],
+			],
+			benthic ? 5 : 8,
+		);
+	}
 	for (const side of [-1, 1]) {
 		fin(
 			[-0.313, 0.009, side * surface(-0.313, 0.009)],
@@ -215,14 +226,19 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 			],
 			8,
 		);
-		if (detailed) {
+		// Брюшные плавники сайки расположены впереди грудных, у горла.
+		if (detailed || benthic) {
+			const a = benthic ? -0.325 : -0.03;
+			const b = benthic ? -0.273 : 0.04;
+			const ha = shape(a), hb = shape(b);
+			const ya = ha[1] - ha[2] * 0.91, yb = hb[1] - hb[2] * 0.91;
 			fin(
-				[-0.03, -0.13, side * 0.031],
-				[0.04, -0.121, side * 0.025],
+				[a, ya, side * surface(a, ya)],
+				[b, yb, side * surface(b, yb)],
 				[
-					[-0.015, -0.155, side * 0.061],
-					[0.096, -0.164, side * 0.081],
-					[0.079, -0.14, side * 0.04],
+					[a + 0.012, ya - 0.022, side * 0.061],
+					[b + 0.072, yb - (benthic && !detailed ? 0.026 : 0.032), side * 0.081],
+					[b + 0.055, yb - 0.019, side * 0.04],
 				],
 				5,
 			);
@@ -241,8 +257,8 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 				);
 		}
 		const ex = -0.43,
-			ey = 0.058,
-			er = benthic ? 0.031 : 0.029;
+			ey = benthic ? 0.048 : 0.058,
+			er = benthic ? 0.037 : 0.029;
 		const start = marks.length,
 			steps = detailed ? 18 : 8;
 		for (const [r, c, depth] of [
