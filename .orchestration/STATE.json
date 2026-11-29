@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-03",
-  "currentTask": "HF-03-004",
+  "currentTask": "HF-03-002",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -14,11 +14,11 @@
   "lastAcceptedCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf03_shelf"
+    "/root/hf03_graphics"
   ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Ледник проверен в W/P. Завершить береговой уступ и перейти к воде, отражениям и свету.",
+  "nextAction": "Согласовать фазу воды и отражение с видео, уточнить оптику ватерлинии и читаемость ближних граней.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

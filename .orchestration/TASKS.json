@@ -309,7 +309,7 @@
         "HF-02-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -341,8 +341,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-03-SHELF.md",
+        "review/HF-03/shelf/source-manifest.json",
+        "review/HF-03/shelf-compare/shelf-contact.jpg",
+        "review/HF-03/shelf-compare/http-asset.sha256"
+      ],
+      "resultingCommit": "aeea3b86ff0736f3fb081090aca9638fa844efaa",
       "inputCommit": "2a4f34dfe86e09d753cd1de4e844ecf4ea79e0a0"
     },
     {
@@ -356,9 +361,9 @@
         "HF-03-004"
       ],
       "role": "hf-graphics-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/sky/",
@@ -367,13 +372,16 @@
         "src/widgets/ocean-experience/scene/environment/",
         "src/widgets/ocean-experience/scene/Surface.tsx",
         "review/HF-03/",
-        ".orchestration/reports/HF-03-WATER.md"
+        ".orchestration/reports/HF-03-WATER.md",
+        "src/widgets/ocean-experience/scene/buoy/light.ts"
       ],
       "relevantFiles": [
         "art/sky/",
         "public/textures/",
         "src/widgets/ocean-experience/scene/water/",
-        "src/widgets/ocean-experience/scene/environment/"
+        "src/widgets/ocean-experience/scene/environment/",
+        "src/widgets/ocean-experience/scene/buoy/light.ts",
+        "src/widgets/ocean-experience/scene/Surface.tsx"
       ],
       "prohibitedModifications": [
         "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
@@ -390,7 +398,8 @@
       ],
       "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "aeea3b86ff0736f3fb081090aca9638fa844efaa"
     },
     {
       "id": "HF-04-001",
