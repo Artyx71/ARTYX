@@ -3,7 +3,7 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import {
 	AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedMesh, MathUtils, Mesh, Object3D,
-	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils,
+	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils, type Material,
 } from "three";
 import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
 import { FaunaLoader, MeshoptModelLoader } from "../assets/fauna-loader";
@@ -90,35 +90,48 @@ function RiftStone({time}:{time:Clock}) {
 		mesh.name="Rift lip scree";mesh.computeBoundingSphere();return mesh;
 	},[scan,time]);
 	const rock = useMemo(() => {
-		const source = gltf.scene.getObjectByName("Fractured_basalt_shelves") ?? gltf.scene.children[0];
-		if (!(source instanceof Mesh) || !(source.material instanceof MeshStandardMaterial)) {
-			throw Error("В модели разлома отсутствуют скальные уступы");
-		}
-		gltf.scene.updateMatrixWorld(true);
-		const material = source.material.clone();
-		material.color.setRGB(.26,.54,.61);
-		material.onBeforeCompile=s=>{
-			s.fragmentShader=s.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
-				float basalt=dot(diffuseColor.rgb,vec3(.23,.59,.18));
-				diffuseColor.rgb=mix(diffuseColor.rgb,basalt*vec3(.69,1.04,1.09),.78);`);
+		const cliffs = gltf.scene.clone(true);
+		cliffs.name = "Rift cliffs";
+		const materials = new Map<Material, MeshStandardMaterial>();
+		const anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), 8);
+		const shade = (source: Material) => {
+			const cached = materials.get(source);
+			if (cached) return cached;
+			if (!(source instanceof MeshStandardMaterial)) throw Error("В модели разлома отсутствует материал породы");
+			const material = source.clone();
+			material.color.setRGB(.26, .54, .61);
+			material.onBeforeCompile = shader => {
+				shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+					float basalt=dot(diffuseColor.rgb,vec3(.23,.59,.18));
+					diffuseColor.rgb=mix(diffuseColor.rgb,basalt*vec3(.69,1.04,1.09),.78);`);
+			};
+			material.name = "Базальтовая стена";
+			lightRock(material, time);
+			material.roughness = .8;
+			material.normalScale.setScalar(1.22);
+			if (material.map) material.map.anisotropy = anisotropy;
+			materials.set(source, material);
+			return material;
 		};
-		material.name="Базальтовая стена"; lightRock(material,time);
-		material.roughness = .8;
-		material.normalScale.setScalar(1.22);
-		if (material.map) material.map.anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), 8);
-		const cliff = new Mesh(source.geometry, material);
-		cliff.name = "Rift cliffs";
-		cliff.matrix.copy(source.matrixWorld);
-		cliff.matrixAutoUpdate = false;
-		return cliff;
-	}, [gltf,gl,time]);
+		cliffs.traverse(node => {
+			if (!(node instanceof Mesh)) return;
+			node.material = Array.isArray(node.material) ? node.material.map(shade) : shade(node.material);
+		});
+		if (!materials.size) throw Error("В модели разлома отсутствуют скальные уступы");
+		return { cliffs, materials };
+	}, [gltf.scene, gl, time]);
 	useLayoutEffect(()=>{
 		gl.domElement.dataset.riftReady="true";
 		return ()=>{delete gl.domElement.dataset.riftReady;};
 	},[gl,rock]);
-	useEffect(()=>()=>rock.material.dispose(),[rock]);
+	useEffect(() => () => {
+		for (const material of rock.materials.values()) material.dispose();
+		rock.cliffs.traverse(node => {
+			if (node instanceof InstancedMesh) node.dispose();
+		});
+	}, [rock]);
 	useEffect(()=>()=>{crown.material.dispose();crown.dispose();},[crown]);
-	return <><primitive object={rock} /><primitive object={crown} /></>;
+	return <><primitive object={rock.cliffs} /><primitive object={crown} /></>;
 }
 
 function RiftCurrent({time,balanced}: {time: Clock; balanced:boolean}) {
