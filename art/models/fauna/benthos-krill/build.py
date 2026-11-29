@@ -35,6 +35,22 @@ def export(obj, output):
     }
 
 
+def reduced_copy(obj, lod, target):
+    # Одна анатомическая структура на всех LOD: ветви, чаши и корневая опора.
+    copy = obj.copy()
+    copy.data = obj.data.copy()
+    copy.name = obj.name.rsplit("_lod", 1)[0] + f"_lod{lod}"
+    copy.data.name = copy.name
+    bpy.context.collection.objects.link(copy)
+    bpy.context.view_layer.objects.active = copy
+    copy.data.calc_loop_triangles()
+    modifier = copy.modifiers.new("Упрощение общей анатомической формы", "DECIMATE")
+    modifier.ratio = (target - 4) / len(copy.data.loop_triangles)
+    modifier.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    return copy
+
+
 def main():
     parser = argparse.ArgumentParser(description="Воспроизводимый Blender-экспорт донной фауны и криля")
     parser.add_argument("--output", type=Path, required=True)
@@ -45,7 +61,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
     records = []
-    collections = {0: [], 2: []}
+    collections = {0: [], 1: [], 2: []}
     for name, build, variants, low, high, distant in (
         ("krill", lambda detail, _: detailed_krill() if detail else distant_krill(), (None,), 800, 1000, 40),
         ("coral", reef_coral, (31, 632), 12000, 15000, 500),
@@ -58,7 +74,22 @@ def main():
             continue
         for variant in variants:
             close_model = build(True, variant)
-            far_model = build(False, variant)
+            if name in ("coral", "sponge"):
+                middle_model = reduced_copy(close_model, 1, 3000 if name == "coral" else 2000)
+                collections[1].append(middle_model)
+                records.append(export(middle_model, output))
+                far_model = build(False, variant)
+                far_model.data.calc_loop_triangles()
+                if len(far_model.data.loop_triangles) > distant:
+                    original_far = far_model
+                    far_model = reduced_copy(original_far, 2, distant)
+                    original_data = original_far.data
+                    bpy.data.objects.remove(original_far, do_unlink=True)
+                    bpy.data.meshes.remove(original_data)
+                    far_model.name = close_model.name.rsplit("_lod", 1)[0] + "_lod2"
+                    far_model.data.name = far_model.name
+            else:
+                far_model = build(False, variant)
             collections[0].append(close_model)
             collections[2].append(far_model)
             close = export(close_model, output)

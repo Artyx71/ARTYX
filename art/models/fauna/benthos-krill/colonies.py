@@ -6,31 +6,49 @@ from mathutils import Vector
 from surface import Surface, section
 
 
+def holdfast(mesh, radius, height, sides=32):
+    # Единая низкая опора пересекает основания всех ветвей и сохраняет якорь y=0.
+    rings = [(0, 0.80), (0.025, 1.0), (height * .43, .97),
+             (height * .81, .68), (height, .25)]
+    if sides < 10:
+        rings = [rings[i] for i in (0, 2, 4)]
+    mesh.tube([section((0, y, 0), radius * r, radius * r * .83, "858577")
+               for y, r in rings], sides, axis=(0, 1, 0),
+              contour=lambda a, row: (1 + .12 * sin(5 * a + .4) + .06 * cos(3 * a), 0))
+
+
+def gradient(a, b, t):
+    t = min(1, max(0, t))
+    return ''.join(f'{round(int(a[i:i+2], 16) * (1-t) + int(b[i:i+2], 16) * t):02x}'
+                   for i in (0, 2, 4))
+
+
 def reef_coral(detailed, seed=31):
     mesh = Surface()
     rng = Random(seed)
+    cup_rng = Random(seed + 1100)
 
-    def calyx(origin, direction, size, extended):
-        radii = (0.017, 0.027, 0.038, 0.052, 0.053, 0.041, 0.030, 0.002)
+    def calyx(origin, direction, size, extended, basal=False):
+        radii = (0.022, 0.034, 0.050, 0.064, 0.066, 0.054, 0.039, 0.002)
         heights = (0.00, 0.034, 0.075, 0.109, 0.133, 0.134, 0.111, 0.090)
         colors = ("808173", "8d8a78", "a59982", "bab29a", "cdc5ac", "bbb096", "9d8f77", "666154")
-        phase = rng.uniform(0, tau)
+        phase = cup_rng.uniform(0, tau)
         rows = [section(origin + direction * height * size, radius * size, radius * size, color)
                 for height, radius, color in zip(heights, radii, colors, strict=True)]
         if not detailed:
-            rows = [rows[i] for i in (0, 3, 5, 7)]
+            rows = [rows[i] for i in ((0, 4, 7) if basal else (0, 4))]
 
         def crown(angle, row):
             return (1 + 0.075 * sin(5 * angle + phase),
                     0.003 * size * sin(6 * angle + phase) if row in (3, 4, 5) else 0)
 
-        mesh.tube(rows, 10 if detailed else 4, closed=False, axis=direction, contour=crown)
+        mesh.tube(rows, 9 if detailed else 3, closed=False, axis=direction, contour=crown)
         if not extended:
             return
         tangent = direction.cross(Vector((1, 0, 0))).normalized()
         second = direction.cross(tangent)
-        for ray in range(8):
-            angle = ray * tau / 8 + phase
+        for ray in range(6):
+            angle = ray * tau / 6 + phase
             side = cos(angle) * tangent + sin(angle) * second
             start = origin + size * (0.122 * direction + 0.036 * side)
             elbow = origin + size * (0.174 * direction + 0.068 * side)
@@ -44,15 +62,15 @@ def reef_coral(detailed, seed=31):
         def line(t):
             return origin + length * (direction * t + bend * (0.14 * t * t))
 
-        offsets = (0, 0.22, 0.48, 0.75, 1) if detailed else (0, 0.43, 1)
+        offsets = (0, 0.22, 0.48, 0.75, 1) if detailed else (0, 1)
         mesh.tube((tuple(section(line(t), radius * (1 - 0.31 * t), radius * (0.94 - 0.26 * t),
                                  "8e8d7c" if t < 0.3 else "aaa087")
-                         for t in offsets)), 9 if detailed else 4, closed=False)
+                         for t in offsets)), 9 if detailed else 3, closed=False)
         if detailed:
             aperture = (direction * 0.7 + bend * 0.6).normalized()
-            calyx(line(0.60) + bend * radius * 0.56, aperture, radius * 18, False)
+            calyx(line(0.60) + bend * radius * 0.56, aperture, radius * 22, False)
         if depth == 0:
-            calyx(line(0.98), direction, radius * (20 if detailed else 21), detailed and rng.random() < 0.55)
+            calyx(line(0.98), direction, radius * 20, detailed and cup_rng.random() < 0.30)
             return
         for hand in (-1, 1):
             angle = side_angle + hand * rng.uniform(0.64, 1.38)
@@ -61,21 +79,27 @@ def reef_coral(detailed, seed=31):
             branch(line(0.76 if hand < 0 else 0.95), child, length * rng.uniform(0.57, 0.8),
                    radius * 0.72, depth - 1, angle)
 
-    for stem in range(6 if detailed else 4):
+    holdfast(mesh, .29, .135, 32 if detailed else 6)
+    # Нижний наружный ярус крупных чашечек формирует плотный контур колонии.
+    for cup in range(8):
+        angle = cup * tau / 8 + .21
+        outward = Vector((cos(angle), 0, sin(angle)))
+        origin = outward * .23 + Vector((0, .085 + .025 * sin(angle * 3), 0))
+        calyx(origin, (outward * .48 + Vector((0, 1, 0))).normalized(), 1.5, False, basal=True)
+    for stem in range(6):
         azimuth = stem * 2.39996 + rng.uniform(-0.25, 0.25)
         side = Vector((cos(azimuth), 0, sin(azimuth)))
         direction = (side * rng.uniform(0.38, 0.78) + Vector((0, 0.78, 0))).normalized()
-        branch(side * 0.142 + Vector((0, 0.022, 0)), direction, rng.uniform(0.38, 0.57),
-               rng.uniform(0.039, 0.054), 2 if detailed else 1, azimuth)
+        branch(side * 0.105 + Vector((0, 0.075, 0)), direction, rng.uniform(0.38, 0.57),
+               rng.uniform(0.048, 0.061), 2, azimuth)
     return mesh.object(f"coral_{seed}_lod{0 if detailed else 2}", 0.73)
 
 
 def sponge(detailed, vase):
     mesh = Surface()
     rng = Random(143 if vase else 255)
+    holdfast(mesh, .34 if vase else .40, .105, 32 if detailed else 6)
     count = 2 if vase else 7
-    if not detailed:
-        count = 2 if vase else 4
     for index in range(count):
         azimuth = index * 2.39996
         ox = cos(azimuth)
@@ -84,13 +108,13 @@ def sponge(detailed, vase):
         height = (1.26 if vase else 0.91) * rng.uniform(0.76, 1.06) * (1 - 0.47 * index / count)
         setback = (0.26 if vase else 0.31) * (index > 0)
         max_width = 1.02 if vase else 0.69
-        outer_rings = (24 if vase else 15) if detailed else 5
-        inner_rings = (15 if vase else 9) if detailed else 3
-        sides = (46 if vase else 23) if detailed else (9 if vase else 5)
+        outer_rings = (23 if vase else 14) if detailed else (6 if vase else 4)
+        inner_rings = (15 if vase else 9) if detailed else (4 if vase else 2)
+        sides = (42 if vase else 22) if detailed else (9 if vase else 5)
 
         def point(t):
             bend = setback + (0.118 if vase else 0.074) * t * t
-            return Vector((ox * bend, height * t + 0.008, oz * bend))
+            return Vector((ox * bend, height * t + 0.045, oz * bend))
 
         rows = []
         for ring in range(outer_rings):
@@ -98,20 +122,20 @@ def sponge(detailed, vase):
             flare = 0.38 + (max_width - 0.38) * t
             shoulder = (0.31 if vase else 0.59) * sin(pi * t) ** 1.22
             width = radius * (flare + shoulder)
-            color = "b9aa86" if t > 0.65 else ("9a8a65" if t > 0.23 else "7e7055")
+            color = gradient("928363", "bdad88", t ** .65)
             rows.append(section(point(t), width, width * 0.91, color))
         for ring in range(inner_rings):
             t = ring / (inner_rings - 1)
             inner_width = max_width * (0.83 - 0.72 * t ** 1.75) * radius
-            color = "baa782" if t < 0.15 else ("8e7d5f" if t < 0.55 else "61543f")
+            color = gradient("baa782", "61543f", t ** .7)
             rows.append(section(point(1 - 0.70 * t), inner_width, inner_width * 0.89, color))
 
         def rim(angle, row):
             height_ratio = row / (outer_rings - 1)
             ridge = sin(5 * angle + azimuth + 0.9 * height_ratio)
-            folds = 0.084 * sin(3 * angle + azimuth) + 0.036 * ridge
-            pores = 0.021 * cos(11 * angle + row * 2.4) * sin(0.8 * row + azimuth)
-            offset = radius * (0.09 * sin(3 * angle + azimuth) + 0.054 * ridge)
+            folds = 0.14 * sin(3 * angle + azimuth + .17 * height_ratio) + 0.07 * ridge
+            pores = 0.026 * cos(9 * angle + row * .3) * sin(0.65 * row + azimuth)
+            offset = radius * (0.24 * sin(3 * angle + azimuth) + 0.11 * ridge)
             return (1 + folds + pores, offset * max(0, 1 - abs(height_ratio - 1) * 3.0))
 
         mesh.tube(rows, sides, closed=False, axis=(0, 1, 0), contour=rim)
