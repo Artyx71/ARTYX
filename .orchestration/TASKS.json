@@ -2405,7 +2405,7 @@
         "HF-04-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 4,
       "maxAttempts": 4,
@@ -2457,7 +2457,16 @@
         "review/HF-05/exterior/revision3/semantic-report.json",
         "review/HF-05/exterior/revision3/camera-clearance.json",
         "review/HF-05/exterior/revision3/decoded-contract.json",
-        "review/HF-05/exterior/revision3/mount-continuity.json"
+        "review/HF-05/exterior/revision3/mount-continuity.json",
+        ".orchestration/reports/HF-05-EXTERIOR.md",
+        "review/HF-05/exterior/revision3/independent.md",
+        "review/HF-05/exterior/revision3/studio-manifest.json",
+        "review/HF-05/exterior/revision3/reproducibility.json",
+        "review/HF-05/exterior/attachment-final/gate/manifest.txt",
+        "review/HF-05/exterior/attachment-final/gate/e2e.log",
+        "review/HF-05/exterior/attachment-final/browser-comparison.json",
+        "review/HF-05/exterior/attachment-final/voyage/wide/timeline.json",
+        "review/HF-05/exterior/attachment-final/voyage/tall/timeline.json"
       ],
       "resultingCommit": "83c362a60b6912a709319d555e5b53324b65a39a",
       "inputCommit": "9341c755584e8c8a03a742db4da65c76255eea64"
