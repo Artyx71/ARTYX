@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 const url = process.env.ARTYX_URL || "http://127.0.0.1:4173";
 const posters = process.argv.includes("--posters");
 const selected = process.env.ARTYX_CHAPTERS?.split(",");
+const evidenceDir = process.env.ARTYX_CAPTURE_DIR || "review/P08";
+const strict = process.env.ARTYX_CAPTURE_STRICT === "1";
 const keys = [
 	"surface",
 	"waterline",
@@ -37,11 +39,25 @@ for (const [mode, width, height] of posters
 			reducedMotion: mode === "static" ? "reduce" : "no-preference",
 			hasTouch: mode === "portrait",
 		});
+		const failures = new Set();
+		if (strict) {
+			page.on("pageerror", error => failures.add(error.message));
+			page.on("console", message => {
+				if (message.type() === "error") failures.add(message.text());
+			});
+			page.on("response", response => {
+				if (response.status() >= 400) failures.add(`HTTP ${response.status()} ${response.url()}`);
+			});
+			page.on("requestfailed", request => {
+				const error = request.failure()?.errorText;
+				if (error !== "net::ERR_ABORTED") failures.add(`${error} ${request.url()}`);
+			});
+		}
 		const folder = posters
 			? mode === "portrait"
 				? "public/posters/portrait"
 				: "public/posters"
-			: "review/P08/" + mode;
+			: evidenceDir + "/" + mode;
 		await mkdir(folder, { recursive: true });
 		if (mode === "posters") await mkdir(folder+"/uhd", {recursive:true});
 		await page.goto(url);
@@ -97,6 +113,9 @@ for (const [mode, width, height] of posters
 				execFileSync("magick", ["png:-", ...scale, "-quality", "86", file+".webp"], {input:shot});
 			}
 			console.log(mode, id);
+		}
+		if (failures.size) {
+			throw new Error(`Ошибки браузера (${failures.size}):\n${[...failures].slice(0, 12).join("\n")}`);
 		}
 		await page.close();
 	} finally {

@@ -8,7 +8,6 @@
 /coverage/
 /review/
 /references/
-/.codex/
 /.vscode/
 /.idea/
 /.cache/
@@ -26,3 +25,22 @@
 __pycache__/
 *.py[cod]
 *.blend[0-9]
+
+# High Fidelity — версионируемые роли и конфигурация, локальные артефакты.
+/.codex/*
+!/.codex/config.toml
+!/.codex/hooks.json
+!/.codex/agents/
+/.codex/agents/*
+!/.codex/agents/hf-*.toml
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/artyx-*/
+/.orchestration/evidence/
+/.orchestration/local/
+/.playwright-cli/
+/art/exports/
+/art/renders/
+*.pem
+*.key

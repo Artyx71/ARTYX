@@ -1,0 +1,800 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "HF-00-001",
+      "phase": "HF-00",
+      "objective": "Сверить архитектуру, существующие дефекты и инвентаризировать GLB, видео, текстуры, procedural geometry и лицензии.",
+      "priority": 1,
+      "dependencies": [],
+      "role": "hf-explorer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        ".orchestration/reports/",
+        "review/HF-00/"
+      ],
+      "relevantFiles": [
+        ".orchestration/reports/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-context-budget",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Инвентарь на baseline SHA, GLB inspect/validate и карта runtime-геометрии."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Штатная сборка и сравнимые замеры отсутствуют либо известный дефект лишает сценарий baseline.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-00-002",
+      "phase": "HF-00",
+      "objective": "Снять кадры, прогнать обе ветки и измерить холодный старт и повторное погружение.",
+      "priority": 2,
+      "dependencies": [
+        "HF-00-001"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        ".orchestration/reports/",
+        "review/HF-00/",
+        "scripts/high-fidelity/",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "relevantFiles": [
+        ".orchestration/reports/",
+        "scripts/high-fidelity/",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-visual-review",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "Матрица устройств и сравнимые CPU/GPU измерения там, где доступен корректный метод. Записаны baseline и рабочие пределы."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Штатная сборка и сравнимые замеры отсутствуют либо известный дефект лишает сценарий baseline.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-01-001",
+      "phase": "HF-01",
+      "objective": "Зафиксировать палитру, свет и композиционные критерии ключевых кадров.",
+      "priority": 1,
+      "dependencies": [
+        "HF-00-001",
+        "HF-00-002"
+      ],
+      "role": "hf-art-director",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "docs/high-fidelity/ART_DIRECTION.md",
+        ".orchestration/reports/",
+        "review/HF-01/"
+      ],
+      "relevantFiles": [
+        "docs/high-fidelity/ART_DIRECTION.md",
+        ".orchestration/reports/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-visual-review",
+        "artyx-cinematic"
+      ],
+      "acceptance": [
+        "Доступна таблица контрольных кадров с палитрой, светом, материалами и проверяемыми признаками."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Утверждённые кадры или эталон лоадера недоступны.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-02-001",
+      "phase": "HF-02",
+      "objective": "Проверить headless pipeline на пробном ассете, зафиксировать версии, валидацию и сравнение форматов.",
+      "priority": 1,
+      "dependencies": [
+        "HF-01-001"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/pipeline/",
+        "scripts/high-fidelity/",
+        "docs/high-fidelity/ASSET_PIPELINE.md",
+        "docs/high-fidelity/ASSET_BUDGETS.md",
+        ".orchestration/reports/",
+        "review/HF-02/"
+      ],
+      "relevantFiles": [
+        "art/pipeline/",
+        "scripts/high-fidelity/",
+        "docs/high-fidelity/ASSET_PIPELINE.md",
+        "docs/high-fidelity/ASSET_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Образец воспроизводится из записанных входов, имеет LOD, лицензию, валидный GLB и сравнение вариантов."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Отсутствует Blender или пробный экспорт нарушает контракт/не воспроизводится.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-001",
+      "phase": "HF-03",
+      "objective": "Детализировать буй, ледники и геометрию дна. Назначать каждый ассет отдельным ограниченным поручением.",
+      "priority": 1,
+      "dependencies": [
+        "HF-02-001"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/buoy/",
+        "art/seafloor/",
+        "src/widgets/ocean-experience/scene/environment/build_iceberg.py",
+        "public/models/amber-buoy.glb",
+        "public/models/iceberg.glb",
+        "public/models/coastal-shelf.glb",
+        "art/ASSET_REGISTER.md",
+        "review/HF-03/"
+      ],
+      "relevantFiles": [
+        "art/buoy/",
+        "art/seafloor/",
+        "src/widgets/ocean-experience/scene/environment/build_iceberg.py",
+        "public/models/amber-buoy.glb"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-environment",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Силуэт, маркеры, масштаб и GLB проверены на контрольных позах."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-03-002",
+      "phase": "HF-03",
+      "objective": "Согласовать воду, волны, отражения, облака и свет с лоадером и подводной средой.",
+      "priority": 2,
+      "dependencies": [
+        "HF-03-001"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/sky/",
+        "public/textures/",
+        "src/widgets/ocean-experience/scene/water/",
+        "src/widgets/ocean-experience/scene/environment/",
+        "src/widgets/ocean-experience/scene/Surface.tsx",
+        "review/HF-03/"
+      ],
+      "relevantFiles": [
+        "art/sky/",
+        "public/textures/",
+        "src/widgets/ocean-experience/scene/water/",
+        "src/widgets/ocean-experience/scene/environment/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-environment",
+        "artyx-shaders"
+      ],
+      "acceptance": [
+        "Кадры на двух сторонах ватерлинии непрерывны, переход проходит браузерный прогон."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Появляется видимый скачок, провал warmup или размер/кадры выходят за принятый бюджет.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-001",
+      "phase": "HF-04",
+      "objective": "Детализировать геометрию фауны по видам, сохраняя анимационные контракты.",
+      "priority": 1,
+      "dependencies": [
+        "HF-03-001",
+        "HF-03-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/fauna/",
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx",
+        "art/ASSET_REGISTER.md",
+        "review/HF-04/"
+      ],
+      "relevantFiles": [
+        "art/models/fauna/",
+        "src/widgets/ocean-experience/scene/creatures/",
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "src/widgets/ocean-experience/scene/environment/Krill.tsx"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Для каждого изменённого вида приложены анатомические пары и статистика."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Деградация реакции, траектории, плавности или производительности.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-04-002",
+      "phase": "HF-04",
+      "objective": "Проверить совместимость новой геометрии с прежней процедурной симуляцией и вводом.",
+      "priority": 2,
+      "dependencies": [
+        "HF-04-001"
+      ],
+      "role": "hf-simulation-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/",
+        "review/HF-04/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "Детерминированные проверки траектории, реакции, численной стабильности и естественного движения пройдены."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Деградация реакции, траектории, плавности или производительности.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-001",
+      "phase": "HF-05",
+      "objective": "Детализировать корпус и кормовое оборудование с сохранением габаритов и raccord.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-001",
+        "HF-04-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/",
+        "public/models/wreck-exterior.glb",
+        "art/ASSET_REGISTER.md",
+        "review/HF-05/"
+      ],
+      "relevantFiles": [
+        "art/models/",
+        "public/models/wreck-exterior.glb",
+        "art/ASSET_REGISTER.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Видны основные соединения и рельеф, нет разрывов маршрута у люка."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Люк, проход, терминал или внешняя ветка ломаются.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-05-002",
+      "phase": "HF-05",
+      "objective": "Детализировать люк, коридор, рубку и оборудование по действующим pivot/marker контрактам.",
+      "priority": 2,
+      "dependencies": [
+        "HF-05-001"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/models/",
+        "public/models/wreck-interior.glb",
+        "src/widgets/ocean-experience/scene/wreck/",
+        "art/ASSET_REGISTER.md",
+        "review/HF-05/"
+      ],
+      "relevantFiles": [
+        "art/models/",
+        "public/models/wreck-interior.glb",
+        "src/widgets/ocean-experience/scene/wreck/",
+        "art/ASSET_REGISTER.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "CRT совпадает с интерактивной проекцией, проход в рубку непрерывен."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Люк, проход, терминал или внешняя ветка ломаются.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-06-001",
+      "phase": "HF-06",
+      "objective": "Развить существующие генератор и интеграцию разлома в пределах текущей карты.",
+      "priority": 1,
+      "dependencies": [
+        "HF-05-001",
+        "HF-05-002"
+      ],
+      "role": "hf-asset-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/seafloor/",
+        "public/models/rift.glb",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "src/widgets/ocean-experience/scene/environment/RiftGlow.tsx",
+        "art/ASSET_REGISTER.md",
+        "review/HF-06/"
+      ],
+      "relevantFiles": [
+        "art/seafloor/",
+        "public/models/rift.glb",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "src/widgets/ocean-experience/scene/environment/RiftGlow.tsx"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-environment",
+        "artyx-asset-optimization"
+      ],
+      "acceptance": [
+        "Кадры скола/уступа/дальних стен, GLB validation, подтверждённый финиш 115 м."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Сломана конечная глубина, смежная ветка или визуальная цельность.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-07-001",
+      "phase": "HF-07",
+      "objective": "Улучшать освещение, оптику и постобработку ограниченными изменениями по одному эффекту.",
+      "priority": 1,
+      "dependencies": [
+        "HF-06-001"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/",
+        "review/HF-07/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "src/widgets/ocean-experience/scene/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-shaders",
+        "artyx-cinematic",
+        "artyx-performance"
+      ],
+      "acceptance": [
+        "Для каждого эффекта приложены кадры, комплексный WebGL-прогон и измеренная стоимость."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Браузерные ошибки шейдеров, регрессия визуальной читаемости или warmup.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-001",
+      "phase": "HF-08",
+      "objective": "Отполировать движение камеры и организма на существующем маршруте.",
+      "priority": 1,
+      "dependencies": [
+        "HF-07-001"
+      ],
+      "role": "hf-cinematic-director",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/model/ascent.ts",
+        "src/widgets/ocean-experience/scene/camera/",
+        "src/widgets/ocean-experience/scene/creatures/",
+        "review/HF-08/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/model/ascent.ts",
+        "src/widgets/ocean-experience/scene/camera/",
+        "src/widgets/ocean-experience/scene/creatures/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-cinematic",
+        "artyx-fauna"
+      ],
+      "acceptance": [
+        "Непрерывные ролики обоих подъёмов и согласованный темп контрольных глав."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Потеря контроля, скачок камеры, несинхронный звук или утечка.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-08-002",
+      "phase": "HF-08",
+      "objective": "Уточнить позиционирование, амбиент, металл, китовый зов и переходы среды.",
+      "priority": 2,
+      "dependencies": [
+        "HF-08-001"
+      ],
+      "role": "hf-audio-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/audio/",
+        "art/audio/",
+        "public/audio/",
+        "docs/AUDIO.md",
+        "art/ASSET_REGISTER.md",
+        "review/HF-08/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/audio/",
+        "art/audio/",
+        "public/audio/",
+        "docs/AUDIO.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-audio",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "Протокол жеста, mute и прослушивания с таймкодами и уровнями."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Потеря контроля, скачок камеры, несинхронный звук или утечка.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-09-001",
+      "phase": "HF-09",
+      "objective": "Вывести измеримые бюджеты, подготовить диагностику и исправлять подтверждённые bottlenecks.",
+      "priority": 1,
+      "dependencies": [
+        "HF-08-001",
+        "HF-08-002"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/",
+        "scripts/",
+        "tests/",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md",
+        "review/HF-09/"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/",
+        "scripts/",
+        "tests/",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-asset-optimization",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "До/после на тех же устройствах, зафиксированы условия и распределения. Проверка всех активных tiers."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Нет воспроизводимого улучшения узкого места или деградация в целевой матрице.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-10-001",
+      "phase": "HF-10",
+      "objective": "Проверить измеренный CPU bottleneck и обосновать интеграцию либо завершиться отчётом.",
+      "priority": 1,
+      "dependencies": [
+        "HF-09-001"
+      ],
+      "role": "hf-wasm-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "art/experiments/",
+        "scripts/high-fidelity/",
+        ".orchestration/reports/",
+        "review/HF-10/"
+      ],
+      "relevantFiles": [
+        "art/experiments/",
+        "scripts/high-fidelity/",
+        ".orchestration/reports/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-wasm",
+        "artyx-performance"
+      ],
+      "acceptance": [
+        "Отчёт содержит измеренный кандидат или причину отсутствия эксперимента. Интеграция потребует отдельного scoped task и подтверждённого выигрыша."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Отсутствует CPU bottleneck либо выигрыш не покрывает стоимость. Завершить отчётом без интеграции.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-11-001",
+      "phase": "HF-11",
+      "objective": "Подготовить подтверждённые кейсы, локализацию, резюме и метаданные.",
+      "priority": 1,
+      "dependencies": [
+        "HF-10-001"
+      ],
+      "role": "hf-frontend-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/app/",
+        "src/shared/",
+        "docs/",
+        "public/portfolio/",
+        "tests/",
+        "review/HF-11/"
+      ],
+      "relevantFiles": [
+        "src/app/",
+        "src/shared/",
+        "docs/",
+        "public/portfolio/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-regression",
+        "artyx-release"
+      ],
+      "acceptance": [
+        "Верифицированные утверждения, рабочие ссылки и клавиатурный проход на desktop/mobile."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Требуются отсутствующие факты/резюме либо нарушен доступ к проектам.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-12-001",
+      "phase": "HF-12",
+      "objective": "Независимо проаудировать предыдущие фазы и релизный кандидат, вернуть findings.",
+      "priority": 1,
+      "dependencies": [
+        "HF-11-001"
+      ],
+      "role": "hf-reviewer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [],
+      "relevantFiles": [],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-visual-review",
+        "artyx-regression",
+        "artyx-performance"
+      ],
+      "acceptance": [
+        "Вердикт, проверенные команды и SHA, следы доказательств и приоритеты findings."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Любой обязательный критерий имеет FAIL или BLOCKED.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "HF-13-001",
+      "phase": "HF-13",
+      "objective": "Проверить финальную production-сборку и локальный Pages export, собрать результаты для ведущего.",
+      "priority": 1,
+      "dependencies": [
+        "HF-12-001"
+      ],
+      "role": "hf-qa-engineer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "README.md",
+        "docs/high-fidelity/",
+        ".orchestration/reports/",
+        "review/HF-13/"
+      ],
+      "relevantFiles": [
+        "README.md",
+        "docs/high-fidelity/",
+        ".orchestration/reports/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
+      ],
+      "requiredSkills": [
+        "artyx-release",
+        "artyx-regression"
+      ],
+      "acceptance": [
+        "PASS матрицы и готовые локальные релизные материалы, принятый SHA и checkpoint."
+      ],
+      "requiredEvidence": [
+        "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
+      ],
+      "stopCondition": "Не пройдён обязательный gate, устарел независимый вердикт или отсутствует локальный артефакт.",
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ]
+}

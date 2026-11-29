@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "project": "ARTYX",
+  "release": "High Fidelity Update",
+  "status": "ready",
+  "branch": "feat/high-fidelity",
+  "currentPhase": "HF-00",
+  "currentTask": null,
+  "acceptedPhases": [],
+  "lastAcceptedCommit": null,
+  "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
+  "activeAgents": [],
+  "blockers": [
+    "HF-B01",
+    "HF-B02"
+  ],
+  "nextAction": "После отдельного запуска Goal начать HF-00-001 с инвентаризации baseline.",
+  "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
+}
