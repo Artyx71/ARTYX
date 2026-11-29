@@ -2525,9 +2525,9 @@
         "HF-05-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "in_progress",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/",
@@ -2566,7 +2566,8 @@
         "review/HF-05/interior/integrated/gate/manifest.txt",
         "review/HF-05/interior/integrated/gate/e2e.log",
         "review/HF-05/interior/integrated/interior-comparison.json",
-        ".orchestration/reports/HF-05-INTERIOR.md"
+        ".orchestration/reports/HF-05-INTERIOR.md",
+        "review/HF-05/interior/independent-contract.json"
       ],
       "resultingCommit": "3a7f89384a3a12d06ac1d1f84da666122d8fd9af",
       "inputCommit": "3e1295ef57dae585644a05b5c146c82927ede17f"
