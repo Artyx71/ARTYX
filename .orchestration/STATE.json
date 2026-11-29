@@ -15,14 +15,11 @@
   ],
   "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf04_independent",
-    "/root/hf05_perf_probe"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02",
     "HF-B04"
   ],
-  "nextAction": "Точный фазовый baseline и обе записи 277d9bd завершены. W превышает абсолютный порог 18 мс в тех же главах, что сопоставимая база. Проверить отсечение деталей судна за границей кадра коротким A/B и получить независимый вердикт.",
+  "nextAction": "Фазовый reviewer подтвердил FAIL по порогу 18 мс W. Проба разбиения невидимых партий не дала устойчивого выигрыша. Сопоставить CPU/GPU на одинаковом питании и дождаться решения владельца о критерии перехода к HF-06 на Intel UHD.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
