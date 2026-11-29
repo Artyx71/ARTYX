@@ -2523,9 +2523,9 @@
         "HF-05-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/",
@@ -2554,8 +2554,12 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Люк, проход, терминал или внешняя ветка ломаются.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/HF-05/baseline/frozen-0530126/interior-contract.json",
+        "review/HF-05/baseline/frozen-0530126/interior-clearance.json"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "3e1295ef57dae585644a05b5c146c82927ede17f"
     },
     {
       "id": "HF-06-001",

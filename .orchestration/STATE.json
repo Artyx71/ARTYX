@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-05",
-  "currentTask": null,
+  "currentTask": "HF-05-002",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -15,10 +15,12 @@
   ],
   "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf05_exterior"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Корпус с 438 088 треугольниками LOD 0 принят на 83c362a. Открыть ремастер люка, коридора и рубки. Отдельно идёт парный замер экстерьера в Performance от сети.",
+  "nextAction": "Собрать Blender LOD 0 коридора и рубки с целью 240–300 тыс. треугольников, отдельные LOD 1 и 2, сохранить CRT и три клипа приборов. Дождаться изолированного парного замера корпуса перед тяжёлыми заданиями Blender.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
