@@ -1192,7 +1192,7 @@
         "HF-04-010"
       ],
       "role": "hf-performance-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1229,7 +1229,8 @@
       "evidence": [
         "review/HF-04/quality-runtime/wreck-texture-sharing/packing.json",
         "review/HF-04/quality-runtime/wreck-texture-sharing/blender-verify.log",
-        "review/HF-04/quality-gull/runtime-browser/probe.json"
+        "review/HF-04/quality-gull/runtime-browser/probe.json",
+        "review/HF-04/gate/expanded-fe02e6f/e2e.log"
       ],
       "resultingCommit": "842b5a28280c9a1282d3126491440ba3c64d3781",
       "inputCommit": "72d2ba7581192acefecaa0ebcfb3c14f97393923"
@@ -1254,9 +1255,9 @@
         "HF-04-017"
       ],
       "role": "hf-graphics-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/creatures/",
@@ -1297,9 +1298,13 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Визуальная форма, движение, масштаб или затраты не проходят критерии HF-04.",
-      "evidence": [],
+      "evidence": [
+        "review/HF-04/quality-runtime/REPORT.md",
+        "review/HF-04/preview-verified.txt",
+        "review/HF-04/gate/expanded-fe02e6f/manifest.txt"
+      ],
       "resultingCommit": null,
-      "inputCommit": null
+      "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
     },
     {
       "id": "HF-05-001",
