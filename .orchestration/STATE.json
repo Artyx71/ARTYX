@@ -16,11 +16,13 @@
   "lastAcceptedCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf04_independent"
+    "/root/hf04_independent",
+    "/root/hf05_perf_probe"
   ],
   "blockers": [
-    "HF-B02"
+    "HF-B02",
+    "HF-B04"
   ],
-  "nextAction": "Фазовый gate HF-05 от сети идёт на 277d9bd. Десктопный сравнительный прогон завершился с теми же шестью превышениями 18 мс, что у базового 0530126. Собрать P, CPU/GPU, непрерывные записи и независимый фазовый вердикт.",
+  "nextAction": "Точный фазовый baseline и обе записи 277d9bd завершены. W превышает абсолютный порог 18 мс в тех же главах, что сопоставимая база. Проверить отсечение деталей судна за границей кадра коротким A/B и получить независимый вердикт.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
