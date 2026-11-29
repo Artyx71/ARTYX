@@ -2224,9 +2224,9 @@
         "HF-04-036"
       ],
       "role": "hf-graphics-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": false,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 2,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
@@ -2262,9 +2262,23 @@
       "evidence": [
         "review/HF-04/double-detail/occlusion/results.json",
         "review/HF-04/double-detail/occlusion/static-results.json",
-        "review/HF-04/double-detail/occlusion/fixture/smoke.json"
+        "review/HF-04/double-detail/occlusion/fixture/smoke.json",
+        "review/HF-04/double-detail/occlusion/independent/0530126.md",
+        "review/HF-04/double-detail/occlusion/fixture/fallback.json",
+        "review/HF-04/double-detail/occlusion/fixture/colonies.json",
+        "review/HF-04/double-detail/occlusion/image-difference.json",
+        "review/HF-04/double-detail/occlusion/first-depth-timing.json",
+        "review/HF-04/double-detail/occlusion/production-comparison.json",
+        "review/HF-04/double-detail/occlusion/gate/manifest.txt",
+        "review/HF-04/double-detail/occlusion/gate/e2e.log",
+        "review/HF-04/double-detail/occlusion/gate/data/desktop-profile.json",
+        "review/HF-04/double-detail/occlusion/voyage/wide/timeline.json",
+        "review/HF-04/double-detail/occlusion/voyage/tall/timeline.json",
+        "review/HF-04/double-detail/occlusion/production/whale-trace-wide.json",
+        "review/HF-04/double-detail/occlusion/production/whale-trace-tall.json",
+        "review/HF-04/double-detail/occlusion/production/preview-switch.log"
       ],
-      "resultingCommit": "971c69239ab59e1dca16628bd6a209ab361e913f",
+      "resultingCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
       "inputCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8"
     },
     {
@@ -2371,9 +2385,12 @@
         "review/HF-04/double-detail/optimized/gate/data/desktop-baseline.json",
         "review/HF-04/double-detail/optimized/gate/data/portrait-baseline.json",
         "review/HF-04/double-detail/optimized/production/whale-trace-wide.json",
-        "review/HF-04/double-detail/optimized/production/whale-trace-tall.json"
+        "review/HF-04/double-detail/optimized/production/whale-trace-tall.json",
+        "review/HF-04/double-detail/occlusion/independent/0530126.md",
+        "review/HF-04/double-detail/occlusion/gate/thresholds.log",
+        "review/HF-04/double-detail/occlusion/gate/data/portrait-baseline.json"
       ],
-      "resultingCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8",
+      "resultingCommit": "05301260059b72cd54a30aae7b58895d4b7a97c6",
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
     },
     {

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "High Fidelity Update",
-  "status": "running",
+  "status": "blocked",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": "HF-04-037",
+  "currentTask": "HF-04-009",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -14,13 +14,11 @@
   ],
   "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf04_independent"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02",
     "HF-B03"
   ],
-  "nextAction": "На 971c692 fixture подтвердила 128 пропущенных закрытых колоний на S10. Сравнить W/P кадры, восстановление при движении и ресайзе, полный production W/P и независимое ревью.",
+  "nextAction": "Отсечение полностью закрытых колоний принято, preview 4185 обновлён до 0530126. Требуется выбрать цель для Intel UHD. Полный кадр превышает 18 мс в S2/S3/S4/S9 и первом окне S10. При 30 FPS диагностически подтверждены нативный буфер, 4× MSAA и максимальный LOD 0.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
