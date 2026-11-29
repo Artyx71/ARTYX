@@ -365,33 +365,11 @@ export function makeWhale(clock = { value: 0 }) {
 	const details = mergeGeometries(features);
 	for (const part of features) part.dispose();
 	group.add(new T.Mesh(details, material));
-	// Синусная и косинусная формы дают разную фазу в каждом сечении хвостового стебля.
-	const base = hull.geometry.attributes.position,
-		normals = hull.geometry.attributes.normal;
-	const offsets = [base.clone(), base.clone()],
-		normalOffsets = [normals.clone(), normals.clone()];
-	for (let mode = 0; mode < 2; mode++) {
-		const phase = mode === 0 ? Math.PI / 2 : 0;
-		for (let i = 0; i < base.count; i++) {
-			const x = base.getX(i),
-				dy = tailWave(x, phase),
-				slope = (tailWave(x + 0.002, phase) - dy) / 0.002;
-			offsets[mode].setXYZ(i, 0, dy, 0);
-			normalOffsets[mode].setXYZ(i, -slope * normals.getY(i), 0, 0);
-		}
-	}
-	hull.geometry.morphTargetsRelative = true;
-	hull.geometry.morphAttributes.position = offsets;
-	hull.geometry.morphAttributes.normal = normalOffsets;
+	setWhaleBodyMorphs(hull.geometry);
 	hull.updateMorphTargets();
 	const lobes = flukes.children as T.Mesh[];
 	for (const lobe of lobes) {
-		const pos = lobe.geometry.attributes.position;
-		const bent = pos.clone();
-		for (let i = 0; i < pos.count; i++)
-			bent.setXYZ(i, 0, 0.35 * (Math.abs(pos.getZ(i)) / 3.15) ** 1.6, 0);
-		lobe.geometry.morphTargetsRelative = true;
-		lobe.geometry.morphAttributes.position = [bent];
+		setWhaleFlukeMorph(lobe.geometry);
 		lobe.updateMorphTargets();
 	}
 	group.traverse((part) => {
@@ -405,6 +383,39 @@ export function makeWhale(clock = { value: 0 }) {
 function tailWave(x: number, phase: number) {
 	const u = Math.max(0, (x + 1.95) / 8.31);
 	return 1.29 * u ** 1.65 * Math.sin(phase - 1.38 * u);
+}
+
+export function setWhaleBodyMorphs(geometry: T.BufferGeometry) {
+	const { position, normal } = geometry.attributes;
+	const offsets = [];
+	const normalOffsets = [];
+	// Синусная и косинусная формы задают общий гребок для геометрии любого LOD.
+	for (const phase of [Math.PI / 2, 0]) {
+		const offset = new T.BufferAttribute(new Float32Array(position.count * 3), 3);
+		const normalOffset = new T.BufferAttribute(new Float32Array(normal.count * 3), 3);
+		for (let i = 0; i < position.count; i++) {
+			const x = position.getX(i);
+			const dy = tailWave(x, phase);
+			const slope = (tailWave(x + 0.002, phase) - dy) / 0.002;
+			offset.setXYZ(i, 0, dy, 0);
+			normalOffset.setXYZ(i, -slope * normal.getY(i), 0, 0);
+		}
+		offsets.push(offset);
+		normalOffsets.push(normalOffset);
+	}
+	geometry.morphTargetsRelative = true;
+	geometry.morphAttributes.position = offsets;
+	geometry.morphAttributes.normal = normalOffsets;
+}
+
+export function setWhaleFlukeMorph(geometry: T.BufferGeometry) {
+	const position = geometry.attributes.position;
+	const bent = new T.BufferAttribute(new Float32Array(position.count * 3), 3);
+	for (let i = 0; i < position.count; i++) {
+		bent.setXYZ(i, 0, 0.35 * (Math.abs(position.getZ(i)) / 3.15) ** 1.6, 0);
+	}
+	geometry.morphTargetsRelative = true;
+	geometry.morphAttributes.position = [bent];
 }
 
 export function swimPose(whale: ReturnType<typeof makeWhale>, phase: number, effort = 1, bank = 0) {
