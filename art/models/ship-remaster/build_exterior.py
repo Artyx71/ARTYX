@@ -426,6 +426,68 @@ for side in (-1,1):
             for dx,dy in ((-.065,-.055),(.065,-.055),(0,.065)):
                 bolt((x+dx,y+dy,z+side*.036),(0,0,side),.72)
 
+# Верхние штоки опираются на сталь стрелы через серьгу, палец и две щеки вилки.
+# Основание вилки пересекает исходный несущий трубчатый пояс стрелы.
+upper_mounts=[]
+
+
+def bearing_eye(builder, center, outer, inner, thickness):
+    count=(48,28,14)[LOD]
+    x,y,z=center
+    rings=[]
+    for radius,plane in ((outer,z-thickness/2),(outer,z+thickness/2),
+                         (inner,z-thickness/2),(inner,z+thickness/2)):
+        rings.append([(x+radius*math.cos(i*math.tau/count),
+                       y+radius*math.sin(i*math.tau/count),plane) for i in range(count)])
+    for i in range(count):
+        j=(i+1)%count
+        builder.face([rings[0][i],rings[0][j],rings[1][j],rings[1][i]],True)
+        builder.face([rings[2][j],rings[2][i],rings[3][i],rings[3][j]],True)
+        builder.face([rings[0][j],rings[0][i],rings[2][i],rings[2][j]])
+        builder.face([rings[1][i],rings[1][j],rings[3][j],rings[3][i]])
+
+
+for side in (-1,1):
+    endpoint=Vector((6.47,4.60,side*.71))
+    direction=(endpoint-Vector((4.68,2.32,side*.71))).normalized()
+    eye=endpoint+direction*.17
+    # Координата основания вычислена на оси существующей трубы A–B.
+    rail_a=Vector((4.8,2.2,side*.50))
+    rail_b=Vector((6.6,5.56,side*.50))
+    rail_t=(eye.y-rail_a.y)/(rail_b.y-rail_a.y)
+    anchor=rail_a.lerp(rail_b,rail_t)
+    castings=builders['hydraulic castings']
+    piston=builders['hydraulic piston surfaces']
+    piston.rod(endpoint-direction*.035,eye-direction*.135,.085,radius2=.105)
+    bearing_eye(castings,eye,.170,.073,.180)
+    bearing_eye(piston,eye,.076,.063,.182)
+    # Ось пальца проходит через три соосных отверстия и обе распорные шайбы.
+    piston.rod((eye.x,eye.y,side*.455),(eye.x,eye.y,side*.965),.062)
+    for plane in (.565,.855):
+        center=(eye.x,eye.y,side*plane)
+        bearing_eye(castings,center,.180,.064,.100)
+        end_x=eye.x-.085
+        start_x=anchor.x-.165
+        castings.box(((start_x+end_x)/2,eye.y,side*plane),
+                     (end_x-start_x,.250,.100),.026)
+    castings.rod((anchor.x,anchor.y,side*.415),(anchor.x,anchor.y,side*.955),.136)
+    for plane in (.6175,.8025):
+        bearing_eye(piston,(eye.x,eye.y,side*plane),.102,.063,.005)
+    # Головка и гайка удерживают палец с обеих сторон вилки.
+    for plane,sign in ((.455,-side),(.965,side)):
+        start=Vector((eye.x,eye.y,side*plane))
+        piston.rod(start,start+Vector((0,0,sign*.020)),.104,6)
+        piston.rod(start+Vector((0,0,sign*.020)),start+Vector((0,0,sign*.033)),.104,6,.086)
+    upper_mounts.append({
+        'side':side,'shaftEndpoint':list(endpoint),'eyeCenter':list(eye),
+        'steelAnchor':list(anchor),'steelRailA':list(rail_a),'steelRailB':list(rail_b),
+        'eyeOuterRadius':.170,'eyeBoreRadius':.073,'bushingOuterRadius':.076,
+        'bushingBoreRadius':.063,'pinRadius':.062,'pinDepth': [.455,.965],
+        'cheekCenters':[.565,.855],'cheekThickness':.100,
+        'anchorRadius':.136,'steelRailRadius':.190,
+    })
+
+
 for builder in builders.values():
     if builder.faces:
         builder.object()
@@ -455,6 +517,7 @@ report={
     'transferredGuardVertices':len(protected),'fastenerInstances':len(bolt_instances),'fastenerUniqueTriangles':len(bolt_instances[0].data.loop_triangles) if bolt_instances else 0,
     'detailGroups':dict(Counter({name:sum(len(ob.data.loop_triangles) for ob in extras.objects if ob.type=='MESH' and ob.data.name==name) for name in {ob.data.name for ob in extras.objects if ob.type=='MESH'}})),
     'instanceFamilies':len(instance_families)+1,
+    'upperRodMounts':upper_mounts,
     'markers':{ob.name:list(ob.location) for ob in base_objects if ob.type=='EMPTY'},
 }
 (OUT/(args.lod+'-source.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
