@@ -1,10 +1,12 @@
 import { useEffect, useMemo } from "react";
+import { useLoader } from "@react-three/fiber";
 import {
-	AdditiveBlending, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute,
-	InstancedBufferGeometry, MeshStandardMaterial, UniformsLib, UniformsUtils,
+	AdditiveBlending, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4,
+	MeshStandardMaterial, type Object3D, UniformsLib, UniformsUtils,
 } from "three";
 
 import { useClockUniform } from "./optics";
+import { FaunaLoader, faunaPart, geometryInLocalSpace, seabedFaunaLodPaths } from "../assets/fauna-loader";
 
 type Clock = {value:number};
 
@@ -51,30 +53,20 @@ trans=exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
 #endif
 `;
 
-function krillGeometry() {
+function krillGeometry(root: Object3D) {
+	root.updateMatrixWorld(true);
+	const source = faunaPart(root, "krill_lod0");
+	const local = geometryInLocalSpace(source);
+	// В разломе течение направлено вдоль Z, размеры экземпляра заданы для прежнего ракурса.
+	const scale = .323;
+	const transform = new Matrix4().makeRotationY(Math.PI / 2).multiply(new Matrix4().makeScale(scale, scale, scale));
+	transform.setPosition(0, 0, -.089);
+	local.applyMatrix4(transform);
 	const geometry = new InstancedBufferGeometry();
-	const xyz:number[]=[], shade:number[]=[], faces:number[]=[];
-	const palette = ['#226c73','#699aa1','#b4c8b6','#9cbcc0','#638c8d','#305553'].map(c=>new Color(c));
-	const rings = [[-.20,.009,.010],[-.13,.020,.028],[-.01,.036,.049],[.072,.039,.046],[.13,.028,.030],[.16,.006,.007]];
-	for(const [z,rx,ry] of rings){
-		for(let k=0;k<6;k++){
-			const a=k*Math.PI/3;
-			xyz.push(Math.sin(a)*rx,Math.cos(a)*ry,z);
-			shade.push(...palette[k].toArray());
-		}
-	}
-	for(let j=1;j<rings.length;j++) for(let k=0;k<6;k++){
-		const a=(j-1)*6+k,b=(j-1)*6+(k+1)%6;faces.push(a,b,a+6,b,b+6,a+6);
-	}
-	function fin(a:number[],b:number[],c:number[]){
-		const i=xyz.length/3;xyz.push(...a,...b,...c);faces.push(i,i+1,i+2);
-		for(let j=0;j<3;j++)shade.push(...palette[j===2?3:0].toArray());
-	}
-	fin([0,.006,-.17],[0,0,-.215],[0,.05,-.27]);
-	fin([0,-.005,-.17],[0,-.045,-.26],[0,0,-.211]);
-	fin([0,.039,.035],[0,.061,-.056],[0,.026,-.105]);
-	geometry.setIndex(faces);geometry.setAttribute('position',new Float32BufferAttribute(xyz,3));
-	geometry.setAttribute('color',new Float32BufferAttribute(shade,3));geometry.computeVertexNormals();
+	geometry.setIndex(local.index);
+	for (const [name, attribute] of Object.entries(local.attributes))
+		geometry.setAttribute(name, attribute);
+	local.dispose();
 	const offsets:number[]=[];
 	let seed=115049;const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 	for(let i=0;i<48;i++)offsets.push(random(),random(),random(),random());
@@ -85,7 +77,8 @@ function krillGeometry() {
 
 export function RiftGlow({time}:{time:Clock}) {
 	const bindClock=useClockUniform(time);
-	const school=useMemo(krillGeometry,[]);
+	const [source] = useLoader(FaunaLoader, seabedFaunaLodPaths);
+	const school = useMemo(() => krillGeometry(source.scene), [source]);
 	useEffect(()=>()=>school.dispose(),[school]);
 	const uniforms=useMemo(()=>({...UniformsUtils.clone(UniformsLib.fog),time}),[time]);
 	return <group name="Сияние боковой стены">
@@ -120,7 +113,7 @@ export function RiftGlow({time}:{time:Clock}) {
 						gl_FragColor=vec4(light,strength*(.40*base+.40*fringe));
 					}`}/>
 		</mesh>
-		<mesh geometry={school} frustumCulled={false}>
+		<mesh name="Rift Antarctic krill LOD 0" geometry={school} frustumCulled={false}>
 			<shaderMaterial ref={bindClock} side={DoubleSide} vertexColors fog uniforms={uniforms}
 				vertexShader={`#include <fog_pars_vertex>
 					uniform float time; attribute vec4 shoal; varying vec3 scales; ${flow}
@@ -139,7 +132,7 @@ export function RiftGlow({time}:{time:Clock}) {
 						vec3 n=normalize(mat3(across,up,forward)*normal);
 						float reflected=pow(max(0.,dot(n,normalize(normalize(cameraPosition-p)+vec3(-.77,.36,-.12)))),10.);
 						float band=exp(-.48*pow(x-glowX(z,time),2.)-.5*pow(y-glowY(z,time),2.));
-						scales=color*(.22+.43*band)+vec3(.24,.68,.50)*(band*reflected);
+						scales=color.rgb*(.22+.43*band)+vec3(.24,.68,.50)*(band*reflected);
 						vec4 mvPosition=viewMatrix*vec4(p,1.);
 						#include <fog_vertex>
 						gl_Position=projectionMatrix*mvPosition;
