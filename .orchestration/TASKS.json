@@ -2680,9 +2680,9 @@
         "HF-06-001"
       ],
       "role": "hf-graphics-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/Ocean.tsx",
@@ -2709,7 +2709,8 @@
       ],
       "stopCondition": "Браузерные ошибки шейдеров, регрессия визуальной читаемости или warmup.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "a44a01a10856f0330a2a0759dc428a42426a1344"
     },
     {
       "id": "HF-08-001",

@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-07",
-  "currentTask": null,
+  "currentTask": "HF-07-001",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -17,10 +17,12 @@
   ],
   "lastAcceptedCommit": "21a694e69fff15f7020ac399d56d7d88d2f18640",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf07_optics"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Начать HF-07-001 с сопоставимых W/P кадров HF-06 и первого измеренного изменения освещения или подводной оптики.",
+  "nextAction": "Снять W/P эталон HF-06. Выполнить первую отдельную пробу воздушной перспективы под водой на текущем FogExp2 и сравнить ключевые планы и время кадра.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
