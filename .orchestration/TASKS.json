@@ -2594,9 +2594,9 @@
         "HF-05-002"
       ],
       "role": "hf-asset-engineer",
-      "status": "review",
+      "status": "in_progress",
       "required": true,
-      "attempts": 2,
+      "attempts": 3,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/seafloor/",
@@ -2653,7 +2653,9 @@
         "review/HF-06/revision2/integrated/gate/e2e.log",
         "review/HF-06/revision2/integrated/gate/clearance.json",
         "review/HF-06/revision2/integrated/rift-comparison.json",
-        "review/HF-06/revision2/integrated/winding-pixel-comparison.json"
+        "review/HF-06/revision2/integrated/winding-pixel-comparison.json",
+        "review/HF-06/rift/revision2/studio/chip-before.png",
+        "review/HF-06/rift/revision2/studio/chip-after.png"
       ],
       "resultingCommit": "e4ab489c4a3c8b378376ae1a6f1b9cfadb3eaa30",
       "inputCommit": "0dc93e0dc75e24dd22683224ae79c2b5c81b920d"
