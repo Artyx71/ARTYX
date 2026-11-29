@@ -42,7 +42,8 @@ if (beaconDistance<18.) {
  float crests=dot(n.xz,axis)+.06*sin(dot(uv,vec2(4.1,7.4))-time*1.62)+.032*micro.x;
  float ripples=.49+.51*sin(13.*along+16.*world.y+2.8*noise(uv*13.));
  float fragments=smoothstep(.52,.91,ripples+1.25*crests)*smoothstep(.62,.93,glint);
- float lampPower=1.+buoyFlash*.65;
+ // Снижаем постоянную яркость следа и ослабляем малые значения импульса.
+ float lampPower=.94+.65*buoyFlash*buoyFlash;
  col+=vec3(3.1,1.40,.38)*glintStrength*attenuation*lampPower;
  col+=vec3(1.12,.52,.14)*band*fragments*(.55+.45*glint)*lampPower;
 }`;

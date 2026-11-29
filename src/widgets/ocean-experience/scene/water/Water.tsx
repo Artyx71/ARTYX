@@ -61,8 +61,10 @@ void main(){
  float eye=cameraPosition.y;
  float rimRadius=lensRadius(eye);
  float rimDistance=length(ray.xz)-rimRadius;
- if(rimDistance<0.)discard;
  vec2 uv=vec2(dot(p,vec2(.89,-.45)),dot(p,vec2(.45,.89)));
+ float pixelFootprint=max(length(dFdx(uv)),length(dFdy(uv)));
+ float rimPixel=clamp(fwidth(rimDistance),.012,.11);
+ if(rimDistance<0.)discard;
  float fade=1.-smoothstep(20.,130.,dist);
  vec2 ripple=uv*vec2(2.9,5.6)-vec2(.23,1.19)*time;
  vec2 micro=texture2D(grain,(ripple+.5)/256.).rg-.5;
@@ -73,21 +75,26 @@ void main(){
  vec2 slope=swellSlope+(.19*micro+.085*fine)*fade*gust;
  slope+=vec2(.037,.074)*sin(4.6*ribbon-1.83*time)*fade;
  slope+=vec2(-.029,.061)*sin(dot(uv,vec2(-3.1,6.8))+2.2*micro.x-2.3*time)*fade*gust;
- float pixelFootprint=max(length(dFdx(uv)),length(dFdy(uv)));
  float resolved=1.-smoothstep(.018,.12,pixelFootprint);
  vec2 breeze=uv*vec2(13.,27.)+vec2(-.44,2.35)*time;
  vec2 capillarySlope=texture2D(grain,(breeze+.5)/256.).rg-.5;
  slope+=resolved*fade*(.062*capillarySlope+vec2(.014,.026)*cos(breeze.y+3.7*micro.y));
  vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 refl=reflect(incident,n);
- float incidence=clamp(abs(dot(n,incident)),0.,1.);
- float fresnel=.025+.935*pow(1.-incidence,4.6);
+ float facing=dot(n,incident);
+ float incidence=clamp(abs(facing),0.,1.);
+ float beaconView=lanternView();
+ // На открытой воде отражение диэлектрика усиливается на скользящих углах.
+ // У буя сохраняется профиль моря исходного клипа.
+ float fresnel=mix(.0204,.025,beaconView)
+   +mix(.9796,.935,beaconView)*pow(1.-incidence,mix(5.,4.6,beaconView));
  vec3 reflectColor=sky(vec3(refl.x,abs(refl.y),refl.z));
  float kz=(-24.-world.z)/min(-.01,refl.z);
  vec3 projected=world+refl*kz;
  vec4 clip=reflectionVP*vec4(projected,1.);
  vec2 mirrorUV=clip.xy/max(.001,clip.w)*.5+.5;
- if(eye>-.4 && kz>0. && all(greaterThan(mirrorUV,vec2(0.))) && all(lessThan(mirrorUV,vec2(1.)))){
+ if(eye>-.4 && refl.z<-.01 && kz>0. && clip.w>0.
+     && all(greaterThan(mirrorUV,vec2(0.))) && all(lessThan(mirrorUV,vec2(1.)))){
    vec4 ice=texture2D(iceReflection,mirrorUV,.75+1.6*(1.-resolved)+.85*front);
    reflectColor=mix(reflectColor,ice.rgb,ice.a);
  }
@@ -103,7 +110,8 @@ void main(){
   col*=1.-.31*occlusion*(1.-.47*fresnel);
   if(fade>0.){
   float lace=fbm(uv*vec2(2.4,5.1)-vec2(.15,1.21)*time);
-  float breaking=smoothstep(.31,.55,world.y+.16*noise(uv*.82-.31*time));
+  float crest=world.y+.16*noise(uv*.82-.31*time);
+  float breaking=smoothstep(mix(.27,.31,beaconView),.55,crest);
   float froth=breaking*smoothstep(.41,.67,lace);
   float capillary=pow(clamp(1.-incidence*2.5,0.,1.),7.)*smoothstep(.35,.71,lace);
   col+=vec3(.14,.16,.15)*capillary*fade;
@@ -113,19 +121,22 @@ void main(){
   }
   float glitter=pow(max(0.,dot(refl,normalize(vec3(-.19,.32,-.93)))),330.);
   col+=vec3(.53,.59,.62)*glitter*(.5+.5*resolved);
-  col*=mix(vec3(1.),vec3(.56,.74,.79),lanternView());
+  col*=mix(vec3(1.),vec3(.56,.74,.79),beaconView);
   ${buoyGlint}
  } else {
   vec3 underside=mix(vec3(.018,.10,.128),vec3(.40,.60,.62),
      clamp(.29+incident.y*.75+.72*n.z+.36*n.x,0.,1.));
-  float window=pow(max(0.,dot(incident,n)),3.);
-  col=mix(underside,reflectColor,.24*window);
+  float window=max(0.,facing);
+  col=mix(underside,reflectColor,.24*window*window*window);
  }
- float meniscus=exp(-max(0.,rimDistance)*4.4)*smoothstep(.2,1.4,rimRadius);
- col=mix(col,mix(vec3(.021,.093,.107),vec3(.58,.72,.71),fresnel),.63*meniscus);
+ // Смешиваем тонкую кромку гребня в том же проходе, с шириной по экранному следу.
+ float rimPresence=smoothstep(.2,1.4,rimRadius);
+ float meniscus=(1.-smoothstep(0.,.22+rimPixel,rimDistance))*rimPresence;
+ col=mix(col,mix(vec3(.035,.12,.135),vec3(.41,.57,.59),fresnel),.34*meniscus);
+ float rimCoverage=mix(1.,smoothstep(0.,rimPixel,rimDistance),rimPresence);
  float transmission=(1.-smoothstep(.0,1.1,abs(eye)))*(1.-smoothstep(3.,20.,dist));
  float distantWindow=1.-smoothstep(42.,127.,dist)*smoothstep(.45,3.5,-eye);
- gl_FragColor=vec4(col,(1.-transmission*.44)*distantWindow);
+ gl_FragColor=vec4(col,(1.-transmission*.44)*distantWindow*rimCoverage);
  #include <fog_fragment>
 }
 `;

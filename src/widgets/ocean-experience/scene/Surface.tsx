@@ -25,6 +25,9 @@ type Props={
 	children:(surface:SurfaceState)=>ReactNode;
 };
 
+// Длительность перехода opacity у .buoy-film и начальная фаза исходного клипа.
+const filmFadeMs=350, filmPhase=.45;
+
 export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFailure,children}:Props){
 	const {gl,scene,size}=useThree();
 	const clouds=useLoader(TextureLoader,skyPath), env=useLoader(HDRLoader,lightPath);
@@ -80,12 +83,50 @@ export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFa
 		active.current=true;
 		return ()=>{active.current=false;};
 	},[]);
+	const filmFrame=useRef<number|null>(null);
+	const fadeStart=useRef<number|null>(null);
+	const stopFilmFrames=useRef<(()=>void)|null>(null);
+	useEffect(()=>{
+		const element=introVideo.current;
+		if(fixture!==null || typeof element?.requestVideoFrameCallback!=="function"
+			|| typeof element.cancelVideoFrameCallback!=="function")return;
+		const film=element;
+		let handle=film.requestVideoFrameCallback(onFrame);
+		function onFrame(_:number,frame:VideoFrameCallbackMetadata){
+			if(!film.seeking)filmFrame.current=frame.mediaTime;
+			handle=film.requestVideoFrameCallback(onFrame);
+		}
+		function reset(){
+			filmFrame.current=null;
+		}
+		// При смене ориентации источник перезагружается на том же элементе.
+		function reload(){
+			reset();
+			film.cancelVideoFrameCallback(handle);
+			handle=film.requestVideoFrameCallback(onFrame);
+		}
+		film.addEventListener("emptied",reload);
+		film.addEventListener("seeking",reset);
+		const stop=()=>{
+			if(stopFilmFrames.current!==stop)return;
+			stopFilmFrames.current=null;
+			film.cancelVideoFrameCallback(handle);
+			film.removeEventListener("emptied",reload);
+			film.removeEventListener("seeking",reset);
+			reset();
+		};
+		stopFilmFrames.current=stop;
+		return stop;
+	},[introVideo,fixture]);
 	useFrame((_,dt)=>{
 		if(document.hidden) return;
-		// До поворота часы воды совпадают с фазой кадра, выведенного видеокомпозитором.
+		if(turn.current>0 && fadeStart.current===null)fadeStart.current=performance.now();
+		const overlapping=turn.current<1 && (fadeStart.current===null || performance.now()-fadeStart.current<filmFadeMs);
+		if(!overlapping)stopFilmFrames.current?.();
+		// Во время перекрытия часы идут по кадру, переданному видеокомпозитору.
 		const film=introVideo.current;
-		const filmTime=turn.current===0 && film && !film.paused && film.readyState>=2
-			? .45 + film.currentTime : null;
+		const filmTime=overlapping && film?.dataset.playing==="true" && film.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA
+			? filmPhase+(filmFrame.current ?? film.currentTime) : null;
 		time.value=fixture ?? filmTime ?? time.value + Math.min(.055,dt);
 	},-3);
 	const firstPaint=useRef(false);

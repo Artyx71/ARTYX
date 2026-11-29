@@ -34,7 +34,7 @@ void main(){
  vec3 dir=normalize(world-cameraPosition);
  float d=-cameraPosition.y;
  float edge=sightlineThroughSurface(dir,time);
- float up=smoothstep(-.055,.055,edge);
+ float up=smoothstep(-.037,.037,edge);
  if(up>=1.) {gl_FragColor=vec4(sky(dir),1.);return;}
  vec3 water=seaMist(dir,max(0.,d));
  // Встречный рассеянный свет в открытой воде за седловиной подчёркивает силуэт корпуса.
@@ -141,6 +141,16 @@ void main(){
  submerged+=vec3(.16,.52,.55)*(causticNet+subsurface*.045);
  submerged+=vec3(.145,.41,.43)*transmission*(.47+faults*.56);
  submerged+=vec3(.19,.37,.37)*fracture*(.20+.30*transmission);
+ #ifndef MIRRORED_ICE
+ // Под верхним светом ближайшие сколы рассеивают больше света, трещины сохраняют тень.
+ if(cameraPosition.y<0. && cameraPosition.y>-13. && p.y<tide+.38){
+   float nearFace=1.-smoothstep(22.,43.,distance(p,cameraPosition));
+   float upperLight=1.-smoothstep(1.,13.,depth);
+   float facet=smoothstep(-.13,.72,exposure);
+   float layering=(.14+.86*facet)*(.45+.55*pocket)-.25*breakLine-.18*recess;
+   submerged+=vec3(.05,.118,.13)*layering*nearFace*upperLight*smoothstep(0.,1.6,-cameraPosition.y);
+ }
+ #endif
  float deepLight=smoothstep(15.,29.,depth);
  float fractureLight=.20+.80*max(0.,dot(n,normalize(vec3(-.46,.72,.39))));
  float opening=iceOpening(p,time);
@@ -199,6 +209,14 @@ void main(){
 
  float underBank=smoothstep(-57.,-49.,world.y);
  col+=iceOpening(world,time)*underBank*vec3(.05,.19,.205)*(.32+.71*l)*(.36+pebble);
+ // Рассеянный свет над бровкой проявляет только ближние грани склона.
+ float cameraDepth=-cameraPosition.y;
+ if(cameraDepth>61. && cameraDepth<96. && dist<27.){
+   float nearSlope=1.-smoothstep(9.,27.,dist);
+   float downSlope=smoothstep(61.,70.,cameraDepth)*(1.-smoothstep(82.,96.,cameraDepth));
+   float facets=smoothstep(.24,.89,l)*(.68+.32*shale)*(1.+.25*strata);
+   col+=vec3(.019,.037,.042)*facets*nearSlope*downSlope;
+ }
  gl_FragColor=vec4(col,1.);
  #include <fog_fragment>
  // Дальний край сетки грунта растворяется в том же рассеянном свете, что и открытая вода.
