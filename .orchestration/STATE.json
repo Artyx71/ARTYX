@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-04",
-  "currentTask": "HF-04-033",
+  "currentTask": "HF-04-034",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -15,12 +15,11 @@
   "lastAcceptedCommit": "a5d3f6644c156db7f5a4af89831bbbe723fdcc3f",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf04_independent",
-    "/root/hf04_whale_detail"
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "На 4185 обновлённая фауна. D6bd0f8 Check 11/11, E2E 14/14. W p95 33,4 мс, P до 16,8 мс, передача 14,924/14,602 МБ. Упаковка прежних сканов освобождает около 1,15 МБ; проверить её в браузере и продолжить графическое профилирование.",
+  "nextAction": "На 4185 доступен 49b7181 с полной геометрией и отсечением пустого света. Check, E2E 14/14, 20 кадров W/P без регрессии. Идёт точный baseline/profile и независимая оценка.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

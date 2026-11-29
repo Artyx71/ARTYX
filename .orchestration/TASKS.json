@@ -1789,7 +1789,9 @@
       "evidence": [
         "review/HF-04/double-detail/fish/revision2/semantic-report.json",
         "review/HF-04/double-detail/fish/revision2/runtime-compression.json",
-        "review/HF-04/double-detail/fish/revision2/studio/silver-fish-head-after.png"
+        "review/HF-04/double-detail/fish/revision2/studio/silver-fish-head-after.png",
+        "review/HF-04/double-detail/fish/revision2/tail-042/render-resume.exit",
+        "review/HF-04/double-detail/fish/revision2/tail-096/render.exit"
       ],
       "resultingCommit": "6c36767e782d41ee3167b7886ea778420703d4ea",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
@@ -1838,7 +1840,9 @@
       "stopCondition": "Получен воспроизводимый видимый выигрыш и сохранены контракты либо объяснено существенное отклонение.",
       "evidence": [
         "review/HF-04/double-detail/gull/wing-detail.jpg",
-        "review/HF-04/double-detail/medusa/final-preview.jpg"
+        "review/HF-04/double-detail/medusa/final-preview.jpg",
+        "review/HF-04/double-detail/gull/REPORT.md",
+        "review/HF-04/double-detail/medusa/REPORT.md"
       ],
       "resultingCommit": "46d2d39845968b8446bfddcd7039ce45047eac44",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
@@ -1886,7 +1890,10 @@
       "evidence": [
         "review/HF-04/double-detail/benthos/contracts.json",
         "review/HF-04/double-detail/benthos/comparison-review.jpg",
-        "review/HF-04/double-detail/benthos/staging/manifest.json"
+        "review/HF-04/double-detail/benthos/staging/manifest.json",
+        "review/HF-04/double-detail/close-browser/isolated-W.jpg",
+        "review/HF-04/double-detail/close-browser/isolated-P.jpg",
+        "review/HF-04/double-detail/close-browser/isolated-frames.json"
       ],
       "resultingCommit": "0a6c18ec4090b3f4fb8db8f45823c182bbc4f2ea",
       "inputCommit": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0"
@@ -1997,13 +2004,16 @@
         "HF-04-017"
       ],
       "role": "hf-performance-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/models/pack_scene_meshopt.mjs",
-        "public/models/",
+        "public/models/rift.glb",
+        "public/models/coastal-shelf.glb",
+        "public/models/wreck-exterior.glb",
+        "public/models/wreck-interior.glb",
         "src/widgets/ocean-experience/Ocean.tsx",
         "src/widgets/ocean-experience/scene/assets/fauna-loader.ts",
         "src/widgets/ocean-experience/scene/environment/CoastalShelf.tsx",
@@ -2016,7 +2026,11 @@
         "src/widgets/ocean-experience/scene/environment/CoastalShelf.tsx",
         "src/widgets/ocean-experience/scene/environment/Rift.tsx",
         "src/widgets/ocean-experience/scene/wreck/Wreck.tsx",
-        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md",
+        "public/models/rift.glb",
+        "public/models/coastal-shelf.glb",
+        "public/models/wreck-exterior.glb",
+        "public/models/wreck-interior.glb"
       ],
       "prohibitedModifications": [
         "Полигоны, UV-развёртка и материалы фауны, расположение объектов, существующие байты карт, маркеры, клипы и ритм сцены."
@@ -2035,9 +2049,64 @@
         "Разбор геометрии и анимации старых/новых GLB, GLSL/сценовые кадры, сеть exact SHA."
       ],
       "stopCondition": "Пакеты проходят сравнение формы и актуальный сетевой предел.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        "review/HF-04/double-detail/transfer/REPORT.md",
+        "review/HF-04/double-detail/transfer/geometry-errors.json",
+        "review/HF-04/double-detail/transfer/production/network.json",
+        "review/HF-04/double-detail/transfer/fixture/scene-stats.json",
+        "review/HF-04/double-detail/transfer/production/preview-switch.log",
+        "review/HF-04/double-detail/transfer/base-path/production/network.json",
+        "review/HF-04/double-detail/transfer/fixture/image-difference.json",
+        "review/HF-04/double-detail/optimized/gate/e2e.log"
+      ],
+      "resultingCommit": "d91c519b97ba1c5716f324a522cef05987ec5b7d",
       "inputCommit": "d6bd0f8dd6f765a9ad40a575fa19a672294cb045"
+    },
+    {
+      "id": "HF-04-034",
+      "phase": "HF-04",
+      "objective": "Пропустить точечные и направленные источники без вклада в PBR-кадр.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-032"
+      ],
+      "role": "hf-graphics-engineer",
+      "status": "review",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/warmup.ts",
+        "src/widgets/ocean-experience/scene/assets/direct-light.ts"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/warmup.ts",
+        "src/widgets/ocean-experience/scene/assets/direct-light.ts"
+      ],
+      "prohibitedModifications": [
+        "Геометрия, материалы, яркость, маршруты, порядок прогрева и итоговый цвет активных источников."
+      ],
+      "requiredSkills": [
+        "artyx-shaders",
+        "artyx-performance",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "MeshStandard/Physical с прежними расширениями сохраняют настоящий вклад света и тени, численность источников и штатный прогрев.",
+        "Подтверждены идентичные сценовые счётчики и вид, холодный/тёплый старт и экономия GPU W."
+      ],
+      "requiredEvidence": [
+        "GLSL-проба, W/P и измерения на интегрированном SHA."
+      ],
+      "stopCondition": "Есть сопоставимая экономия без регрессии вида или вывод опыта записан.",
+      "evidence": [
+        "review/HF-04/double-detail/lighting/comparison.json",
+        "review/HF-04/double-detail/optimized/fixture/image-difference.json",
+        "review/HF-04/double-detail/optimized/gate/manifest.txt",
+        "review/HF-04/double-detail/optimized/gate/e2e.log"
+      ],
+      "resultingCommit": "49b7181f538fb96c35fa9007f0360872fd204ca8",
+      "inputCommit": "d91c519b97ba1c5716f324a522cef05987ec5b7d"
     },
     {
       "id": "HF-04-009",
@@ -2072,12 +2141,13 @@
         "HF-04-030",
         "HF-04-031",
         "HF-04-032",
-        "HF-04-033"
+        "HF-04-033",
+        "HF-04-034"
       ],
       "role": "hf-graphics-engineer",
       "status": "failed",
       "required": true,
-      "attempts": 2,
+      "attempts": 3,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/creatures/",
@@ -2134,7 +2204,8 @@
         "review/HF-04/double-detail/gate/manifest.txt",
         "review/HF-04/double-detail/gate/data/desktop-baseline.json",
         "review/HF-04/double-detail/gate/data/portrait-baseline.json",
-        "review/HF-04/double-detail/fixture/scene-stats.json"
+        "review/HF-04/double-detail/fixture/scene-stats.json",
+        "review/HF-04/double-detail/independent/REPORT.md"
       ],
       "resultingCommit": null,
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
