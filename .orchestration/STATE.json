@@ -5,14 +5,16 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-00",
-  "currentTask": null,
+  "currentTask": "HF-00-002",
   "acceptedPhases": [],
   "lastAcceptedCommit": null,
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf00_measure"
+  ],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Запустить HF-00-002: контрольные кадры, замеры и обе ветки.",
+  "nextAction": "Кадры и обе ветки записаны. Завершить замеры HF-00-002 и передать фазу независимому reviewer.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

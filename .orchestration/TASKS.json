@@ -50,9 +50,9 @@
         "HF-00-001"
       ],
       "role": "hf-performance-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         ".orchestration/reports/",
@@ -80,8 +80,12 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Штатная сборка и сравнимые замеры отсутствуют либо известный дефект лишает сценарий baseline.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        ".orchestration/reports/HF-00-FRAMES.md",
+        "review/HF-00/voyage/timeline.json"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "d79d5d0794fc71415251b33632d7116a0543b15b"
     },
     {
       "id": "HF-01-001",
