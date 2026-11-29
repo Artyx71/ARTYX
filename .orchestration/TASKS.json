@@ -1255,7 +1255,7 @@
         "HF-04-016"
       ],
       "role": "hf-performance-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -1289,7 +1289,10 @@
       "stopCondition": "Стоимость и световые контракты входят в утверждённый gate.",
       "evidence": [
         "review/HF-04/gate/expanded-fe02e6f/thresholds.log",
-        "review/HF-04/warmup/05aab38-target-default.json"
+        "review/HF-04/warmup/05aab38-target-default.json",
+        "review/HF-04/max-fauna/gate-performance/data/desktop-baseline.json",
+        "review/HF-04/max-fauna/gate-performance/data/portrait-baseline.json",
+        "review/HF-04/max-fauna/gate-performance/power.log"
       ],
       "resultingCommit": "05aab3888c514209da93e347dc0e3224260db549",
       "inputCommit": "929ad8d8d49a4419d89a18ed42f4cd6e4833e4e0"
@@ -1558,6 +1561,88 @@
       "inputCommit": "e2884e8f62d2dd295b531458325cf29992f41b02"
     },
     {
+      "id": "HF-04-024",
+      "phase": "HF-04",
+      "objective": "Снизить стоимость вершинной деформации сельди и сайки с прежним гребком и полной геометрией.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-022"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/creatures/fish-lod.ts",
+        "src/widgets/ocean-experience/scene/creatures/fish.ts"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/creatures/fish-lod.ts",
+        "src/widgets/ocean-experience/scene/creatures/fish.ts",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Состав экземпляров, треугольники LOD 0, маршрут, свет и форма ассетов в видимом кадре."
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-shaders",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Фаза и геометрия рыб совпадают в сопоставимых кадрах, в движении сохранены деформация и исходные особенности каждой особи.",
+        "Измерены p95 и полная стоимость S3/S4 без смены геометрии."
+      ],
+      "requiredEvidence": [
+        "Сопоставимые W/P и проверка непрерывности деформации на тех же исходных формах."
+      ],
+      "stopCondition": "Получена сопоставимая экономия кадров или документирован результат эксперимента.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "c9434011baaa5c29c6b52ec851e1d212cdf7e18d"
+    },
+    {
+      "id": "HF-04-025",
+      "phase": "HF-04",
+      "objective": "Снизить стоимость колоний бентоса с сохранением моделей, пор и локального течения.",
+      "priority": 1,
+      "dependencies": [
+        "HF-04-022"
+      ],
+      "role": "hf-performance-engineer",
+      "status": "in_progress",
+      "required": true,
+      "attempts": 1,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx"
+      ],
+      "relevantFiles": [
+        "src/widgets/ocean-experience/scene/environment/Benthos.tsx",
+        "docs/high-fidelity/PERFORMANCE_BUDGETS.md"
+      ],
+      "prohibitedModifications": [
+        "Состав экземпляров, треугольники LOD 0, маршрут, свет и форма ассетов в видимом кадре."
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-shaders",
+        "artyx-visual-review"
+      ],
+      "acceptance": [
+        "Положение, треугольники, материалы и течение сохраняются.",
+        "Сопоставимые замеры S4/S9/S10 показывают стоимость до и после."
+      ],
+      "requiredEvidence": [
+        "Сопоставимые W/P и проверка непрерывности деформации на тех же исходных формах."
+      ],
+      "stopCondition": "Получена сопоставимая экономия кадров или документирован результат эксперимента.",
+      "evidence": [],
+      "resultingCommit": null,
+      "inputCommit": "c9434011baaa5c29c6b52ec851e1d212cdf7e18d"
+    },
+    {
       "id": "HF-04-009",
       "phase": "HF-04",
       "objective": "Подключить Blender LOD в действующую сцену и повторно принять HF-04 по качеству, поведению и бюджету.",
@@ -1580,12 +1665,14 @@
         "HF-04-020",
         "HF-04-021",
         "HF-04-022",
-        "HF-04-023"
+        "HF-04-023",
+        "HF-04-024",
+        "HF-04-025"
       ],
       "role": "hf-graphics-engineer",
-      "status": "pending",
+      "status": "failed",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/scene/creatures/",
@@ -1634,7 +1721,11 @@
         "review/HF-04/revision-2/gate/manifest.txt",
         "review/HF-04/max-fauna/gate/manifest.txt",
         "review/HF-04/independent-review/5d2e31f-wide-before-after.jpg",
-        "review/HF-04/independent-review/5d2e31f-tall-before-after.jpg"
+        "review/HF-04/independent-review/5d2e31f-tall-before-after.jpg",
+        "review/HF-04/max-fauna/gate-performance/manifest.txt",
+        "review/HF-04/max-fauna/gate-performance/thresholds.log",
+        "review/HF-04/max-fauna/voyage/wide/timeline.json",
+        "review/HF-04/max-fauna/voyage/tall/timeline.json"
       ],
       "resultingCommit": null,
       "inputCommit": "fe02e6f02d7f74e3ed33d42e2be082efc7cb059e"
