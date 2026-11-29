@@ -11,7 +11,16 @@ parser.add_argument('--modules', required=True, help='Каталог node_module
 parser.add_argument('--staging', default='review/HF-02/staging')
 parser.add_argument('--evidence', default='review/HF-02/asset')
 args = parser.parse_args()
-staging, evidence = Path(args.staging), Path(args.evidence)
+staging, evidence = Path(args.staging).resolve(), Path(args.evidence).resolve()
+repeat = (evidence / 'repeat').resolve()
+if staging == repeat:
+    parser.error('Для двух сборок нужны разные каталоги staging и repeat')
+
+expected = ['build-report.json']
+for lod in range(3):
+    expected.append(f'pilot-lod{lod}.glb')
+    expected.extend(f'pilot-lod{lod}-{kind}.png' for kind in ('basecolor', 'normal', 'roughness'))
+
 evidence.mkdir(parents=True,exist_ok=True)
 cli = ['npm','exec','--offline','--package=@gltf-transform/cli@4.5.0','--','gltf-transform']
 commands = []
@@ -22,16 +31,31 @@ def run(label, command):
     (evidence/'commands.json').write_text(json.dumps(commands,indent=2)+'\n')
     if result.returncode:
         raise SystemExit(f'Остановка: {label}, код {result.returncode}')
-for label, directory in [('build-a',staging),('build-b',evidence/'repeat')]:
-    run(label,[args.blender,'--factory-startup','-b','--python-exit-code','1','-P','art/pipeline/build_pilot.py','--','--out',str(directory)])
+
+
+def output_signature(path):
+    try:
+        status = path.stat()
+    except FileNotFoundError:
+        return None
+    return (status.st_dev, status.st_ino, status.st_mtime_ns)
+
+
+for label, directory in [('build-a', staging), ('build-b', repeat)]:
+    previous = {name: output_signature(directory / name) for name in expected}
+    run(label, [
+        args.blender, '--factory-startup', '-b', '--python-exit-code', '1',
+        '-P', 'art/pipeline/build_pilot.py', '--', '--out', str(directory),
+    ])
+    for name in expected:
+        current = output_signature(directory / name)
+        if current is None or current == previous[name]:
+            raise SystemExit(f'Остановка: {label} не записал заново результат {name}')
+
 rows = []
-expected = ['build-report.json']
-for lod in range(3):
-    expected.append(f'pilot-lod{lod}.glb')
-    expected.extend(f'pilot-lod{lod}-{kind}.png' for kind in ('basecolor', 'normal', 'roughness'))
 for name in sorted(expected):
     file = staging / name
-    other = evidence / 'repeat' / name
+    other = repeat / name
     if not file.is_file() or not other.is_file():
         raise SystemExit(f'Отсутствует ожидаемый результат: {name}')
     first_hash = hashlib.sha256(file.read_bytes()).hexdigest()
