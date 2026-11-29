@@ -19,6 +19,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { prepareAudio } from "./audio/assets";
+import { FaunaLoader, whaleLodPaths } from "./scene/assets/fauna-loader";
 import { buoyModelPath } from "./scene/buoy/Buoy";
 import { buoyCamera } from "./scene/buoy/pose";
 import { ascentChapter, ascentPose, type AscentOrigin } from "./scene/camera/ascent";
@@ -47,6 +48,7 @@ function fetchAssets(small:boolean) {
 	useLoader.preload(TextureLoader,skyTexture(small));
 	useLoader.preload(HDRLoader,lightMapPath);
 	for(const path of models) useLoader.preload(GLTFLoader,path);
+	useLoader.preload(FaunaLoader,whaleLodPaths);
 }
 function clearAssets(){
 	useLoader.clear(TextureLoader,terrainMaps);
@@ -54,6 +56,7 @@ function clearAssets(){
 	useLoader.clear(TextureLoader,skyTexture(false));
 	useLoader.clear(HDRLoader,lightMapPath);
 	for(const path of models) useLoader.clear(GLTFLoader,path);
+	useLoader.clear(FaunaLoader,whaleLodPaths);
 }
 type Ref<T>={readonly current:T};
 type Props = {

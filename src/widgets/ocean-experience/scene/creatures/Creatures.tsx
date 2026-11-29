@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import { makeWhale, makeGull, swimPose } from "./anatomy";
+import { bindWhaleLods } from "./whale-lod";
+import { FaunaLoader, whaleLodPaths } from "../assets/fauna-loader";
 import { fishGeometry, fishMaterial } from "./fish";
 import { surfaceGust } from "../water/wind";
 import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
@@ -52,10 +54,11 @@ const jellyPos = [
 	[1.7, -37, -8, 0.78],
 	[-9, -30, -6, 0.61],
 ];
-function buildAnimals(count: number) {
+function buildAnimals(count: number, closeWhale: T.Object3D, distantWhale: T.Object3D) {
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
+	const whaleLods = bindWhaleLods(whale, closeWhale, distantWhale);
 	const gulls = Array.from({ length: gullCount }, (_, i) => makeGull(i === 0));
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
 		const jelly = makeJelly(i === 0, i === 0);
@@ -111,6 +114,7 @@ function buildAnimals(count: number) {
 		bottomFish,
 		distant,
 		whale,
+		whaleLods,
 		gulls,
 		jellies,
 		school,
@@ -122,7 +126,11 @@ function buildAnimals(count: number) {
 
 export default function Creatures({ position, bridge, clock, balanced, warming }: { balanced: boolean; warming: boolean; position: number; bridge: boolean; clock?: { value: number } }) {
 	const count = balanced ? 76 : 156;
-	const animals = useMemo(() => buildAnimals(count), [count]);
+	const [closeWhale, distantWhale] = useLoader(FaunaLoader, whaleLodPaths);
+	const animals = useMemo(
+		() => buildAnimals(count, closeWhale.scene, distantWhale.scene),
+		[count, closeWhale, distantWhale],
+	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
 		[],
@@ -222,6 +230,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 	}, [input]);
 	useEffect(
 		() => () => {
+			animals.whaleLods.dispose();
 			animals.root.traverse((obj) => {
 				if (obj instanceof T.Mesh || obj instanceof T.LineSegments) {
 					obj.geometry.dispose();
@@ -326,7 +335,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 		// Единый мировой путь проходит к окнам в дальней части оборота, смена главы его не переносит.
 		// Первый спуск открывает проход. Курс продолжается по собственным часам при любой дальнейшей прокрутке.
 		if (!warming && s.whaleEpoch === null && position > .42) s.whaleEpoch = now + 3.8;
-		const whaleTime = fixture ?? (s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
+		const whaleTime = fixture ?? (warming ? 2.45 : s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
 		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;
 		if (whale.group.visible) {
@@ -336,6 +345,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming }
 				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
 				"YXZ",
 			);
+			animals.whaleLods.select(camera, position > 1.25 && position < 3);
 			swimPose(whale, phase, strokeEffort(whaleTime), whale.group.rotation.x);
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);

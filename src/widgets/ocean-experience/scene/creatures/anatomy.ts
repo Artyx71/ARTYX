@@ -364,7 +364,8 @@ export function makeWhale(clock = { value: 0 }) {
 	}
 	const details = mergeGeometries(features);
 	for (const part of features) part.dispose();
-	group.add(new T.Mesh(details, material));
+	const headDetails = new T.Mesh(details, material);
+	group.add(headDetails);
 	setWhaleBodyMorphs(hull.geometry);
 	hull.updateMorphTargets();
 	const lobes = flukes.children as T.Mesh[];
@@ -377,7 +378,7 @@ export function makeWhale(clock = { value: 0 }) {
 	});
 	hull.name = "humpback_body";
 	flukes.name = "flukes";
-	return { group, hull, flukes, flippers, lobes, dorsalFin };
+	return { group, hull, flukes, flippers, lobes, dorsalFin, headDetails };
 }
 
 function tailWave(x: number, phase: number) {
