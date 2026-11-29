@@ -1,4 +1,4 @@
-import { Mesh, MeshStandardMaterial, type Object3D } from "three";
+import { type Material, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import { geometryInLocalSpace } from "../assets/fauna-loader";
 import { type makeWhale, setWhaleBodyMorphs, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
 
@@ -6,6 +6,7 @@ export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object
 	whale.group.updateMatrixWorld(true);
 	model.updateMatrixWorld(true);
 	const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+	const replaced = new Set<Material>();
 	const targets: [string, Mesh][] = [
 		["humpback_body", whale.hull],
 		["dorsal_fin", whale.dorsalFin],
@@ -15,11 +16,12 @@ export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object
 		["fluke_blade_1", whale.lobes[1]],
 		["head_details", whale.headDetails],
 	];
-	const parts = targets.map(([name, target]) => {
+	for (const [name, target] of targets) {
 		const source = model.getObjectByName(name);
 		if (!(source instanceof Mesh) || !(source.material instanceof MeshStandardMaterial))
 			throw new Error(`В LOD 0 горбача отсутствует часть ${name}`);
-		const original = { target, geometry: target.geometry, material: target.material };
+		target.geometry.dispose();
+		for (const material of Array.isArray(target.material) ? target.material : [target.material]) replaced.add(material);
 		const geometry = geometryInLocalSpace(source, target);
 		if (target === whale.hull) setWhaleBodyMorphs(geometry);
 		if (whale.lobes.includes(target)) setWhaleFlukeMorph(geometry);
@@ -29,16 +31,17 @@ export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object
 		target.geometry = geometry;
 		target.material = material;
 		target.updateMorphTargets();
-		return original;
-	});
+	}
+	for (const material of replaced) material.dispose();
 	for (const crease of whale.mouthCreases) crease.visible = false;
 	whale.group.userData.lod = 0;
 	return {
 		dispose() {
-			for (const { target, geometry, material } of parts) {
+			for (const [, target] of targets)
 				target.geometry.dispose();
-				target.geometry = geometry;
-				target.material = material;
+			for (const crease of whale.mouthCreases) {
+				crease.geometry.dispose();
+				for (const material of Array.isArray(crease.material) ? crease.material : [crease.material]) material.dispose();
 			}
 			for (const material of materials.values()) material.dispose();
 		},
