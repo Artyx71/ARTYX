@@ -5,10 +5,9 @@ import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import { makeWhale, swimPose } from "./anatomy";
 import { bindWhaleLod0 } from "./whale-lod";
-import { bindFishLods } from "./fish-lod";
+import { makeFishBatch } from "./fish-lod";
 import { gullLodPaths, makeGulls } from "./gull-lod";
 import { FaunaLoader, fishLodPaths, whaleLodPaths } from "../assets/fauna-loader";
-import { fishGeometry, fishMaterial } from "./fish";
 import { surfaceGust } from "../water/wind";
 import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
 import { hatchFishPose } from "./hatch-course";
@@ -50,6 +49,8 @@ const gullDistance = gullFlight.getLength();
 const shipRotation = new T.Quaternion().setFromEuler(new T.Euler(...SHIP_ROTATION));
 const shipOrigin = new T.Vector3(...SHIP_ORIGIN);
 const gullCount = 5;
+const schoolOrigin = new T.Vector3(0, schoolHeight, schoolDepth);
+const distantOrigin = new T.Vector3(-2, schoolHeight + 1.7, schoolDepth - 10);
 const jellyPos = [
 	[-1.71, -33.17, 16.15, .96],
 	[6.5, -33, -3, 0.85],
@@ -60,88 +61,50 @@ function buildAnimals(
 	count: number,
 	whaleModel: T.Object3D,
 	fishModels: [T.Object3D, T.Object3D],
-	gullModels: [T.Object3D, T.Object3D],
-	jellyModels: [T.Object3D, T.Object3D],
+	gullModel: T.Object3D,
+	jellyModel: T.Object3D,
 ) {
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
 	const whaleLods = bindWhaleLod0(whale, whaleModel, swim);
-	const gulls = makeGulls(gullCount, ...gullModels);
-	const litJellies = jellyLodFactory(...jellyModels, "shallow");
-	const dimJellies = jellyLodFactory(...jellyModels, "water");
+	const gulls = makeGulls(gullCount, gullModel);
+	const litJellies = jellyLodFactory(jellyModel, "shallow");
+	const dimJellies = jellyLodFactory(jellyModel, "water");
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
-		const jelly = (i === 0 ? litJellies : dimJellies).create(i === 0);
+		const jelly = (i === 0 ? litJellies : dimJellies).create();
 		jelly.group.name = i === 0 ? "Moon jelly" : `Moon jelly ${i}`;
 		jelly.group.position.set(x, y, z);
 		jelly.group.scale.setScalar(scale);
 		return jelly;
 	});
 	const fish = makeSchool(count);
-	const fishMat = fishMaterial(swim);
-	const school = new T.InstancedMesh(
-		fishGeometry("herring", false),
-		fishMat,
-		count - foregroundCount(count),
-	);
-	const closeFish = new T.InstancedMesh(fishGeometry("herring"), fishMat, foregroundCount(count));
-	closeFish.name = "Atlantic herring";
-	closeFish.frustumCulled = false;
-	closeFish.instanceMatrix.setUsage(T.DynamicDrawUsage);
-	closeFish.position.set(0, schoolHeight, schoolDepth);
-	const bottomFish = new T.InstancedMesh(
-		fishGeometry("cod"),
-		fishMaterial(swim, true),
-		count < 100 ? 4 : 7,
-	);
-	bottomFish.name = "Polar cod";
-	bottomFish.frustumCulled = false;
-	bottomFish.instanceMatrix.setUsage(T.DynamicDrawUsage);
-	const capacity = count < 100 ? 2 : 3;
-	const herringLods = bindFishLods(closeFish, fishModels[0], swim, false, capacity);
-	const codLods = bindFishLods(bottomFish, fishModels[1], swim, true, capacity);
-	school.instanceMatrix.setUsage(T.DynamicDrawUsage);
-	school.frustumCulled = false;
-	school.position.set(0, schoolHeight, schoolDepth);
-	const distant = new T.InstancedMesh(school.geometry, fishMat, count);
-	distant.instanceMatrix.setUsage(T.DynamicDrawUsage);
-	distant.position.set(-2, schoolHeight + 1.7, schoolDepth - 10);
-	distant.frustumCulled = false;
-	const wreckFish = new T.InstancedMesh(school.geometry, fishMat, count < 100 ? 30 : 54);
-	wreckFish.frustumCulled = false;
-	wreckFish.instanceMatrix.setUsage(T.DynamicDrawUsage);
-	for (const shoal of [school, closeFish, distant, wreckFish, bottomFish])
-		shoal.receiveShadow = true;
+	const wreckCount = count < 100 ? 30 : 54;
+	const bottomCount = count < 100 ? 4 : 7;
+	const herring = makeFishBatch(fishModels[0], swim, false, count * 2 + wreckCount);
+	const cod = makeFishBatch(fishModels[1], swim, true, bottomCount);
 	root.add(
-		closeFish,
-		bottomFish,
-		distant,
-		wreckFish,
-		school,
-		...herringLods.meshes,
-		...codLods.meshes,
+		herring.mesh,
+		cod.mesh,
 		whale.group,
 		...gulls.map((x) => x.group),
 		...jellies.map((x) => x.group),
 	);
 	return {
 		root,
-		closeFish,
-		bottomFish,
-		herringLods,
-		codLods,
-		distant,
+		herring,
+		cod,
+		wreckCount,
+		bottomCount,
+		foregroundStart: count - foregroundCount(count),
 		whale,
 		whaleLods,
 		gulls,
 		jellies,
 		disposeJellies() {
-			for (const jelly of jellies) jelly.dispose();
 			litJellies.dispose();
 			dimJellies.dispose();
 		},
-		school,
-		wreckFish,
 		fish,
 		swim,
 	};
@@ -151,14 +114,14 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	const count = balanced ? 76 : 156;
 	const [closeWhale] = useLoader(FaunaLoader, whaleLodPaths);
 	const [herring, cod] = useLoader(FaunaLoader, fishLodPaths);
-	const [closeGull, distantGull] = useLoader(FaunaLoader, gullLodPaths);
-	const [closeJelly, distantJelly] = useLoader(FaunaLoader, jellyLodPaths);
+	const [closeGull] = useLoader(FaunaLoader, gullLodPaths);
+	const [closeJelly] = useLoader(FaunaLoader, jellyLodPaths);
 	const animals = useMemo(
 		() => buildAnimals(
 			count, closeWhale.scene, [herring.scene, cod.scene],
-			[closeGull.scene, distantGull.scene], [closeJelly.scene, distantJelly.scene],
+			closeGull.scene, closeJelly.scene,
 		),
-		[count, closeWhale, herring, cod, closeGull, distantGull, closeJelly, distantJelly],
+		[count, closeWhale, herring, cod, closeGull, closeJelly],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -191,6 +154,8 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		predator: new T.Vector3(),
 			ndc: new T.Vector2(),
 			schoolRay: new T.Ray(),
+			frustum: new T.Frustum(),
+			viewProjection: new T.Matrix4(),
 			pan: new T.Vector3(),
 		}),
 		[],
@@ -261,24 +226,12 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		() => () => {
 			animals.whaleLods.dispose();
 			animals.disposeJellies();
-			animals.root.traverse((obj) => {
-				if (obj instanceof T.Mesh || obj instanceof T.LineSegments) {
-					obj.geometry.dispose();
-					const material = obj.material;
-					for (const m of Array.isArray(material) ? material : [material]) m.dispose();
-				}
-			});
-			animals.school.dispose();
-			animals.closeFish.dispose();
-			animals.bottomFish.dispose();
-			animals.distant.dispose();
-			animals.wreckFish.dispose();
-			animals.herringLods.dispose();
-			animals.codLods.dispose();
+			animals.herring.dispose();
+			animals.cod.dispose();
 		},
 		[animals],
 	);
-	useFrame(({ camera, gl, size }, delta) => {
+	useFrame(({ camera, gl }, delta) => {
 		if (document.hidden) return;
 		const s = state.current;
 		const now = fixture ?? clock?.value ?? s.time + Math.min(delta, .08);
@@ -301,15 +254,15 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				}),
 			);
 		};
-		const { whale, gulls, jellies, school, fish } = animals;
+		const { whale, gulls, jellies, fish, herring, cod } = animals;
+		camera.updateMatrixWorld();
+		tmp.frustum.setFromProjectionMatrix(tmp.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+		herring.clear();
+		cod.clear();
 		const wind = surfaceGust(s.time);
-		const warmGulls = warming && gl.domElement.dataset.sceneReady !== "true";
-		gulls.forEach(({ group, wings, hands, tail, updateLod }, i) => {
+		gulls.forEach(({ group, wings, hands, tail }, i) => {
 			group.visible = position < 1.3;
-			if (!group.visible) {
-				updateLod(camera, size.height, 0, false, false);
-				return;
-			}
+			if (!group.visible) return;
 			const a = s.time * (0.075 + i * 0.009) + i * 1.57 + 0.5;
 			const lift = wind * (.57 + .43 * Math.sin(.13 * s.time + i * 1.97));
 			if (i === 0) {
@@ -351,7 +304,6 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				hands[n].rotation.y = side * (0.015 + 0.17 * burst * (0.5 + 0.5 * Math.cos(beat)));
 			}
 			tail.rotation.z = 0.055 * Math.sin(a) + 0.06 * burst * Math.cos(beat - 0.7);
-			updateLod(camera, size.height, Math.min(delta, .08), !suppressCues && fixture === null, warmGulls);
 		});
 		if (fixture === null && position < .75 && s.time >= s.nextGull) {
 			emit("gull", gulls[(3 * s.gullCalls) % gulls.length].group.position);
@@ -398,12 +350,10 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				group.position.x = jellyPos[i][0] + 0.29 * Math.sin(a * 0.32);
 				group.rotation.z = 0.14 * Math.sin(a * 0.25) + 0.12;
 			}
-			jelly.update({ phase: a, camera, height: size.height, delta: Math.min(delta, .08), animate: !suppressCues && fixture === null });
+			jelly.update({ phase: a });
 		});
-		const { bottomFish, wreckFish } = animals;
-		bottomFish.visible = position > 3.45 && !throughWindow;
-		if (bottomFish.visible) {
-			for (let i = 0; i < bottomFish.count; i++) {
+		if (position > 3.45 && !throughWindow) {
+			for (let i = 0; i < animals.bottomCount; i++) {
 				// Треска держится внешней подводной банки и периодически подбирает корм у грунта.
 				const t = s.time * 0.23 + i * 2.38;
 				const x = 10.8 + (i % 3) * 1.78 + Math.sin(t) * 0.95;
@@ -417,16 +367,14 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				);
 				tmp.m.scale.setScalar(0.61 + 0.07 * (i % 4));
 				tmp.m.updateMatrix();
-				bottomFish.setMatrixAt(i, tmp.m.matrix);
+				cod.place(tmp.m.matrix, i, tmp.frustum);
 			}
 		}
-		animals.codLods.update(camera, gl.domElement.height);
-		bottomFish.instanceMatrix.needsUpdate = bottomFish.visible;
-		wreckFish.visible = position > 2.8;
+		cod.flush();
 		animals.swim.value = s.time;
-		if (wreckFish.visible) {
+		if (position > 2.8) {
 			// Косяки обходят мидель снаружи обоих бортов; за передним остеклением видна дальняя дуга.
-			for (let i = 0; i < wreckFish.count; i++) {
+			for (let i = 0; i < animals.wreckCount; i++) {
 				if (i < 5) {
 					hatchFishPose(s.time, i, tmp.m.position, tmp.tangent);
 					tmp.m.position.applyQuaternion(shipRotation).add(shipOrigin);
@@ -435,7 +383,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 						-Math.asin(tmp.tangent.y), "YXZ");
 					tmp.m.scale.setScalar(.25 + .021 * i);
 					tmp.m.updateMatrix();
-					wreckFish.setMatrixAt(i, tmp.m.matrix);
+					herring.place(tmp.m.matrix, i, tmp.frustum);
 					continue;
 				}
 				const t = 0.063 * s.time + (i % 3) * 2.094 + Math.sin(i * 47.2) * 0.58;
@@ -454,15 +402,11 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				);
 				tmp.m.scale.setScalar(0.4 + 0.18 * (0.5 + 0.5 * spread));
 				tmp.m.updateMatrix();
-				wreckFish.setMatrixAt(i, tmp.m.matrix);
+				herring.place(tmp.m.matrix, i, tmp.frustum);
 			}
-			wreckFish.instanceMatrix.needsUpdate = true;
 		}
-		school.visible = position > 1.9 && position < 4.65;
-		animals.distant.visible = school.visible;
-		animals.closeFish.visible = school.visible;
-		if (!school.visible) {
-			animals.herringLods.update(camera, gl.domElement.height);
+		if (position <= 1.9 || position >= 4.65) {
+			herring.flush();
 			input.remaining = 0;
 			return;
 		}
@@ -475,17 +419,17 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			);
 			tmp.r.setFromCamera(tmp.ndc, camera);
 			threat = tmp.schoolRay.copy(tmp.r.ray);
-			threat.origin.sub(school.position);
+			threat.origin.sub(schoolOrigin);
 		}
 		input.remaining = Math.max(0, input.remaining - dt);
 		if (threat && s.time - s.lastSchool > 2.4) {
 			const responding = nearestToRay(fish, threat);
 			if (responding) {
-				emit("school", responding.p.clone().add(school.position));
+				emit("school", responding.p.clone().add(schoolOrigin));
 				s.lastSchool = s.time;
 			}
 		}
-		tmp.predator.copy(whale.group.position).sub(school.position);
+		tmp.predator.copy(whale.group.position).sub(schoolOrigin);
 		// Конец рострума проходит над ближней частью косяка.
 		tmp.ahead.set(-4.6, -.22, 0).applyQuaternion(whale.group.quaternion);
 		tmp.predator.add(tmp.ahead);
@@ -508,7 +452,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			s.accumulator -= 1 / 30;
 		}
 		fish.forEach((f, i) => {
-			tmp.m.position.copy(f.p);
+			tmp.m.position.copy(f.p).add(schoolOrigin);
 			const a = f.phase + s.fishTime * 0.145;
 			const vx = f.v.x - 0.045 * Math.sin(a),
 				vz = f.v.z + 0.035 * Math.cos(a);
@@ -520,23 +464,20 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			);
 			tmp.m.scale.setScalar(f.size);
 			tmp.m.updateMatrix();
-			if (f.near) animals.closeFish.setMatrixAt(i - school.count, tmp.m.matrix);
-			else school.setMatrixAt(i, tmp.m.matrix);
+			herring.place(tmp.m.matrix, f.near ? i - animals.foregroundStart : i, tmp.frustum);
 			const arc = f.phase + s.time * 0.111;
 			tmp.m.position.set(
 				Math.cos(arc) * (12 + 1.6 * Math.cos(f.noise)),
 				2.9 * Math.sin(arc * 2) + 1.6 * Math.sin(f.noise),
 				5.4 * Math.sin(arc) + 2 * Math.cos(f.noise),
 			);
+			tmp.m.position.add(distantOrigin);
 			tmp.m.rotation.y = Math.atan2(5.4 * Math.cos(arc), 12 * Math.sin(arc));
 			tmp.m.scale.setScalar(f.size * 0.78);
 			tmp.m.updateMatrix();
-			animals.distant.setMatrixAt(i, tmp.m.matrix);
+			herring.place(tmp.m.matrix, i, tmp.frustum);
 		});
-		animals.herringLods.update(camera, gl.domElement.height);
-		school.instanceMatrix.needsUpdate = true;
-		animals.closeFish.instanceMatrix.needsUpdate = true;
-		animals.distant.instanceMatrix.needsUpdate = true;
+		herring.flush();
 	});
 	return <primitive object={animals.root} />;
 }
