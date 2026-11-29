@@ -106,22 +106,31 @@ export default function Experience() {
 			setBoot(media.matches ? "light" : "loading");
 			if (!media.matches) void prepareAudio().catch(() => {});
 		};
-		const hash = () => {
+		let anchorFrame = 0;
+		const syncAnchor = (initial: boolean) => {
 			cancelAnimationFrame(flight.current);
+			cancelAnimationFrame(anchorFrame);
 			ascent.current = null;
 			setAscending(false);
 			setProfile(null);
 			first.current?.closest("main")?.removeAttribute("data-emerging");
-			setBridge(isBridge(location.hash));
-			requestAnimationFrame(() =>
-				requestAnimationFrame(() => {
-					const el = document.getElementById(location.hash.slice(1));
-					if (el) el.scrollIntoView();
-					if (location.hash === "#hatch")
-						document.getElementById("hatch")?.focus({ preventScroll: true });
-				}),
-			);
+			const anchor = location.hash;
+			setBridge(isBridge(anchor));
+			if (!anchor) return;
+			const id = anchor.slice(1);
+			// Для уже смонтированного якоря браузер сам прокручивает страницу.
+			const align = initial || !document.getElementById(id);
+			if (!align && anchor !== "#hatch") return;
+			anchorFrame = requestAnimationFrame(() => {
+				anchorFrame = requestAnimationFrame(() => {
+					if (location.hash !== anchor) return;
+					const section = document.getElementById(id);
+					if (align) section?.scrollIntoView();
+					if (anchor === "#hatch") section?.focus({ preventScroll: true });
+				});
+			});
 		};
+		const hash = () => syncAnchor(false);
 		let chapterHeight = first.current?.offsetHeight || innerHeight;
 		let progress = window.scrollY / chapterHeight;
 		const scroll = () => {
@@ -135,7 +144,7 @@ export default function Experience() {
 			setPosition(progress);
 		};
 		apply();
-		hash();
+		syncAnchor(true);
 		scroll();
 		window.addEventListener("hashchange", hash);
 		media.addEventListener("change", apply);
@@ -146,6 +155,7 @@ export default function Experience() {
 			window.removeEventListener("resize", scroll);
 			window.removeEventListener("scroll", scroll);
 			window.removeEventListener("hashchange", hash);
+			cancelAnimationFrame(anchorFrame);
 			cancelAnimationFrame(flight.current);
 			mix.current?.dispose();
 			mix.current = null;
