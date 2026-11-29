@@ -152,9 +152,9 @@
         "HF-01-001"
       ],
       "role": "hf-asset-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/pipeline/",
@@ -184,9 +184,21 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Отсутствует Blender или пробный экспорт нарушает контракт/не воспроизводится.",
-      "evidence": [],
-      "resultingCommit": null,
-      "inputCommit": "a26b26d1c8fff9352c40612c2cba038bef00021c"
+      "evidence": [
+        ".orchestration/reports/HF-02-ASSET.md",
+        "review/HF-02/asset/final/commands.json",
+        "review/HF-02/asset/factory-staging-comparison.json",
+        ".orchestration/reports/HF-02-BROWSER.md",
+        "review/HF-02/browser/probe.json",
+        "review/HF-02/browser/close-material.jpg",
+        "review/HF-02/browser/matched-switches.jpg",
+        "review/HF-02/gate/candidate.log",
+        "review/HF-02/asset/review-fix/verification.txt",
+        "review/HF-02/gate/candidate-v2.log",
+        ".orchestration/reports/HF-02-REVIEW.md"
+      ],
+      "resultingCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26",
+      "inputCommit": "f298e3c3a71c2be77d6fd599cae88a65fea35a6f"
     },
     {
       "id": "HF-03-001",

@@ -1,0 +1,34 @@
+# HF-02 · независимая приёмка
+
+**PASS** · HF-02-001, попытка 2 из 4 · 2026-11-29.
+
+Кандидат `a1aab4ef416f0da21919a1eddffed0354144fc26`. Вход фазы `a26b26d1c8fff9352c40612c2cba038bef00021c`, принятая HF-01 `a2c90179e70ed288cd7de213e3c410b667d848bf`. Блокирующих замечаний по кандидату нет.
+
+| Критерий | Результат | Доказательство |
+|---|---|---|
+| Область и SHA | PASS | Diff от входа фазы содержит пилот в `art/pipeline/`, стенд в `scripts/high-fidelity/`, документы, отчёты и журнал оркестрации. Production-код, пакетные зависимости, тесты и содержимое `public/` совпадают с входом фазы. |
+| Два headless-экспорта | PASS | Portable Blender 4.5.3 LTS, build `67807e1800cc`. В первичном и исправленном прогонах подтверждены хэши 13 GLB/PNG/JSON на пару. В исправленном прогоне все шесть GLB совпали с браузерным staging. Два запуска `--factory-startup -b` используют разные каталоги. [Первичный экспорт](../../review/HF-02/asset/final/commands.json) · [Исправленный экспорт](../../review/HF-02/asset/review-fix/evidence/commands.json) · [Хэши](../../review/HF-02/asset/review-fix/evidence/reproducibility.json) |
+| PBR, лицензия и GLB | PASS | Регенерируемый high-poly, три сетки LOD и раздельные UV/bake. Девять PNG 256×256 имеют вариативность. GLB содержат UV, normal, tangent и три PBR-слота, metallic factor 0,85. Карты plain и Meshopt побайтно совпадают внутри каждой пары. Авторство и условия локального использования зафиксированы. [Происхождение](../../art/pipeline/LICENSE.md) · [Аудит артефактов](../../review/HF-02/reviewer/evidence-a1aab4ef.json) |
+| Inspect, validate и SDK | PASS | Повторил `inspect` и `validate` на всех шести staging GLB. Ошибок и предупреждений ноль. INFO `NODE_EMPTY` соответствует маркеру, INFO `UNSUPPORTED_EXTENSION` относится к покрытию Meshopt валидатором. Реальный SDK-декод подтвердил `HF02_Panel`, `ATTACH_center` в `(0, 0.065, 0)`, габариты 1,20 × 0,088 × 0,80 м, 2844/860/412 треугольников и 1848/674/464 upload vertices. [CLI](../../review/HF-02/reviewer/validator/commands.json) · [SDK](../../review/HF-02/reviewer/sdk-semantic-report.json) |
+| Браузер и offline | PASS | 72 свежих контекста и 180 импортов, 12 первых и 18 повторных импортов на вариант. WebGL 2, Intel UHD ADL GT2, 1280×720, DPR 1, локальный HTTP `no-store`. Все GPU queries валидны, WebGL `NO_ERROR`. Offline canary дал `ERR_INTERNET_DISCONNECTED`, затем 12 273 байта WASM инстанцированы из заранее подготовленного JS Blob, выполнено пять реальных вызовов Meshopt и отрисовано 2844 треугольника без новых HTTP(S)-запросов. Это единственное сообщение об отказе сети. [Первичные данные](../../review/HF-02/browser/probe.json) · [Независимый аудит](../../review/HF-02/reviewer/evidence-a1aab4ef.json) |
+| Трафик, декодирование и прогрев | PASS | Пересчитал CDP и p50/p95 ближайшего ранга. Plain/Meshopt LOD 0 — 242 160/160 200 байт файла. С учётом первого HTTP-ответа с декодером 29 478 байт Meshopt экономит 52 482 байта на LOD 0, добавляет 2 078/12 006 байт на LOD 1/2. Парный p50 до первого fence с инициализацией декодера увеличился на 14,3/12,7/12,1 мс. Loopback и изолированный один draw call характеризуют пилот. Производственный бюджет сцены потребует замеров на целевой сборке. [Метод и результаты](HF-02-BROWSER.md) |
+| Кадры и LOD | PASS | Просмотрел четыре листа. На 2 м совпадают фаска, болты и рисунок металла. На 5/10 м совпадают границы форматов. При 3/7 м в контрольных кадрах сохраняется силуэт, варианты при 0% и 100% попиксельно совпадают с одиночными уровнями. На 7 м меняется отражение и край болта, среднее изменение концов перехода 4,75/255. В переходе два draw calls. Движение проверено на пяти позициях для каждой полосы, временной шум при непрерывном движении и GPU-цена перехода остаются вне замеров пилота. [Материал](../../review/HF-02/browser/close-material.jpg) · [Форматы](../../review/HF-02/browser/formats.jpg) · [Фиксированные дистанции](../../review/HF-02/browser/matched-switches.jpg) · [Шаги камеры](../../review/HF-02/browser/moving-switches.jpg) |
+| Полный gate | PASS | `bash scripts/high-fidelity/gate.sh` на `a1aab4e` завершился с кодом 0. Журнал состояния валиден, `npm run check` завершил 11/11 тестов логики, `npm run build` успешен, Build ID `DSw69UinoC5Msf5AON63i`, `npm run test:e2e` завершил 14/14 за 2,5 минуты. Сообщения Node относятся к одновременным `NO_COLOR` и `FORCE_COLOR`. [SHA и команда](../../review/HF-02/gate/candidate-v2-metadata.txt) · [Лог](../../review/HF-02/gate/candidate-v2.log) · [Код завершения](../../review/HF-02/gate/candidate-v2.exit) |
+
+Браузерный прогон записал HEAD `ee3775128a949030b87c5ad2b305b60c638ac7ac`. SHA-256 фактически запущенного `asset-pipeline-probe.mjs` `c233a122543f3cb17ac688b77f9d2fde7d81c37ba7c675eb5e1fe14150cd18f4` совпадает с blob кандидата. Проверены шесть хэшей GLB, локальные JS-зависимости Three.js и неизменность browser launcher и lockfile. Повтор браузерного стенда не понадобился. Полный gate выполнен на кандидате.
+
+## Закрытая находка предыдущего кандидата
+
+Severity **major** · `f298e3c3a71c2be77d6fd599cae88a65fea35a6f`. При `--staging <evidence>/repeat` два экспорта шли в один каталог, а последующая сверка читала один файл с обеих сторон. Успешная пустая команда также могла оставить артефакты предыдущей сборки. Затронутый путь [`art/pipeline/run_pilot.py`](../../art/pipeline/run_pilot.py). Исправление в `a1aab4e` вычисляет канонические пути до запуска процессов и проверяет обновление каждого ожидаемого файла. Независимо проверены прямое совпадение и symlink-алиас с exit 2, устаревший и отсутствующий `build-report.json` после пустой команды с exit 1. Проверены успешные артефакты двух отдельных запусков. [Отрицательные сценарии](../../review/HF-02/reviewer/guard/checks.json) · [Свежие и повторные прогоны](../../review/HF-02/asset/review-fix/verification.txt)
+
+## Выполненные проверки
+
+| Команда | Статус |
+|---|---|
+| `python3 scripts/high-fidelity/state.py status`, `git rev-parse HEAD`, `git diff --check a26b26d1 a1aab4e`, `git diff --exit-code` для кода и ресурсов production | 0 |
+| `blender --version` из portable-каталога, `npm exec --offline --package=@gltf-transform/cli@4.5.0 -- gltf-transform --version` | 0, Blender 4.5.3 LTS и CLI 4.5.0 |
+| `node --check` для `verify_pilot.mjs` и `asset-pipeline-probe.mjs`, `node_modules/.bin/oxlint --deny-warnings scripts/high-fidelity/asset-pipeline-probe.mjs` | 0 |
+| `gltf-transform inspect` и `validate` из кэша CLI 4.5.0, по одной паре на каждый staging GLB | 12 × 0 |
+| `node art/pipeline/verify_pilot.mjs <CLI node_modules> review/HF-02/staging review/HF-02/reviewer/sdk-semantic-report.json` | 0, шесть GLB |
+| `python3 review/HF-02/reviewer/audit-evidence.py a1aab4ef416f0da21919a1eddffed0354144fc26` | 0, хэши, карты, браузерная выборка, offline, кадры |
+| `python3 art/pipeline/run_pilot.py --blender /usr/bin/true ...` с четырьмя отрицательными входами | 2, 2, 1, 1, ожидаемые коды |

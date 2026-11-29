@@ -4,21 +4,19 @@
   "release": "High Fidelity Update",
   "status": "running",
   "branch": "feat/high-fidelity",
-  "currentPhase": "HF-02",
-  "currentTask": "HF-02-001",
+  "currentPhase": "HF-03",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
-    "HF-01"
+    "HF-01",
+    "HF-02"
   ],
-  "lastAcceptedCommit": "a2c90179e70ed288cd7de213e3c410b667d848bf",
+  "lastAcceptedCommit": "a1aab4ef416f0da21919a1eddffed0354144fc26",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf02_asset",
-    "/root/hf02_browser"
-  ],
+  "activeAgents": [],
   "blockers": [
     "HF-B02"
   ],
-  "nextAction": "Собрать пилотный ассет Blender с LOD и проверить несжатый GLB и Meshopt в локальном браузере.",
+  "nextAction": "Разделить HF-03 по ассетам и начать ремастер буя, воды, льда и подводной среды.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
