@@ -2981,7 +2981,7 @@
         "HF-10-001"
       ],
       "role": "hf-frontend-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 3,
       "maxAttempts": 4,
@@ -3016,7 +3016,14 @@
       "evidence": [
         ".orchestration/reports/HF-11-SOURCES.md",
         "review/HF-11/frontend/FACTS.md",
-        "review/HF-11/portfolio/gate/manifest.txt"
+        "review/HF-11/portfolio/gate/manifest.txt",
+        ".orchestration/reports/HF-11-REVIEW.md",
+        "review/HF-11/portfolio/gate/independent.md",
+        "review/HF-11/portfolio/gate/e2e.log",
+        "review/HF-11/portfolio/gate/pages/pages.json",
+        "review/HF-11/portfolio/gate/showreel/edit.json",
+        "review/HF-11/portfolio/export/e2e.log",
+        "review/HF-11/portfolio/export/pages/pages.json"
       ],
       "resultingCommit": "0c8addf2a78e544a758000b90077f77126c83407",
       "inputCommit": "d4b019c8f5072d54ebb49ae2fc7563084a5defc1"
