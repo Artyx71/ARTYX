@@ -1,6 +1,6 @@
 # HF-08 · движение и звук
 
-Production `b4c08d1b97bdd298e050b637987d254715b8974b`, Build ID `OT-vZmuMK1jIjfDlAL5Lj`. Движение, браузерные сценарии и матрица Intel UHD прошли проверку. Для фазовой приёмки требуется подтвердить на слух различимость обоих голосов в записи штатного микса. [Независимый отчёт](../../review/HF-08/audio-final/gate/independent-phase.md) · [Манифест](../../review/HF-08/audio-final/gate/manifest.txt)
+Production `b4c08d1b97bdd298e050b637987d254715b8974b`, Build ID `OT-vZmuMK1jIjfDlAL5Lj`. Движение, браузерные сценарии и матрица Intel UHD прошли проверку. Владелец разрешил переход к HF-09 по техническому PASS и перенёс обязательное прослушивание в HF-12-002. На последней проверке слышимость в миксе остаётся `UNVERIFIED`. [Решение](../DECISIONS.md) · [Независимый отчёт](../../review/HF-08/audio-final/gate/independent-phase.md) · [Манифест](../../review/HF-08/audio-final/gate/manifest.txt)
 
 Уточнены ускорение при раскрытии корпуса и темп у ватерлинии при всплытии с 49 и 115 м. Траектории, реакция фауны и полный видимый LOD 0 сохранены. В W и P пройдены обе ветки, оба возврата на 0 м и стык лоадера со сценой. В непрерывных записях 3 587 кадров W и 3 731 кадр P. [Движение](HF-08-MOTION.md) · [Всплытие](HF-08-ASCENT.md) · [Видео W](../../review/HF-08/audio-final/gate/voyage/wide/voyage.mp4) · [Видео P](../../review/HF-08/audio-final/gate/voyage/tall/voyage.mp4)
 

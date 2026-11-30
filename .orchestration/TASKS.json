@@ -2811,7 +2811,7 @@
         "HF-08-001"
       ],
       "role": "hf-audio-engineer",
-      "status": "blocked",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2839,8 +2839,8 @@
         "artyx-regression"
       ],
       "acceptance": [
-        "На включённом миксе в S2 слышна фраза пения горбача с позицией источника, в S0 слышны крики пролетающих чаек.",
-        "Протокол жеста, mute, возврата к поверхности и повторного погружения. Запись и прослушивание обоих событий с таймкодами и уровнями."
+        "На записи штатного микса подтверждено воспроизведение фразы горбача в S2 и криков пролетающих чаек в S0. Источники движутся вместе с животными.",
+        "Протокол жеста, mute, возврата к поверхности и повторного погружения. Запись обоих событий с таймкодами и уровнями."
       ],
       "requiredEvidence": [
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
@@ -2860,7 +2860,8 @@
         "review/HF-08/audio-final/gate/profile-comparison.json",
         "review/HF-08/audio-final/recordings/gull-in-mix.mp3",
         "review/HF-08/audio-final/recordings/humpback-in-mix.mp3",
-        ".orchestration/BLOCKERS.md#блокеры-и-предпосылки"
+        ".orchestration/BLOCKERS.md#блокеры-и-предпосылки",
+        ".orchestration/DECISIONS.md"
       ],
       "resultingCommit": "b4c08d1b97bdd298e050b637987d254715b8974b",
       "inputCommit": "2b9507eeb230c42c5ffaff47713a34fbf9b5097b"
@@ -3029,12 +3030,54 @@
       "resultingCommit": null
     },
     {
+      "id": "HF-12-002",
+      "phase": "HF-12",
+      "objective": "Прослушать штатный пространственный микс релизного кандидата и закрыть критерий HF-B05.",
+      "priority": 2,
+      "dependencies": [
+        "HF-11-001",
+        "HF-08-002"
+      ],
+      "role": "hf-reviewer",
+      "status": "pending",
+      "required": true,
+      "attempts": 0,
+      "maxAttempts": 4,
+      "allowedPaths": [
+        "review/HF-12/"
+      ],
+      "relevantFiles": [
+        "docs/AUDIO.md",
+        "docs/high-fidelity/ACCEPTANCE.md",
+        ".orchestration/reports/HF-08-AUDIO.md",
+        "review/HF-08/audio-final/recordings/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, изменение общего Git-состояния, правки runtime и снижение требований слышимости."
+      ],
+      "requiredSkills": [
+        "artyx-audio"
+      ],
+      "acceptance": [
+        "При прослушивании в наушниках и на небольшом динамике различимы крики пролетающих чаек в S0 и пение горбача в S2. Воспринимаемое направление пения согласовано со сценой, фон сохраняет различимость обоих голосов."
+      ],
+      "requiredEvidence": [
+        "Отчёт о прослушивании точной сборки, SHA, таймкоды обоих событий, наблюдения о направлении и балансе."
+      ],
+      "stopCondition": "Прослушивание недоступно либо один из голосов неразличим в штатном миксе.",
+      "evidence": [
+        ".orchestration/BLOCKERS.md"
+      ],
+      "resultingCommit": null
+    },
+    {
       "id": "HF-13-001",
       "phase": "HF-13",
       "objective": "Проверить финальную production-сборку и локальный Pages export, собрать результаты для ведущего.",
       "priority": 1,
       "dependencies": [
-        "HF-12-001"
+        "HF-12-001",
+        "HF-12-002"
       ],
       "role": "hf-qa-engineer",
       "status": "pending",
