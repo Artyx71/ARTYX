@@ -1,0 +1,11 @@
+{
+  "phase": "AR-02",
+  "status": "verified",
+  "input": "730dd24",
+  "evidence": [
+    "scripts/asset-redesign/fit-hull.py",
+    "review/asset-redesign/AR-02/hull-fit.json",
+    "review/asset-redesign/AR-02/blender.log"
+  ],
+  "independentReview": "Исполнитель marine проверил преобразование осей, состав исходной компоненты, SHA оригинала и обе ветки проб. После замечания добавлены SHA редактируемого входа, отдельные минимумы по веткам и проверка высоты камеры над открытым бортом."
+}
