@@ -67,13 +67,23 @@ try {
 		assert.match(await phrase.innerText(), /^Still becoming/u);
 		assert.equal(await page.locator(".artyx-window:not([hidden])").count(), 1);
 		const pageIdentity = await page.evaluate(() => performance.timeOrigin);
+		const entryScroll = await page.evaluate(() => scrollY);
+		await page.mouse.wheel(0, -1800);
+		await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+		assert.equal(await page.evaluate(() => scrollY), entryScroll);
+		const result = { sha, buildId, browser: browser.version(), width, height, origin, shots, errors };
+		const persist = () => writeFile(`${folder}/manifest.json`, JSON.stringify(result, null, 2) + "\n");
+		await persist();
 		await page.getByRole("button", { name: "На поверхность" }).click();
+		await page.locator('main[data-desktop="returning"]').waitFor();
+		await page.screenshot({ path: `${folder}/return-start.png` });
 		await page.locator('main[data-desktop="world"]').waitFor();
 		await page.locator('canvas[data-pose="0.000b"]').waitFor();
 		assert.equal(await page.evaluate(() => performance.timeOrigin), pageIdentity);
 		assert.equal(await page.evaluate(() => scrollY), 0);
 		await page.screenshot({ path: `${folder}/return.png` });
-		await writeFile(`${folder}/manifest.json`, JSON.stringify({ sha, buildId, browser: browser.version(), width, height, origin, shots, errors }, null, 2) + "\n");
+		result.return = { sameDocument: true, finalPose: "0.000b", finalScroll: 0 };
+		await persist();
 		assert.deepEqual(errors, []);
 		await page.close();
 	}

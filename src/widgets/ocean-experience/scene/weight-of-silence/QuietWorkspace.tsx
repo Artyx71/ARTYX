@@ -1,4 +1,4 @@
-import { useFrame, useLoader } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { Mesh, MeshStandardMaterial, Object3D, type Material } from "three";
 import { assetPath } from "../../../../shared/asset";
@@ -12,6 +12,7 @@ export const expeditionIslandPath = assetPath("/models/weight-of-silence/island.
 export function QuietWorkspace({ elapsed }: { elapsed: { readonly current: number } }) {
 	const room = useLoader(MeshoptModelLoader, expeditionWorkspacePath);
 	const rock = useLoader(MeshoptModelLoader, expeditionIslandPath);
+	const anisotropy = useThree(state => Math.min(8, state.gl.capabilities.getMaxAnisotropy()));
 	const { roomRoot, islandRoot, materials, progress, lampTarget } = useMemo(() => {
 		const roomRoot = room.scene.clone();
 		const islandRoot = rock.scene.clone();
@@ -35,11 +36,16 @@ export function QuietWorkspace({ elapsed }: { elapsed: { readonly current: numbe
 		const screen = display.material;
 		screen.emissive.set("#243748");
 		screen.emissiveIntensity = .48;
+		const notebook = roomRoot.getObjectByName("NotebookPaper");
+		if (notebook instanceof Mesh && notebook.material instanceof MeshStandardMaterial) {
+			notebook.material.color.multiplyScalar(.43);
+			if (notebook.material.map) notebook.material.map.anisotropy = anisotropy;
+		}
 		display.material = screen;
 		const lampTarget = new Object3D();
 		lampTarget.position.set(212.68, -172.392, -326.295);
 		return { roomRoot, islandRoot, materials, progress, lampTarget };
-	}, [rock, room]);
+	}, [anisotropy, rock, room]);
 	useEffect(() => () => { for (const material of materials.values()) material.dispose(); }, [materials]);
 	useFrame(() => { progress.value = dissolutionAt(elapsed.current); });
 
@@ -48,6 +54,6 @@ export function QuietWorkspace({ elapsed }: { elapsed: { readonly current: numbe
 		<primitive object={roomRoot} position={expeditionLayout.workspace.origin} />
 		<primitive object={lampTarget} />
 		<spotLight position={expeditionLayout.workspace.lamp} target={lampTarget}
-			color="#ffd3a1" intensity={20} distance={7} angle={.92} penumbra={.96} />
+			color="#ffd3a1" intensity={11.8} distance={7} angle={.92} penumbra={.96} />
 	</>;
 }

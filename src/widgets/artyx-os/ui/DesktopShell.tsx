@@ -106,6 +106,7 @@ function WindowFrame({ desktopWindow, bounds, focused, visible, area, locale, en
 		if (resizeRef.current?.pointerId === event.pointerId) resizeRef.current = null;
 	};
 	return <section className={`artyx-window${focused ? " is-focused" : ""}${visible ? "" : " is-minimized"}${mode === "maximized" ? " is-maximized" : ""}`}
+		data-app={app}
 		style={style} aria-label={title} aria-hidden={!visible} hidden={!visible} onPointerDown={() => onAction({ type: "focus", app })}>
 		<header className="artyx-window-titlebar" role="toolbar" aria-label={locale === "ru" ? `Заголовок окна ${title}` : `${title} title bar`} tabIndex={enabled ? 0 : -1}
 			onFocus={() => onAction({ type: "focus", app })}
@@ -144,7 +145,16 @@ export function DesktopShell({ windows, preferences, interactionEnabled = true, 
 	const time = useLocalClock();
 	const reducedMotion = useReducedMotion(preferences.motion);
 	const topWindow = activeWindow(windows);
+	const foregroundApp = topWindow?.app;
 	const locale = preferences.locale;
+	useEffect(() => {
+		const shell = shellRef.current;
+		if (!interactionEnabled || !shell || foregroundApp === "terminal") return;
+		const foreground = foregroundApp ? shell.querySelector(`[data-app="${foregroundApp}"]`) : null;
+		if (foreground?.contains(document.activeElement)) return;
+		const recipient = foreground?.querySelector<HTMLElement>(".artyx-window-titlebar") ?? shell.querySelector<HTMLElement>(".artyx-brand");
+		recipient?.focus({ preventScroll: true });
+	}, [foregroundApp, interactionEnabled]);
 	const refreshArea = useCallback(() => {
 		const node = workRef.current;
 		if (!node) return;

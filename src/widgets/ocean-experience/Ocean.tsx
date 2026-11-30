@@ -107,7 +107,7 @@ class Boundary extends Component<{ children: ReactNode; report: () => void }, { 
 	}
 }
 
-function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, onExpeditionDepth, ascent, ascentOrigin, surface, balanced, onDprReduced, desktopPlane, rendererMetrics, reducedMotion }: Props & RenderQuality & {surface:SurfaceState}) {
+function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, onExpeditionDepth, ascent, ascentOrigin, surface, balanced, onDprReduced, desktopPlane, rendererMetrics, reducedMotion, paused }: Props & RenderQuality & {surface:SurfaceState}) {
 	const { gl, scene, size } = useThree();
 	const {reflection, turn, water, worldMounted, drawBuoy}=surface;
 	const time=surface.uniforms.time;
@@ -173,7 +173,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		: MathUtils.smoothstep(position, 3.96, 4.54) * (1 - MathUtils.smoothstep(position, 5.12, 5.78));
 	const cabin = bridge ? MathUtils.smoothstep(position, 6, 7.5) : 0;
 	const expeditionSeconds = bridge ? 0 : expeditionTime(position);
-	const look = useExpeditionLook(expeditionSeconds > 0 && !warming && !fixture?.fixedTime);
+	const look = useExpeditionLook(expeditionSeconds > 0 && !warming && !paused && !fixture?.fixedTime);
 	const legacyLight = 1 - MathUtils.smoothstep(expeditionSeconds, 0, 29);
 	const riftLight = 1 - MathUtils.smoothstep(expeditionSeconds, 22, 34.5);
 	const legacyEnvironment = expeditionSeconds < 35;
