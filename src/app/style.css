@@ -55,8 +55,8 @@ button:hover {
 .crt {
 	pointer-events: auto;
 }
-header,
-footer {
+.dive > header,
+.dive > footer {
 	position: fixed;
 	left: 4.3%;
 	right: 4.3%;
@@ -65,7 +65,7 @@ footer {
 	align-items: center;
 	justify-content: space-between;
 }
-header {
+.dive > header {
 	top: 0;
 	height: 84px;
 }
@@ -78,15 +78,15 @@ header {
 	font-weight: 300;
 	color: #adc5cd;
 }
-nav {
+.dive > header nav {
 	display: flex;
 	align-items: center;
 	gap: 28px;
 	font-size: 13px;
 	text-shadow: 0 1px 8px #172d39;
 }
-nav button,
-nav a {
+.dive > header nav button,
+.dive > header nav a {
 	padding: 12px 0;
 }
 .sound span {
@@ -183,7 +183,7 @@ nav a {
 	top: 12px;
 	font-size: 26px;
 }
-footer {
+.dive > footer {
 	bottom: 26px;
 	pointer-events: none;
 	font: 10px/1.5 monospace;
@@ -203,28 +203,28 @@ footer {
 	border-bottom: 1px solid #a6babc;
 	background: repeating-linear-gradient(90deg, #adbdc1 0 1px, transparent 1px 7px);
 }
-dialog {
+#dive-contacts {
 	color: #e1e8e5;
 	border: 1px solid #8d9c973d;
 	background: #0b2026;
 	padding: 0;
 	min-width: min(350px, 90vw);
 }
-dialog::backdrop {
+#dive-contacts::backdrop {
 	background: #001015aa;
 }
-dialog article {
+#dive-contacts article {
 	padding: 32px;
 }
-dialog h2 {
+#dive-contacts h2 {
 	font-weight: 400;
 	margin: 0 0 24px;
 }
-dialog .links a {
+#dive-contacts .links a {
 	display: inline-block;
 	padding: 8px 0;
 }
-dialog .copy {
+#dive-contacts .copy {
 	margin-top: 12px;
 }
 .sr {
@@ -397,10 +397,10 @@ dialog .copy {
 	.portfolio section {
 		margin: 34px 0;
 	}
-	header {
+	.dive > header {
 		height: 66px;
 	}
-	nav {
+	.dive > header nav {
 		gap: 16px;
 		font-size: 12px;
 	}
@@ -438,7 +438,7 @@ dialog .copy {
 	.exit {
 		bottom: 10%;
 	}
-	footer {
+	.dive > footer {
 		bottom: 18px;
 	}
 	.sound span {
@@ -534,8 +534,31 @@ html:has(.dive[data-locked="true"]) {
 	background-image: none;
 }
 .dive[data-locked="true"] .chapter,
-.dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) footer {
+.dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) > footer {
 	visibility: hidden;
+}
+.dive[data-desktop="returning"] #surface {
+	visibility: visible;
+}
+.dive[data-desktop="desktop"] > :is(header, footer) {
+	visibility: hidden;
+}
+.expedition-navigation {
+	position: fixed;
+	z-index: 3;
+	bottom: max(64px, env(safe-area-inset-bottom));
+	right: 4.3%;
+	text-align: right;
+	opacity: 0;
+	pointer-events: none;
+}
+.expedition-navigation:focus-within,
+.expedition-navigation.is-light {
+	opacity: 1;
+	pointer-events: auto;
+}
+.expedition-navigation .action {
+	background: #102127ed;
 }
 .dive:is([data-boot="loading"],[data-boot="materials"],[data-boot="turn"]) .scrim {
 	background: linear-gradient(180deg,#03121760,transparent 16%,transparent 82%,#010e1599);

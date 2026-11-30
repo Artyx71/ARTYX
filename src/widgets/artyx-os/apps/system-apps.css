@@ -1,0 +1,114 @@
+.artyx-system-app {
+	display: grid;
+	gap: .8rem;
+	padding: clamp(.85rem, 3cqw, 1.4rem);
+	color: var(--artyx-text);
+	font-size: .86rem;
+}
+
+.artyx-system-app h2,
+.artyx-system-app p,
+.artyx-system-app dl {
+	margin: 0;
+}
+
+.artyx-system-app h2,
+.artyx-system-app legend {
+	font-size: .93rem;
+	font-weight: 650;
+}
+
+.artyx-system-app fieldset {
+	min-inline-size: 0;
+	padding: .5rem .85rem;
+	border: 1px solid var(--artyx-line);
+	border-radius: .55rem;
+}
+
+.artyx-system-app legend {
+	padding-inline: .35rem;
+}
+
+.artyx-system-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: .45rem .8rem;
+	min-height: 2.5rem;
+}
+
+.artyx-system-row + .artyx-system-row {
+	border-top: 1px solid var(--artyx-line);
+}
+
+.artyx-system-row :is(input, select) {
+	max-width: 100%;
+	accent-color: var(--artyx-accent);
+}
+
+.artyx-system-row :is(button, select) {
+	border: 1px solid var(--artyx-line);
+	border-radius: .3rem;
+	background: var(--artyx-glass-strong);
+	color: var(--artyx-text);
+	padding: .38rem .55rem;
+	font: inherit;
+}
+
+.artyx-system-row :is(output, a), .artyx-monitor-grid dd {
+	color: var(--artyx-accent);
+}
+
+.artyx-system-row output {
+	margin-inline-start: .4rem;
+}
+
+.artyx-system-confirm {
+	max-width: min(26rem, calc(100vw - 2rem));
+	border: 1px solid var(--artyx-line);
+	border-radius: .65rem;
+	background: #131b27;
+	color: var(--artyx-text);
+	padding: 1.15rem;
+}
+
+.artyx-system-confirm::backdrop {
+	background: #020407a6;
+}
+
+.artyx-system-confirm .artyx-system-row {
+	margin-top: 1rem;
+}
+
+.artyx-monitor-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: .5rem .7rem;
+	border-block: 1px solid var(--artyx-line);
+	padding-block: .75rem;
+}
+
+.artyx-monitor-grid dd {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.artyx-monitor-apps {
+	display: grid;
+	gap: .4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.artyx-monitor-apps li {
+	display: flex;
+	justify-content: space-between;
+	gap: .65rem;
+}
+
+.artyx-monitor-apps li span + span {
+	color: var(--artyx-muted);
+}

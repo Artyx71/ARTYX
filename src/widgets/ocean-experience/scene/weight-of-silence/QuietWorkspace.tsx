@@ -1,34 +1,50 @@
-import { useLoader } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { Mesh, MeshStandardMaterial, Object3D } from "three";
+import { Mesh, MeshStandardMaterial, Object3D, type Material } from "three";
 import { assetPath } from "../../../../shared/asset";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { expeditionLayout } from "./layout";
+import { applyDissolution, dissolutionAt } from "./dissolve-field";
 
 export const expeditionWorkspacePath = assetPath("/models/weight-of-silence/workspace.glb");
 export const expeditionIslandPath = assetPath("/models/weight-of-silence/island.glb");
 
-export function QuietWorkspace() {
+export function QuietWorkspace({ elapsed }: { elapsed: { readonly current: number } }) {
 	const room = useLoader(MeshoptModelLoader, expeditionWorkspacePath);
 	const rock = useLoader(MeshoptModelLoader, expeditionIslandPath);
-	const { roomRoot, screen, lampTarget } = useMemo(() => {
+	const { roomRoot, islandRoot, materials, progress, lampTarget } = useMemo(() => {
 		const roomRoot = room.scene.clone();
+		const islandRoot = rock.scene.clone();
+		const materials = new Map<Material, Material>();
+		const progress = { value: 0 };
+		function clone(material: Material) {
+			const cached = materials.get(material);
+			if (cached) return cached;
+			const copy = material.clone();
+			if (copy instanceof MeshStandardMaterial) applyDissolution(copy, progress);
+			materials.set(material, copy);
+			return copy;
+		}
+		for (const root of [roomRoot, islandRoot]) root.traverse(node => {
+			if (node instanceof Mesh) node.material = Array.isArray(node.material) ? node.material.map(clone) : clone(node.material);
+		});
 		const display = roomRoot.getObjectByName("DisplaySurface");
 		if (!(display instanceof Mesh) || !(display.material instanceof MeshStandardMaterial)) {
 			throw new Error("Не найден материал дисплея рабочего места");
 		}
-		const screen = display.material.clone();
+		const screen = display.material;
 		screen.emissive.set("#243748");
 		screen.emissiveIntensity = .48;
 		display.material = screen;
 		const lampTarget = new Object3D();
 		lampTarget.position.set(212.68, -172.392, -326.295);
-		return { roomRoot, screen, lampTarget };
-	}, [room]);
-	useEffect(() => () => screen.dispose(), [screen]);
+		return { roomRoot, islandRoot, materials, progress, lampTarget };
+	}, [rock, room]);
+	useEffect(() => () => { for (const material of materials.values()) material.dispose(); }, [materials]);
+	useFrame(() => { progress.value = dissolutionAt(elapsed.current); });
 
 	return <>
-		<primitive object={rock.scene} position={expeditionLayout.workspace.island} />
+		<primitive object={islandRoot} position={expeditionLayout.workspace.island} />
 		<primitive object={roomRoot} position={expeditionLayout.workspace.origin} />
 		<primitive object={lampTarget} />
 		<spotLight position={expeditionLayout.workspace.lamp} target={lampTarget}

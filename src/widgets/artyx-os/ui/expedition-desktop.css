@@ -1,0 +1,47 @@
+@property --return-cut {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 0%;
+}
+
+.artyx-expedition-desktop {
+	position: fixed;
+	inset: 0;
+	z-index: 4;
+	contain: strict;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.artyx-desktop-projection {
+	position: absolute;
+	inset: 0;
+	transform-origin: 0 0;
+}
+
+.artyx-expedition-desktop[data-mode="world"] .artyx-desktop-projection {
+	visibility: var(--screen-visibility, hidden);
+	transform: var(--screen-projection, none);
+	opacity: var(--screen-opacity, 0);
+}
+
+.artyx-expedition-desktop[data-mode="desktop"] {
+	pointer-events: auto;
+	touch-action: pan-y pinch-zoom;
+	overscroll-behavior: contain;
+}
+
+.artyx-expedition-desktop[data-mode="returning"] .artyx-desktop-projection {
+	animation: artyx-return .77s ease-in-out both;
+	mask-image: radial-gradient(ellipse at 49% 47%, #000 calc(112% - var(--return-cut)), transparent calc(145% - var(--return-cut)));
+}
+
+.artyx-expedition-desktop[data-mode="returning"][data-reduced-motion="true"] .artyx-desktop-projection {
+	animation-duration: .15s;
+	mask-image: none;
+}
+
+@keyframes artyx-return {
+	0%, 19% { opacity: 1; --return-cut: 0%; }
+	100% { opacity: 0; --return-cut: 143%; }
+}

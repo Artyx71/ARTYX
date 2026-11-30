@@ -14,6 +14,7 @@ export const warmShots: ReadonlyArray<readonly [number, boolean, number?]> = [
 	[expeditionStart + 145 * expeditionViewportRate,false],
 	[expeditionStart + 161 * expeditionViewportRate,false],
 	[expeditionStart + 181 * expeditionViewportRate,false],
+	[expeditionStart + 220 * expeditionViewportRate,false],
 ];
 
 export function compileVisible(gl:WebGLRenderer, scene:Scene, camera:Camera, compiled:Set<string>) {

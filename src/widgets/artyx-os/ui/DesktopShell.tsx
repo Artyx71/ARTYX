@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { assetPath } from "../../../shared/asset";
 import { activeWindow, presentedBounds, type DesktopWindow, type Rectangle, type WindowAction, type Windows, type WorkArea } from "../model/windows";
 import { appIds, type AppId } from "../model/app-ids";
 import type { DesktopPreferences } from "../model/workspace";
@@ -191,7 +192,9 @@ export function DesktopShell({ windows, preferences, interactionEnabled = true, 
 		<div className="artyx-desktop-wallpaper" aria-hidden="true" />
 		<div className="artyx-desktop-interaction" inert={!interactionEnabled}>
 			<header className="artyx-menu-bar">
-				<button className="artyx-brand" type="button" aria-expanded={openMenu === "system"} aria-haspopup="menu" onClick={() => setOpenMenu(openMenu === "system" ? null : "system")}>ARTYX</button>
+				<button className="artyx-brand" type="button" aria-expanded={openMenu === "system"} aria-haspopup="menu" onClick={() => setOpenMenu(openMenu === "system" ? null : "system")}>
+					<img alt="" src={assetPath("/textures/weight-of-silence/mark.svg")} width={13} height={13} />ARTYX
+				</button>
 				<button className="artyx-menu-active" type="button" aria-expanded={openMenu === "app"} aria-haspopup="menu" onClick={() => setOpenMenu(openMenu === "app" ? null : "app")}>{activeTitle}</button>
 				<div className="artyx-menu-spacer" />
 				<button className="artyx-menu-return" type="button" onClick={onReturnToSurface}>{locale === "ru" ? "На поверхность" : "Return to Surface"}</button>

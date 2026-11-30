@@ -66,9 +66,9 @@ export function DesktopHost({ interactionEnabled, onReturnToSurface, onSessionPr
 	}, [fs]);
 
 	useEffect(() => {
-		if (!loaded || !interactionEnabled) return;
+		if (!loaded) return;
 		onSessionPreferences?.(preferences);
-	}, [interactionEnabled, loaded, onSessionPreferences, preferences]);
+	}, [loaded, onSessionPreferences, preferences]);
 
 	useEffect(() => {
 		if (!loaded || !interactionEnabled) return;

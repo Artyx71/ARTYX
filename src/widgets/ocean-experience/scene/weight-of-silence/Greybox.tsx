@@ -8,6 +8,8 @@ import {
 import { assetPath } from "../../../../shared/asset";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { DescentRock } from "./DescentRock";
+import { Dissolution } from "./Dissolution";
+import { applyDissolution, dissolutionAt } from "./dissolve-field";
 import { ImpossibleSurface } from "./ImpossibleSurface";
 import { QuietWorkspace } from "./QuietWorkspace";
 import { Unknown } from "./Unknown";
@@ -35,18 +37,22 @@ const caveRocks: Mass[] = [
 ];
 
 function makeCave() {
+	const dissolve = { value: 0 };
+	const rock = new MeshStandardMaterial({ color: "#282421", roughness: .92, flatShading: true, alphaHash: true });
+	applyDissolution(rock, dissolve);
 	return {
-		rock: new MeshStandardMaterial({ color: "#282421", roughness: .92, flatShading: true, alphaHash: true }),
+		rock, dissolve,
 		geometry: new IcosahedronGeometry(1, 1),
 		markGeometry: new PlaneGeometry(),
 	};
 }
 
-export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanced }: {
+export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanced, reducedMotion }: {
 	elapsed: { readonly current: number };
 	backdrop: { readonly value: Vector4 };
 	clock: { readonly value: number };
 	balanced: boolean;
+	reducedMotion: boolean;
 }) {
 	const monoliths = useLoader(MeshoptModelLoader, expeditionMonolithsPath);
 	const guardian = useLoader(MeshoptModelLoader, expeditionGuardianPath);
@@ -113,6 +119,7 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 		const reveal = MathUtils.smoothstep(elapsed, 148, 162);
 		if (beyond.current) beyond.current.visible = inExpedition && reveal > 0;
 		cave.rock.opacity = reveal;
+		cave.dissolve.value = dissolutionAt(elapsed);
 		if (pathLight.current && inExpedition && elapsed < 101) {
 			pathLight.current.position.copy(camera.position);
 			pathLight.current.position.y += .5;
@@ -160,7 +167,8 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 			{caveRocks.map(([position, scale, rotation], index) => (
 				<mesh key={index} position={position} scale={scale} rotation={rotation} geometry={cave.geometry} material={cave.rock} />
 			))}
-			<QuietWorkspace />
+			<QuietWorkspace elapsed={elapsedRef} />
+			<Dissolution elapsed={elapsedRef} balanced={balanced} reducedMotion={reducedMotion} />
 		</group>
 	</>;
 }

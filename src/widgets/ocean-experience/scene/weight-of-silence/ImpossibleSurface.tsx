@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { Color, DoubleSide, MathUtils, PlaneGeometry, ShaderMaterial, UnsignedByteType, Vector3 } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { expeditionLayout } from "./layout";
+import { dissolutionAt, dissolutionField } from "./dissolve-field";
 
 const shader = {
 	name: "ARTYX second waterline",
@@ -14,6 +15,7 @@ const shader = {
 		surfaceTint: { value: new Color("#141a1e") },
 		time: { value: 0 },
 		reveal: { value: 0 },
+		worldDissolve: { value: 0 },
 		reflectionReady: { value: 0 },
 	},
 	vertexShader: /* glsl */ `
@@ -29,12 +31,13 @@ const shader = {
 			gl_Position = projectionMatrix * modelViewMatrix * vertex;
 		}
 	`,
-	fragmentShader: /* glsl */ `
+	fragmentShader: dissolutionField + /* glsl */ `
 		uniform sampler2D tDiffuse;
 		uniform vec3 deepTint;
 		uniform vec3 surfaceTint;
 		uniform float time;
 		uniform float reveal;
+		uniform float worldDissolve;
 		uniform float reflectionReady;
 		varying vec4 vReflection;
 		varying vec3 vWorld;
@@ -70,6 +73,9 @@ const shader = {
 			vec2 edge = min(vLakeUv, 1. - vLakeUv);
 			float shoreline = smoothstep(.001, .14, min(edge.x, edge.y));
 			float opacity = mix(.61 + .25 * grazing, .96, air) * shoreline;
+			if (worldDissolve > .001) {
+				opacity *= smoothstep(worldDissolve - .13, worldDissolve + .01, dissolveField(vWorld));
+			}
 			gl_FragColor = vec4(water, opacity * reveal);
 			#include <tonemapping_fragment>
 			#include <colorspace_fragment>
@@ -124,8 +130,10 @@ export function ImpossibleSurface({ elapsed, clock, balanced }: Props) {
 	}, [surface]);
 	useFrame(() => {
 		const reveal = MathUtils.smoothstep(elapsed.current, 148, 162);
-		surface.visible = reveal > 0;
+		const progress = dissolutionAt(elapsed.current);
+		surface.visible = reveal > 0 && progress < .99;
 		uniforms.reveal.value = reveal;
+		uniforms.worldDissolve.value = progress;
 		uniforms.time.value = clock.value;
 		if (reveal === 0) uniforms.reflectionReady.value = 0;
 	});

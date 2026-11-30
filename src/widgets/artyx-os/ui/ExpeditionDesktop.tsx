@@ -1,0 +1,70 @@
+"use client";
+
+import type { RefObject } from "react";
+import type { Mix } from "../../ocean-experience/audio/Mix";
+import { assetPath } from "../../../shared/asset";
+import { Editor } from "../apps/Editor";
+import { Finder } from "../apps/Finder";
+import { GitHub } from "../apps/GitHub";
+import { Music } from "../apps/Music";
+import { ContactsApp, ResumeApp } from "../apps/PortfolioApps";
+import { ResearchLab } from "../apps/ResearchLab";
+import { Settings } from "../apps/Settings";
+import { SystemMonitor } from "../apps/SystemMonitor";
+import { Terminal } from "../apps/Terminal";
+import snapshot from "../data/github.json";
+import { sourceForPath } from "../data/seed";
+import type { AppId } from "../model/app-ids";
+import type { RendererMetrics } from "../model/renderer-metrics";
+import type { DesktopPreferences } from "../model/workspace";
+import { DesktopHost, type DesktopAppContext } from "./DesktopHost";
+import "./expedition-desktop.css";
+
+type Props = {
+	mode: "world" | "desktop" | "returning";
+	projection: RefObject<HTMLDivElement | null>;
+	reducedMotion: boolean;
+	metrics: RendererMetrics;
+	getMix: () => Mix;
+	service?: Mix;
+	onReturn: () => void;
+	onPreferences: (preferences: DesktopPreferences) => void;
+};
+
+export async function prepareDesktop() {
+	const paths = [snapshot.profile.avatar, "/third-party-notices.txt"];
+	await Promise.allSettled(paths.map(async path => {
+		const response = await fetch(assetPath(path));
+		if (response.ok) await response.arrayBuffer();
+	}));
+}
+
+export function ExpeditionDesktop({ mode, projection, reducedMotion, metrics, getMix, service, onReturn, onPreferences }: Props) {
+	function renderApp(app: AppId, context: DesktopAppContext) {
+		const { fs, active, visible, preferences, windows, storage, path, onOpen, onClose, onPreferencesChange, onResetWorkspace } = context;
+		const { locale } = preferences;
+		switch (app) {
+			case "github": return <GitHub locale={locale} path={path} onOpen={onOpen} />;
+			case "finder": return <Finder fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} />;
+			case "terminal": return <Terminal fs={fs} locale={locale} active={active} onOpen={onOpen} onClose={onClose} />;
+			case "editor": return <Editor fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} sourceUrl={sourceForPath} />;
+			case "research": return <ResearchLab locale={locale} active={active} reducedMotion={reducedMotion || preferences.motion === "reduced"}
+				onSource={source => onOpen("editor", source)} />;
+			case "resume": return <ResumeApp locale={locale} />;
+			case "music": return <Music locale={locale} getMix={getMix} service={service} onMusicPreferences={patch => {
+				onPreferencesChange({ ...preferences, audio: { ...preferences.audio, ...patch } });
+			}} />;
+			case "contacts": return <ContactsApp locale={locale} />;
+			case "settings": return <Settings preferences={preferences} storage={storage} onChange={onPreferencesChange} onReset={onResetWorkspace} />;
+			case "monitor": return <SystemMonitor locale={locale} windows={windows} metrics={metrics} active={active} />;
+		}
+	}
+	return <div className="artyx-expedition-desktop" data-mode={mode} data-reduced-motion={reducedMotion} aria-hidden={mode !== "desktop"}
+		onClickCapture={event => {
+			if (mode === "desktop" && event.target instanceof Element && event.target.closest("button")) service?.click();
+		}}>
+		<div className="artyx-desktop-projection" ref={projection}>
+			<DesktopHost interactionEnabled={mode === "desktop"} onReturnToSurface={onReturn} onSessionPreferences={onPreferences} renderApp={renderApp} />
+		</div>
+	</div>;
+}

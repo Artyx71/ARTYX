@@ -7,7 +7,17 @@ import { Mix } from "./audio/Mix";
 import { prepareAudio } from "./audio/assets";
 import { assetPath } from "../../shared/asset";
 import { ascentPhase, SURFACE_CROSSING, type AscentOrigin } from "./model/ascent";
-import { expeditionCue, expeditionStart, expeditionTime, expeditionTrackHeight } from "./model/expedition";
+import { expeditionCue, expeditionDuration, expeditionStart, expeditionTime, expeditionTrackHeight, expeditionViewportRate } from "./model/expedition";
+import { createRendererMetrics } from "../artyx-os/model/renderer-metrics";
+import { initialPreferences, type DesktopPreferences } from "../artyx-os/model/workspace";
+
+type DesktopMode = "world" | "desktop" | "returning";
+type DesktopView = typeof import("../artyx-os/ui/ExpeditionDesktop")["ExpeditionDesktop"];
+const expeditionEnd = expeditionStart + expeditionDuration * expeditionViewportRate;
+const expeditionStops = [
+	[.2, "Спуск"], [29, "Монолиты"], [51.5, "Страж"], [77, "Лицо Стража"],
+	[102, "Бездна"], [145, "Проводник"], [172, "Невозможная поверхность"], [202, "Тихий берег"], [218, "Растворение"],
+] as const;
 
 type BootStage = "loading" | "materials" | "turn" | "ready" | "failed" | "light";
 function MissingOcean({onFailure}: {onFailure: () => void}) {
@@ -67,6 +77,19 @@ export default function Experience() {
 	const [ascending, setAscending] = useState(false);
 	const [expeditionDepth, setExpeditionDepth] = useState<string | null>("115 м");
 	const [profile, setProfile] = useState<{ deepest: number; points: string } | null>(null);
+	const [rendererMetrics] = useState(createRendererMetrics);
+	const [desktopMode, setDesktopMode] = useState<DesktopMode>("world");
+	const [Desktop, setDesktopView] = useState<DesktopView>();
+	const [desktopUnavailable, setDesktopUnavailable] = useState(false);
+	const [worldReady, setWorldReady] = useState(false);
+	const [reducedMotion, setReducedMotion] = useState(false);
+	const [hidden, setHidden] = useState(false);
+	const [graphics, setGraphics] = useState<DesktopPreferences["graphics"]>("auto");
+	const [desktopMotion, setDesktopMotion] = useState<DesktopPreferences["motion"]>("system");
+	const preferences = useRef(initialPreferences);
+	const desktopModeRef = useRef<DesktopMode>("world");
+	const desktopPlane = useRef<HTMLDivElement>(null);
+	const desktopReturn = useRef(0);
 	const ascent = useRef<number | null>(null);
 	const ascentOrigin = useRef<AscentOrigin>("terminal");
 	const flight = useRef(0);
@@ -85,7 +108,32 @@ export default function Experience() {
 		setBoot("failed");
 	}, []);
 	const preparing = boot === "loading" || boot === "materials" || boot === "turn";
-	const onBootStage = useCallback((value: "materials" | "turn" | "ready") => setBoot(value), []);
+	const onBootStage = useCallback((value: "materials" | "turn" | "ready") => {
+		if (value === "ready") setWorldReady(true);
+		else setBoot(value);
+	}, []);
+	useEffect(() => {
+		let alive = true;
+		void import("../artyx-os/ui/ExpeditionDesktop").then(async module => {
+			await module.prepareDesktop();
+			if (alive) setDesktopView(() => module.ExpeditionDesktop);
+		}, () => { if (alive) setDesktopUnavailable(true); });
+		return () => { alive = false; };
+	}, []);
+	useEffect(() => {
+		if (worldReady && (Desktop || desktopUnavailable) && preparing) setBoot("ready");
+	}, [Desktop, desktopUnavailable, preparing, worldReady]);
+	useEffect(() => {
+		const visibility = () => setHidden(document.hidden);
+		visibility();
+		document.addEventListener("visibilitychange", visibility);
+		return () => document.removeEventListener("visibilitychange", visibility);
+	}, []);
+	useEffect(() => {
+		if (boot === "light" || boot === "failed") rendererMetrics.setStatus("unavailable");
+		else if (desktopMode === "desktop" || hidden) rendererMetrics.setStatus("paused");
+		else rendererMetrics.setStatus(preparing ? "preparing" : "running");
+	}, [boot, desktopMode, hidden, preparing, rendererMetrics]);
 	useEffect(() => {
 		const film = introVideo.current;
 		if (!preparing || !film) return;
@@ -101,19 +149,23 @@ export default function Experience() {
 	const route = chapters(bridge);
 	const index = Math.min(route.length - 1, Math.round(position)),
 		scene = sceneIndex(index, bridge);
-	const expeditionAvailable = live && !bridge;
+	const expeditionAvailable = (live || reducedMotion && boot === "light") && !bridge;
 	const expedition = expeditionAvailable && position > expeditionStart && !ascending
 		? expeditionTime(position)
 		: null;
+	const desktopLocked = desktopMode !== "world";
 	useEffect(() => {
 		const media = matchMedia("(prefers-reduced-motion: reduce)");
 		const apply = () => {
+			setReducedMotion(media.matches);
 			setLive(!media.matches);
+			setWorldReady(false);
 			setBoot(media.matches ? "light" : "loading");
 			if (!media.matches) void prepareAudio().catch(() => {});
 		};
 		let anchorFrame = 0;
 		const syncAnchor = (initial: boolean) => {
+			if (desktopModeRef.current !== "world") return;
 			cancelAnimationFrame(flight.current);
 			cancelAnimationFrame(anchorFrame);
 			ascent.current = null;
@@ -138,17 +190,17 @@ export default function Experience() {
 		};
 		const hash = () => syncAnchor(false);
 		let chapterHeight = first.current?.offsetHeight || innerHeight;
-		let progress = window.scrollY / chapterHeight;
 		const scroll = () => {
+			if (desktopModeRef.current !== "world") return;
 			const height = first.current?.offsetHeight || innerHeight;
 			if (height !== chapterHeight) {
 				chapterHeight = height;
-				window.scrollTo({top: progress * height, behavior: "instant"});
+				window.scrollTo({top: nativeProgress.current * height, behavior: "instant"});
 			}
-			progress = Math.max(0, window.scrollY / height);
+			const progress = Math.max(0, window.scrollY / height);
 			nativeProgress.current = progress;
 			// В новой главе камера берёт точный скролл из ссылки, а HUD обновляется реже.
-			setPosition(progress > expeditionStart ? Math.round(progress * 24) / 24 : progress);
+			setPosition(progress >= expeditionEnd - .0015 ? expeditionEnd : progress > expeditionStart ? Math.round(progress * 24) / 24 : progress);
 		};
 		apply();
 		syncAnchor(true);
@@ -164,12 +216,13 @@ export default function Experience() {
 			window.removeEventListener("hashchange", hash);
 			cancelAnimationFrame(anchorFrame);
 			cancelAnimationFrame(flight.current);
+			clearTimeout(desktopReturn.current);
 			mix.current?.dispose();
 			mix.current = null;
 		};
 	}, []);
 	useEffect(() => {
-		if (ascent.current !== null) return;
+		if (ascent.current !== null || desktopModeRef.current !== "world") return;
 		const depth = routeDepth(position, bridge);
 		if (depth === 0) depthLog.current = [0];
 		else if (Math.abs(depthLog.current[depthLog.current.length - 1] - depth) >= 2) {
@@ -183,10 +236,69 @@ export default function Experience() {
 		mix.current?.update(preparing ? 0 : position, bridge);
 	}, [position, bridge, preparing]);
 	useEffect(() => {
+		if (desktopMode !== "world" || preparing || !Desktop || !expeditionAvailable || position < expeditionEnd) return;
+		const commit = requestAnimationFrame(() => {
+			if (desktopModeRef.current !== "world" || nativeProgress.current < expeditionEnd - .0015) return;
+			desktopModeRef.current = "desktop";
+			setDesktopMode("desktop");
+			mix.current?.setDesktop(true);
+		});
+		return () => cancelAnimationFrame(commit);
+	}, [Desktop, desktopMode, expeditionAvailable, position, preparing]);
+	useEffect(() => {
+		if (desktopMode === "world" && position >= .2 && position < .8) setGraphics(preferences.current.graphics);
+	}, [desktopMode, position]);
+	useEffect(() => {
 		if (!profile) return;
 		const timer = window.setTimeout(() => setProfile(null), 3000);
 		return () => clearTimeout(timer);
 	}, [profile]);
+
+	const onPreferences = useCallback((next: DesktopPreferences) => {
+		preferences.current = next;
+		setDesktopMotion(next.motion);
+		mix.current?.setDesktopAudio(next.audio);
+	}, []);
+	const getDesktopMix = useCallback(() => {
+		if (!mix.current) {
+			const audio = new Mix(expeditionEnd, false);
+			audio.setDesktopAudio(preferences.current.audio);
+			audio.setDesktop(true);
+			mix.current = audio;
+		}
+		return mix.current;
+	}, []);
+
+	function returnFromDesktop() {
+		if (desktopModeRef.current !== "desktop") return;
+		desktopModeRef.current = "returning";
+		setDesktopMode("returning");
+		ascent.current = null;
+		nativeProgress.current = 0;
+		depthLog.current = [0];
+		setPosition(0);
+		setBridge(true);
+		setExpeditionDepth("115 м");
+		history.replaceState(history.state, "", "#surface");
+		scrollTo({ top: 0, behavior: "instant" });
+		if (mix.current) {
+			setSound(mix.current.getMusicSnapshot().enabled);
+			mix.current.update(0, true);
+			mix.current.setDesktop(false);
+		}
+		desktopReturn.current = window.setTimeout(() => {
+			desktopModeRef.current = "world";
+			setDesktopMode("world");
+			requestAnimationFrame(() => first.current?.querySelector("h1")?.focus({ preventScroll: true }));
+		}, reducedMotion || preferences.current.motion === "reduced" ? 200 : 830);
+	}
+
+	function goToExpedition(second: number) {
+		const height = first.current?.offsetHeight || innerHeight;
+		scrollTo({ top: Math.ceil((expeditionStart + second * expeditionViewportRate) * height), behavior: "instant" });
+		const path = document.getElementById("expedition-navigation");
+		path?.focus({ preventScroll: true });
+	}
 
 	function surface() {
 		if (ascent.current !== null) return;
@@ -263,6 +375,7 @@ export default function Experience() {
 		setBusy(true);
 		try {
 			mix.current ??= new Mix(preparing ? 0 : position, bridge);
+			mix.current.setDesktopAudio(preferences.current.audio);
 			await mix.current.toggle(!sound);
 			setSound(!sound);
 			setAudioError("");
@@ -276,7 +389,8 @@ export default function Experience() {
 		}
 	}
 	return (
-		<main className={"dive scene-" + scene} data-boot={boot} data-locked={preparing || ascending} data-ascending={ascending}
+		<main className={"dive scene-" + scene} data-boot={boot} data-locked={preparing || ascending || desktopLocked} data-ascending={ascending}
+			data-desktop={desktopMode}
 			data-chapter={"S" + scene} data-expedition={expedition === null ? undefined : expeditionCue(expedition)}
 			style={expedition === null ? undefined : { touchAction: "pan-y pinch-zoom" }}>
 			<div
@@ -292,7 +406,9 @@ export default function Experience() {
 				}
 			>
 				{live && <Ocean position={position} nativeProgress={nativeProgress} bridge={bridge} onFailure={failure}
-					onBootStage={onBootStage} onExpeditionDepth={setExpeditionDepth} introVideo={introVideo} ascent={ascent} ascentOrigin={ascentOrigin} />}
+					onBootStage={onBootStage} onExpeditionDepth={setExpeditionDepth} introVideo={introVideo} ascent={ascent} ascentOrigin={ascentOrigin}
+					desktopPlane={desktopPlane} rendererMetrics={rendererMetrics} paused={desktopMode === "desktop" || hidden}
+					reducedMotion={desktopMotion === "reduced"} graphics={graphics} />}
 				{preparing && <video
 					ref={introVideo} className="buoy-film" autoPlay muted loop playsInline preload="auto"
 					disablePictureInPicture aria-hidden="true" tabIndex={-1}
@@ -304,7 +420,7 @@ export default function Experience() {
 				</video>}
 			</div>
 			<div className="scrim" />
-			<header>
+			<header inert={desktopLocked}>
 				<a className="monogram" href="#surface" aria-label="ARTYX · поверхность">
 					A<span>/</span>
 				</a>
@@ -347,7 +463,7 @@ export default function Experience() {
 					className="chapter"
 					key={id}
 					id={id}
-					inert={preparing || ascending}
+					inert={preparing || ascending || desktopLocked}
 					tabIndex={i >= 6 ? -1 : undefined}
 					ref={i === 0 ? first : undefined}
 					aria-label={titles[sceneIndex(i, bridge)]}
@@ -374,6 +490,7 @@ export default function Experience() {
 							<a className="action" href="#hatch">К кораблю</a>
 							<button className="action" onClick={() => dialog.current?.showModal()}>Контакты</button>
 							<button className="action" onClick={surface}>Всплыть</button>
+							{expeditionAvailable && reducedMotion && <button className="action" onClick={() => goToExpedition(expeditionStops[0][0])}>Продолжить спуск</button>}
 						</div>
 					)}
 					{id === "terminal" && (
@@ -403,7 +520,21 @@ export default function Experience() {
 					)}
 				</section>
 			))}
-			{expeditionAvailable && <div aria-hidden="true" style={{ height: `${expeditionTrackHeight}svh` }} />}
+			{expeditionAvailable && <div style={{ height: `calc(${expeditionTrackHeight}svh + 2px)` }} />}
+			{expeditionAvailable && !preparing && !desktopLocked && position >= expeditionStart - .2 && <div
+				id="expedition-navigation" className={`expedition-navigation${reducedMotion ? " is-light" : ""}`} tabIndex={-1}>
+				{(() => {
+					const second = expedition ?? 0;
+					const next = second === 0 ? expeditionStops[0] : expeditionStops.find(([stop]) => stop > second + .3);
+					return <>
+						{reducedMotion && <p>{expeditionStops.findLast(([stop]) => stop <= second + .3)?.[1] ?? "Край разлома"}</p>}
+						<button type="button" className="action" onClick={() => goToExpedition(next?.[0] ?? expeditionDuration)}>
+							{next?.[1] ?? "Рабочий стол"}
+						</button>
+					</>;
+				})()}
+			</div>}
+			{desktopUnavailable && expedition !== null && expedition >= 210 && <p className="boot-status" role="status">Рабочий стол не загрузился</p>}
 			{(expedition === null || expeditionDepth !== null) && <footer aria-label="Глубиномер"
 				style={expedition !== null && expedition >= 64 && expedition < 70
 					? { opacity: (70 - expedition) / 6 }
@@ -436,6 +567,9 @@ export default function Experience() {
 					<Links />
 				</article>
 			</dialog>
+			{Desktop && <Desktop mode={desktopMode} projection={desktopPlane} metrics={rendererMetrics}
+				reducedMotion={reducedMotion || desktopMotion === "reduced"} getMix={getDesktopMix} service={mix.current ?? undefined}
+				onPreferences={onPreferences} onReturn={returnFromDesktop} />}
 		</main>
 	);
 }

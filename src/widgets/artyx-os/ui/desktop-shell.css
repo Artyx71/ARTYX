@@ -60,7 +60,8 @@
 	cursor: pointer;
 }
 .artyx-menu-bar button:hover, .artyx-menu-bar button:focus-visible { background: rgba(217, 232, 245, .1); outline: none; }
-.artyx-brand { font-weight: 720 !important; letter-spacing: .12em; }
+.artyx-brand { display: flex; align-items: center; gap: .45rem; font-weight: 720 !important; letter-spacing: .12em; }
+.artyx-brand img { opacity: .76; }
 .artyx-menu-active { color: #c9d4df !important; }
 .artyx-menu-spacer { flex: 1; }
 .artyx-menu-return { color: var(--artyx-accent) !important; }

@@ -33,6 +33,9 @@ import { expeditionReading, expeditionTime } from "./model/expedition";
 import { ExpeditionGreybox, expeditionGuardianPath, expeditionMarkPath, expeditionMonolithsPath } from "./scene/weight-of-silence/Greybox";
 import { expeditionIslandPath, expeditionWorkspacePath } from "./scene/weight-of-silence/QuietWorkspace";
 import { expeditionLayout } from "./scene/weight-of-silence/layout";
+import { desktopProjection, interpolateQuad, viewportQuad, type ScreenQuad } from "../artyx-os/model/projection";
+import type { RendererMetrics } from "../artyx-os/model/renderer-metrics";
+import type { DesktopPreferences } from "../artyx-os/model/workspace";
 import { Surface, type SurfaceState } from "./scene/Surface";
 import { legacyShaftFadeEnd, UnderIceShafts } from "./scene/environment/underIce";
 import { updateCinematicVolume } from "./scene/environment/cinematic-water";
@@ -84,6 +87,8 @@ type Props = {
 	onBootStage:(stage:"materials"|"turn"|"ready")=>void;
 	onExpeditionDepth:(reading:string|null)=>void;
 	introVideo:Ref<HTMLVideoElement|null>; ascent:Ref<number|null>; ascentOrigin:Ref<AscentOrigin>;
+	desktopPlane:Ref<HTMLDivElement|null>; rendererMetrics:RendererMetrics;
+	paused:boolean; reducedMotion:boolean; graphics:DesktopPreferences["graphics"];
 };
 type RenderQuality = { balanced: boolean; onDprReduced: (ratio: number) => void };
 function Failure({ report }: { report: () => void }) {
@@ -102,7 +107,7 @@ class Boundary extends Component<{ children: ReactNode; report: () => void }, { 
 	}
 }
 
-function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, onExpeditionDepth, ascent, ascentOrigin, surface, balanced, onDprReduced }: Props & RenderQuality & {surface:SurfaceState}) {
+function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, onExpeditionDepth, ascent, ascentOrigin, surface, balanced, onDprReduced, desktopPlane, rendererMetrics, reducedMotion }: Props & RenderQuality & {surface:SurfaceState}) {
 	const { gl, scene, size } = useThree();
 	const {reflection, turn, water, worldMounted, drawBuoy}=surface;
 	const time=surface.uniforms.time;
@@ -124,6 +129,8 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	controls.current={onFailure,onBootStage,onExpeditionDepth};
 	const lastReading = useRef<string | null>("115 м");
 	const expeditionElapsed = useRef(0);
+	const screenPoint = useMemo(() => new Vector3(), []);
+	const sampling = useRef({ frames: [] as number[], last: 0 });
 	const work=useMemo(()=>({compiled:new Set<string>(),uploaded:new WeakSet<Object3D>(),started:-1,settled:-1,finished:false}),[]);
 	const owner=useRef<AbortController|null>(null);
 	const previousViewport=useMemo(()=>new Vector4(),[]);
@@ -283,7 +290,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		camera.lookAt(target);
 		if (!warming && seconds > 0 && !fixture?.fixedTime) {
 			const view = look.current;
-			const strength = expeditionLookStrength(seconds, view.reducedMotion);
+			const strength = expeditionLookStrength(seconds, reducedMotion || view.reducedMotion);
 			const elapsed = Math.min(delta, .055);
 			view.yaw = MathUtils.damp(view.yaw, view.x, 6, elapsed);
 			view.pitch = MathUtils.damp(view.pitch, view.y, 6, elapsed);
@@ -293,6 +300,28 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		if (Math.abs(camera.fov - nextFov) > 0.005) {
 			camera.fov = nextFov;
 			camera.updateProjectionMatrix();
+		}
+		const desktop = desktopPlane.current;
+		if (!warming && desktop) {
+			const style = desktop.style;
+			if (seconds >= 189) {
+				camera.updateMatrixWorld();
+				const quad = expeditionLayout.workspace.screenCorners.map(point => {
+					screenPoint.fromArray(point).project(camera);
+					return [(1 + screenPoint.x) * size.width * .5, (1 - screenPoint.y) * size.height * .5];
+				}) as unknown as ScreenQuad;
+				const spread = MathUtils.smoothstep(seconds, 215, 229.75);
+				const screen = desktopProjection(interpolateQuad(quad, viewportQuad(size.width, size.height), spread), size.width, size.height);
+				if (screen) {
+					style.setProperty("--screen-projection", screen);
+					style.setProperty("--screen-visibility", "visible");
+					style.setProperty("--screen-opacity", String(MathUtils.smoothstep(seconds, 189, 195)));
+				}
+			} else if (style.getPropertyValue("--screen-visibility")) {
+				style.removeProperty("--screen-visibility");
+				style.removeProperty("--screen-opacity");
+				style.removeProperty("--screen-projection");
+			}
 		}
 		uniforms.cinematicWater.value.set(rise === null ? whaleLight : 0, rise === null ? wreckLight : 0);
 		const unoccluded = fixture?.unoccluded ?? false;
@@ -349,6 +378,22 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		const key = cameraPosition.toFixed(3) + (bridge ? "b" : "e");
 		if (gl.domElement.dataset.pose !== key) gl.domElement.dataset.pose = key;
 	}, -2);
+	useFrame((_, delta) => {
+		if (!launched.current || document.hidden || !gl.info.render.frame || delta <= 0 || delta > .45) return;
+		const sample = sampling.current;
+		const now = performance.now();
+		sample.frames.push(delta * 1000);
+		if (sample.frames.length > 60) sample.frames.shift();
+		if (sample.frames.length < 6 || now - sample.last < 1000) return;
+		sample.last = now;
+		const sorted = [...sample.frames].sort((a, b) => a - b);
+		const { render, memory } = gl.info;
+		rendererMetrics.sample({
+			time: Date.now(), frameMs: sorted.reduce((total, frame) => total + frame, 0) / sorted.length,
+			p95Ms: sorted[Math.ceil(sorted.length * .95) - 1], calls: render.calls, triangles: render.triangles,
+			geometries: memory.geometries, textures: memory.textures, dpr: gl.getPixelRatio(), quality: balanced ? "balanced" : "high",
+		});
+	}, -1);
 	useFrame(({camera, setDpr, viewport}, delta)=>{
 		if(!(camera instanceof PerspectiveCamera)) return;
 		if(!warming){
@@ -454,7 +499,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 				warming={warming || risingPosition!==null}/>
 			<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
 			<ExpeditionGreybox elapsed={expeditionElapsed} backdrop={uniforms.expeditionBackdrop}
-				clock={uniforms.time} balanced={balanced} />
+				clock={uniforms.time} balanced={balanced} reducedMotion={reducedMotion} />
 		</>
 	);
 }
@@ -475,12 +520,14 @@ function Voyage(props:Props & RenderQuality){
 }
 
 export default function Ocean(props: Props) {
-	const [balanced]=useState(()=>window.innerWidth<760);
+	const [mobile]=useState(()=>window.innerWidth<760);
+	const balanced = props.graphics === "balanced" || props.graphics === "auto" && mobile;
 	const [reducedDpr, setReducedDpr] = useState<number>();
 	const failure=useMemo(()=>()=>{clearAssets();props.onFailure();},[props.onFailure]);
 	return (
 		<Boundary report={failure}>
 			<Canvas
+				frameloop={props.paused ? "never" : "always"}
 				shadows={{ type: PCFShadowMap, autoUpdate: false }}
 				camera={{ near: 0.045, far: 510, position: [0, 2, 18], fov: 48 }}
 				dpr={reducedDpr ?? (balanced ? [1,1.5] : [1,2])}
