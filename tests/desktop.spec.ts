@@ -282,6 +282,13 @@ test("Настройки применяются к общему звуку и с
 	const avatar = github.locator(".artyx-github-profile img");
 	await expect.poll(() => avatar.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 	await github.getByRole("button", { name: "Закрыть: GitHub" }).click();
+	const credits = await openDockApp(page, "Настройки");
+	const [notices] = await Promise.all([
+		page.context().waitForEvent("page"),
+		credits.getByRole("link", { name: "Авторы и лицензии" }).click(),
+	]);
+	await expect(notices.locator("pre")).toContainText("Edda E. Magnúsdóttir");
+	await notices.close();
 	const monitor = await openDockApp(page, "Монитор");
 	await expect(monitor.locator(".artyx-system-app")).toContainText("WebGL недоступен");
 	await expect(monitor.locator(".artyx-system-app")).not.toContainText("Кадров/с");

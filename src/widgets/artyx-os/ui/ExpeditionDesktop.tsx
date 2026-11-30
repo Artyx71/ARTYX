@@ -35,11 +35,16 @@ type Props = {
 export type DesktopAssets = { avatar?: string; notices?: string };
 
 export async function prepareDesktop(): Promise<DesktopAssets> {
-	async function objectUrl(path: string) {
+	async function objectUrl(path: string, type?: string) {
 		const response = await fetch(assetPath(path));
-		return response.ok ? URL.createObjectURL(await response.blob()) : undefined;
+		if (!response.ok) return undefined;
+		const blob = await response.blob();
+		return URL.createObjectURL(type ? blob.slice(0, blob.size, type) : blob);
 	}
-	const [avatar, notices] = await Promise.allSettled([objectUrl(snapshot.profile.avatar), objectUrl("/third-party-notices.txt")]);
+	const [avatar, notices] = await Promise.allSettled([
+		objectUrl(snapshot.profile.avatar),
+		objectUrl("/third-party-notices.txt", "text/plain;charset=utf-8"),
+	]);
 	return { avatar: avatar.status === "fulfilled" ? avatar.value : undefined,
 		notices: notices.status === "fulfilled" ? notices.value : undefined };
 }

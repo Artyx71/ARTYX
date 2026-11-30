@@ -15,6 +15,7 @@
 
 .artyx-github-profile img {
 	border-radius: 12px;
+	background: var(--artyx-text);
 }
 
 .artyx-github h2,

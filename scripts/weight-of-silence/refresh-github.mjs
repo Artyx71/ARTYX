@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,20 +52,6 @@ async function writeAtomic(path, bytes) {
 	await rename(temporary, path);
 }
 
-async function fetchAvatar(source) {
-	const url = new URL(source);
-	require(url.origin === "https://avatars.githubusercontent.com", "Неизвестный источник аватара");
-	url.searchParams.set("s", "256");
-	const response = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: "error" });
-	require(response.ok, `HTTP ${response.status} при загрузке аватара`);
-	const kinds = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-	const ext = kinds[response.headers.get("content-type")];
-	const bytes = Buffer.from(await response.arrayBuffer());
-	require(ext && bytes.length > 0 && bytes.length < 500_000, "Некорректный файл аватара");
-	const digest = createHash("sha256").update(bytes).digest("hex");
-	return { bytes, source: url.href, sha256: digest, path: `/textures/weight-of-silence/github-avatar-${digest.slice(0, 12)}.${ext}` };
-}
-
 async function fetchRepository({ slug, example }) {
 	const endpoint = `/repos/${owner}/${slug}`;
 	const data = await get(endpoint);
@@ -113,7 +99,10 @@ async function fetchRepository({ slug, example }) {
 const [profile, ...repos] = await Promise.all([get(`/users/${owner}`), ...featured.map(fetchRepository)]);
 require(profile.login === owner, "Получен другой аккаунт");
 const profileUrl = publicUrl(profile.html_url, `/${owner}`);
-const avatar = await fetchAvatar(profile.avatar_url);
+const baseDirectory = fileURLToPath(root);
+const avatar = "/textures/weight-of-silence/mark.svg";
+const avatarBytes = await readFile(resolve(baseDirectory, "public", avatar.slice(1)));
+const avatarSha256 = createHash("sha256").update(avatarBytes).digest("hex");
 const snapshot = {
 	version: 1,
 	fetchedAt: new Date().toISOString(),
@@ -121,13 +110,11 @@ const snapshot = {
 		login: owner, url: profileUrl,
 		name: text(profile.name, "name", 100),
 		bio: profile.bio === null ? "" : text(profile.bio, "bio", 200),
-		avatar: avatar.path, avatarSource: avatar.source, avatarSha256: avatar.sha256,
+		avatar, avatarSource: "ARTYX", avatarSha256,
 		source: `${api}/users/${owner}`,
 	},
 	repositories: repos.map(item => item.summary),
 	examples: repos.flatMap(item => item.example ? [item.example] : []),
 };
-const baseDirectory = fileURLToPath(root);
-await writeAtomic(resolve(baseDirectory, "public", avatar.path.slice(1)), avatar.bytes);
 await writeAtomic(resolve(baseDirectory, "src/widgets/artyx-os/data/github.json"), JSON.stringify(snapshot, null, 2) + "\n");
 console.log(`Публичный снимок обновлён. Репозиториев ${snapshot.repositories.length}, примеров ${snapshot.examples.length}.`);
