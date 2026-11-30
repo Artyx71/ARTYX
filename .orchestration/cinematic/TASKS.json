@@ -301,7 +301,7 @@
         "review/CR-01/browser-preview/offline.log",
         "review/CR-01/browser-preview/offline-portrait.log"
       ],
-      "resultingCommit": null
+      "resultingCommit": "25d4c83d25d6259aad83320b053ec9ae8f94d9fb"
     },
     {
       "id": "CR-02-001",
