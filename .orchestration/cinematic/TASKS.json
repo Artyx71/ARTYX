@@ -51,7 +51,7 @@
       "role": "hf-graphics-engineer",
       "priority": 1,
       "status": "in_progress",
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "required": true,
       "objective": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",

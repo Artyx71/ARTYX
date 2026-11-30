@@ -2,8 +2,23 @@ import { type Material, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Skin
 import { geometryInLocalSpace } from "../assets/fauna-loader";
 import { type makeWhale, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
 import { bindWhaleSpine } from "./whale-motion";
+import { cinematicMaterial, type CinematicWater } from "../environment/cinematic-water";
 
-export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object3D, clock: { value: number }) {
+function cinematicSkin(clock: { value: number }, authored: MeshStandardMaterial, water: CinematicWater) {
+	const material = whaleSkin(clock, authored);
+	const skin = material.onBeforeCompile;
+	material.onBeforeCompile = function (shader, renderer) {
+		skin.call(this, shader, renderer);
+		shader.uniforms.cinematicWater = water;
+		shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "oceanPoint", "x");
+	};
+	material.customProgramCacheKey = () => "whale-skin-cinematic";
+	return material;
+}
+
+export function bindWhaleLod0(
+	whale: ReturnType<typeof makeWhale>, model: Object3D, clock: { value: number }, water: CinematicWater,
+) {
 	whale.group.updateMatrixWorld(true);
 	model.updateMatrixWorld(true);
 	const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
@@ -35,7 +50,7 @@ export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object
 		}
 		if (whale.lobes.includes(target)) setWhaleFlukeMorph(geometry);
 		geometry.computeBoundingSphere();
-		const material = materials.get(source.material) ?? whaleSkin(clock, source.material);
+		const material = materials.get(source.material) ?? cinematicSkin(clock, source.material, water);
 		materials.set(source.material, material);
 		target.geometry = geometry;
 		target.material = material;

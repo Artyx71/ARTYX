@@ -14,6 +14,7 @@ import {
 	Vector3,
 } from "three";
 import { underIceLight } from "../environment/underIce";
+import { cinematicMaterial, type CinematicWater } from "../environment/cinematic-water";
 import { WindowWater } from "./WindowWater";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 
@@ -36,7 +37,8 @@ const paintedSurfaces = new Set([
 	"Key legends",
 ]);
 
-function projectWaterLight(material: MeshStandardMaterial, time: ShipClock) {
+function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater) {
+	const painted = paintedSurfaces.has(material.name);
 	const originalCompile = material.onBeforeCompile;
 	const originalKey = material.customProgramCacheKey;
 	const key = originalKey.call(material);
@@ -54,7 +56,7 @@ function projectWaterLight(material: MeshStandardMaterial, time: ShipClock) {
 				vPortLight=(modelMatrix*portPosition).xyz-vec3(0.,-49.,-6.);
 			#include <project_vertex>`,
 			);
-		shader.fragmentShader =
+		if (painted) shader.fragmentShader =
 			`varying vec3 vPortLight; uniform float uShipTime;
 ${underIceLight}
 ` +
@@ -80,8 +82,13 @@ ${underIceLight}
 			outgoingLight+=caustic*(vec3(.020,.12,.145)*(.28+1.65*diffuseColor.rgb)+outgoingLight*vec3(.14,.27,.31));
 			#include <opaque_fragment>`,
 			);
+		else shader.fragmentShader = "varying vec3 vPortLight;\n" + shader.fragmentShader;
+		if (water) {
+			shader.uniforms.cinematicWater = water;
+			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
+		}
 	};
-	material.customProgramCacheKey = () => key + "/port-light-v2";
+	material.customProgramCacheKey = () => key + "/port-light-v2/" + Number(painted) + Number(Boolean(water));
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;
@@ -135,7 +142,7 @@ function HangingLead({
 	);
 }
 
-function Model({ file, time }: { file: string; time: ShipClock }) {
+function Model({ file, time, water }: { file: string; time: ShipClock; water?: CinematicWater }) {
 	const { scene, animations } = useLoader(MeshoptModelLoader, file);
 	const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
 	useLayoutEffect(() => {
@@ -159,18 +166,18 @@ function Model({ file, time }: { file: string; time: ShipClock }) {
 			item.castShadow = materials.every((material) => !material.transparent);
 			item.receiveShadow = item.castShadow;
 			for (const material of materials) {
-				if (material instanceof MeshStandardMaterial && paintedSurfaces.has(material.name))
+				if (material instanceof MeshStandardMaterial && (paintedSurfaces.has(material.name) || (water && !material.transparent)))
 					lit.add(material);
 			}
 		});
-		const restore = [...lit].map((material) => projectWaterLight(material, time));
+		const restore = [...lit].map((material) => projectWaterLight(material, time, water));
 		gl.shadowMap.needsUpdate = true;
 		return () => {
 			delete gl.domElement.dataset[marker];
 			for (const reset of restore) reset();
 			gl.shadowMap.needsUpdate = true;
 		};
-	}, [scene, gl, time, file]);
+	}, [scene, gl, time, file, water]);
 	return <primitive object={scene} />;
 }
 
@@ -201,9 +208,9 @@ function MooringLine({time,position}:{time:ShipClock;position:number}) {
 	</mesh>;
 }
 
-type Props = { warming: boolean; position: number; bridge: boolean; time: ShipClock };
+type Props = { warming: boolean; position: number; bridge: boolean; time: ShipClock; cinematicWater: CinematicWater };
 
-export default function Wreck({ position, bridge, time, warming }: Props) {
+export default function Wreck({ position, bridge, time, warming, cinematicWater }: Props) {
 	const ship = useRef<Group>(null);
 	const screen = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], []);
 	const projection = useRef({ position: -1, width: 0, height: 0 });
@@ -250,7 +257,7 @@ export default function Wreck({ position, bridge, time, warming }: Props) {
 			<group ref={ship} visible={visible} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
 				<group visible={bridge && position > 5.85}><WindowWater time={time} /></group>
 				<MooringLine time={time} position={warming ? -1 : position} />
-					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} />
+					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} water={cinematicWater} />
 				<group visible={nearCabin || (bridge && position > 4.45)}>
 						<Model file={assetPath("/models/wreck-interior.glb")} time={time} />
 				</group>

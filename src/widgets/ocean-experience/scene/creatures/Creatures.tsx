@@ -14,6 +14,7 @@ import { surfaceGust } from "../water/wind";
 import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
 import { hatchFishPose } from "./hatch-course";
 import { floorHeight } from "../environment/layout";
+import type { CinematicWater } from "../environment/cinematic-water";
 import { whaleRoutePose, strokeEffort, whaleSteering } from "./whale-route";
 import { jellyLodFactory, jellyLodPaths } from "./jelly-lod";
 import { jellyStroke } from "./jelly";
@@ -67,11 +68,12 @@ function buildAnimals(
 	fishModels: [T.Object3D, T.Object3D, T.Object3D],
 	gullModel: T.Object3D,
 	jellyModel: T.Object3D,
+	cinematicWater: CinematicWater,
 ) {
 	const swim = { value: 0 };
 	const root = new T.Group(),
 		whale = makeWhale(swim);
-	const whaleLods = bindWhaleLod0(whale, whaleModel, swim);
+	const whaleLods = bindWhaleLod0(whale, whaleModel, swim, cinematicWater);
 	const gulls = makeGulls(gullCount, gullModel);
 	const litJellies = jellyLodFactory(jellyModel, "shallow");
 	const dimJellies = jellyLodFactory(jellyModel, "water");
@@ -117,7 +119,10 @@ function buildAnimals(
 	};
 }
 
-export default function Creatures({ position, bridge, clock, balanced, warming, rising }: { balanced: boolean; warming: boolean; rising: boolean; position: number; bridge: boolean; clock?: { value: number } }) {
+export default function Creatures({ position, bridge, clock, balanced, warming, rising, cinematicWater }: {
+	balanced: boolean; warming: boolean; rising: boolean; position: number; bridge: boolean;
+	clock?: { value: number }; cinematicWater: CinematicWater;
+}) {
 	const count = balanced ? 76 : 156;
 	const [closeWhale] = useLoader(FaunaLoader, whaleLodPaths);
 	const [herring, cod, fieldHerring] = useLoader(FaunaLoader, fishLodPaths);
@@ -126,9 +131,9 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	const animals = useMemo(
 		() => buildAnimals(
 			count, closeWhale.scene, [herring.scene, cod.scene, fieldHerring.scene],
-			closeGull.scene, closeJelly.scene,
+			closeGull.scene, closeJelly.scene, cinematicWater,
 		),
-		[count, closeWhale, herring, cod, fieldHerring, closeGull, closeJelly],
+		[count, closeWhale, herring, cod, fieldHerring, closeGull, closeJelly, cinematicWater],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),

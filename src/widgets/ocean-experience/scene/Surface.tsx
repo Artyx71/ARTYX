@@ -2,17 +2,18 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import {
 	EquirectangularReflectionMapping, FogExp2, Group, LinearMipmapLinearFilter, Matrix4, PerspectiveCamera, RepeatWrapping,
-	Texture, TextureLoader, UniformsLib, UniformsUtils, Vector3, WebGLRenderTarget,
+	Texture, TextureLoader, UniformsLib, UniformsUtils, Vector2, Vector3, WebGLRenderTarget,
 } from "three";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { Buoy } from "./buoy/Buoy";
 import { buoyCamera } from "./buoy/pose";
 import { PolarSky } from "./environment/Environment";
 import { makeNoise } from "./environment/optics";
+import type { CinematicWater } from "./environment/cinematic-water";
 import Water from "./water/Water";
 
 export type SurfaceState = {
-	uniforms: {time:{value:number};grain:{value:Texture};clouds:{value:Texture};iceReflection:{value:Texture};reflectionVP:{value:Matrix4}};
+	uniforms: {time:{value:number};grain:{value:Texture};clouds:{value:Texture};iceReflection:{value:Texture};reflectionVP:{value:Matrix4};cinematicWater:CinematicWater};
 	reflection: WebGLRenderTarget;
 	turn:RefObject<number>;
 	water:RefObject<Group|null>;
@@ -50,6 +51,7 @@ export function Surface({introVideo,balanced,skyPath,lightPath,startLoading,onFa
 	const uniforms=useMemo(()=>{
 		clouds.wrapS=RepeatWrapping;
 		return {...UniformsUtils.clone(UniformsLib.fog),time,grain:{value:noise},clouds:{value:clouds},
+			cinematicWater:{value:new Vector2()},
 			iceReflection:{value:reflection.texture},reflectionVP:{value:new Matrix4()}};
 	},[clouds,time,noise,reflection]);
 	useLayoutEffect(()=>{

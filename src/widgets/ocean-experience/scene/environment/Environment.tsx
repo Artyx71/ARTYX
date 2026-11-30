@@ -23,12 +23,14 @@ import { underIceLight } from "./underIce";
 import { coastline, horizonIce, horizonFragment } from "./horizon";
 import { waves } from "../water/waves";
 import { useClockUniform, atmosphere, worldVertex } from "./optics";
+import { cinematicOptics, type CinematicWater } from "./cinematic-water";
 
-type Uniforms = { grain: { value: Texture }; time: { value: number }; reflectionVP: { value: Matrix4 } };
+type Uniforms = { grain: { value: Texture }; time: { value: number }; reflectionVP: { value: Matrix4 }; cinematicWater: CinematicWater };
 
 const skyDefines = { POLAR_SKY_BACKGROUND: 1 };
 const skyFragment = `
 ${atmosphere}
+${cinematicOptics}
 ${waves}
 varying vec3 world;
 void main(){
@@ -46,6 +48,11 @@ void main(){
    float window=exp(-dot(delta,delta)*1.25)*smoothstep(26.,41.,d);
    float strata=.78+.22*noise(vec2(samplePos.x*.13+samplePos.y*.044,time*.043));
    water+=vec3(.065,.144,.155)*window*strata;
+ }
+ float cinema=max(cinematicWater.x,cinematicWater.y);
+ if(cinema>0. && d>0.){
+   float deep=step(cinematicWater.x,cinematicWater.y);
+   water=mix(water,cinemaDisplay(cinemaVeil(dir,deep)),cinema);
  }
  vec3 col=water;
  if(up>0.)col=mix(water,sky(dir),up);
@@ -74,6 +81,7 @@ uniform sampler2D cleavage;
 uniform sampler2D firn;
 ${waves}
 ${atmosphere}
+${cinematicOptics}
 varying vec3 world;
 varying vec3 smoothNormal;
 void main(){
@@ -160,6 +168,23 @@ void main(){
 
  gl_FragColor=vec4(col,1.);
  #include <fog_fragment>
+ #ifndef MIRRORED_ICE
+ float cinema=max(cinematicWater.x,cinematicWater.y)*immersion;
+ if(cinema>0.){
+   float deep=step(cinematicWater.x,cinematicWater.y);
+   vec3 skyPath=exp(-depth*vec3(.090,.044,.032));
+   float hollow=clamp(.92-.32*rift-.44*breakLine-.24*recess,.22,1.);
+   float facet=max(0.,dot(n,normalize(vec3(-.54,.79,.30))));
+   float layers=smoothstep(.30,.69,folds*.53+trap*.30+shelf*.17);
+   vec3 iceTint=mix(vec3(.12,.28,.36),vec3(.56,.68,.71),layers);
+   float internal=exp(-mix(5.6,.55,clamp(facet*.7+fracture*.45,0.,1.)));
+   vec3 surfaceLight=iceTint*(.095+.80*facet)*hollow;
+   surfaceLight+=vec3(.07,.23,.27)*internal*(.41+.59*pocket);
+   surfaceLight+=vec3(.025,.074,.082)*causticNet;
+   surfaceLight=mix(surfaceLight*skyPath,submerged*.26,deep);
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,cinemaDisplay(cinemaView(surfaceLight,p,deep)),cinema);
+ }
+ #endif
 }
 `;
 const sedimentVertex = worldVertex
