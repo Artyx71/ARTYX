@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "Cinematic Edition",
-  "status": "blocked",
+  "status": "running",
   "branch": "feat/cinematic-edition",
   "currentPhase": "CR-01",
-  "currentTask": "CR-01-003",
+  "currentTask": "CR-01-005",
   "acceptedPhases": [
     "CR-00"
   ],
@@ -16,5 +16,5 @@
     "CR-01-VISUAL",
     "CR-01-STUDIO-ICE"
   ],
-  "nextAction": "Доработать подводную форму слоистого обвала и проверить прохождение света через тонкие кромки в студии. После положительной проверки интегрировать два эталона CR-01."
+  "nextAction": "Предварительная сборка и браузерные доказательства переданы владельцу для оценки. Художественная приёмка CR-01 остаётся открытой."
 }

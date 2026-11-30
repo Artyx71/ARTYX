@@ -1,0 +1,57 @@
+import { AnimationClip, AnimationMixer, Group, MathUtils, MeshStandardMaterial, SkinnedMesh } from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
+
+export function riggedWhale(asset: GLTF, water: CinematicWater) {
+	const group = new Group();
+	group.name = "Humpback whale";
+	const rig = clone(asset.scene);
+	const skin = rig.getObjectByName("Humpback_Skin");
+	if (!(skin instanceof SkinnedMesh) || !(skin.material instanceof MeshStandardMaterial))
+		throw new Error("В студийной модели горбача отсутствует скелет или материал кожи");
+	const material = skin.material.clone();
+	material.onBeforeCompile = shader => {
+		shader.uniforms.cinematicWater = water;
+		Object.assign(shader.uniforms, cinematicVolumeUniforms(water));
+		shader.vertexShader = "varying vec3 whaleWorld;\n" + shader.vertexShader.replace(
+			"#include <project_vertex>",
+			"#include <project_vertex>\nwhaleWorld=(modelMatrix*vec4(transformed,1.)).xyz;",
+		);
+		shader.fragmentShader = cinematicMaterial("varying vec3 whaleWorld;\n" + shader.fragmentShader, "whaleWorld", "x");
+	};
+	material.customProgramCacheKey = () => "humpback-studio-water";
+	skin.material = material;
+	skin.castShadow = true;
+	skin.frustumCulled = false;
+	group.add(rig);
+	group.userData.lod = 0;
+	const mixer = new AnimationMixer(rig);
+	function loop(name: string) {
+		const clip = AnimationClip.findByName(asset.animations, name);
+		if (!clip) throw new Error(`В студийной модели горбача отсутствует клип ${name}`);
+		const action = mixer.clipAction(clip).play();
+		action.paused = true;
+		return action;
+	}
+	const cruise = loop("Humpback_Cruise");
+	const glide = loop("Humpback_Glide");
+	return {
+		group,
+		pose(phase: number, effort: number) {
+			// Один цикл GLB следует за прежней мировой фазой гребка, со свободным ходом при низком усилии.
+			const stride = MathUtils.euclideanModulo(phase / (2 * Math.PI), 1);
+			cruise.time = stride * cruise.getClip().duration;
+			glide.time = stride * glide.getClip().duration;
+			cruise.setEffectiveWeight(effort);
+			glide.setEffectiveWeight(1 - effort);
+			mixer.update(0);
+		},
+		dispose() {
+			mixer.stopAllAction();
+			mixer.uncacheRoot(rig);
+			skin.skeleton.dispose();
+			material.dispose();
+		},
+	};
+}

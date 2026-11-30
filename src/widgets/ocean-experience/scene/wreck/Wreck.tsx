@@ -7,7 +7,10 @@ import {
 	AdditiveBlending,
 	AnimationMixer,
 	CatmullRomCurve3,
+	Euler,
 	Group,
+	Matrix3,
+	Matrix4,
 	Mesh,
 	MeshStandardMaterial,
 	ShaderChunk,
@@ -18,6 +21,8 @@ import { underIceLight } from "../environment/underIce";
 import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
 import { WindowWater } from "./WindowWater";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
+import { cinematicPreview } from "../assets/cinematic-preview";
+import { wreckPatina, wreckPatinaNormal } from "./preview";
 
 export const SHIP_ORIGIN: [number, number, number] = [0, -49, -6];
 export const SHIP_ROTATION: [number, number, number] = [0.16, 0, -0.1];
@@ -38,6 +43,10 @@ const paintedSurfaces = new Set([
 	"Key legends",
 ]);
 const weatheredPlates = new Set(["Marine paint", "Hull", "Red lead", "Plate", "Edges"]);
+const previewWeatheredPlates = new Set([...weatheredPlates, "Chequer deck"]);
+const shipBasis = new Matrix3().setFromMatrix4(
+	new Matrix4().makeRotationFromEuler(new Euler(...SHIP_ROTATION)),
+).transpose();
 
 const plateWeathering = `
 float plateHash(vec2 p) {
@@ -56,6 +65,7 @@ float plateNoise(vec2 p) {
 function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater) {
 	const painted = paintedSurfaces.has(material.name);
 	const weathered = Boolean(water) && weatheredPlates.has(material.name);
+	const preview = cinematicPreview && Boolean(water) && previewWeatheredPlates.has(material.name);
 	const originalCompile = material.onBeforeCompile;
 	const originalKey = material.customProgramCacheKey;
 	const originalOcclusion = material.aoMap;
@@ -111,7 +121,12 @@ ${underIceLight}
 				"#include <aomap_fragment>",
 				ShaderChunk.aomap_fragment.replace(" * aoMapIntensity ", " * (aoMapIntensity * .85 * cinematicWater.y) "),
 			);
-			if (weathered) shader.fragmentShader = plateWeathering + shader.fragmentShader.replace(
+			if (preview) {
+				shader.uniforms.uWorldToHull = { value: shipBasis };
+				shader.fragmentShader = plateWeathering + "uniform mat3 uWorldToHull;\n" + shader.fragmentShader
+					.replace("#include <metalnessmap_fragment>", wreckPatina)
+					.replace("#include <normal_fragment_maps>", wreckPatinaNormal);
+			} else if (weathered) shader.fragmentShader = plateWeathering + shader.fragmentShader.replace(
 				"#include <metalnessmap_fragment>", `
 				#include <metalnessmap_fragment>
 				if(cinematicWater.y>0.) {
@@ -151,7 +166,7 @@ ${underIceLight}
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};
-	material.customProgramCacheKey = () => `${key}/port-light-v4/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}`;
+	material.customProgramCacheKey = () => `${key}/port-light-v4/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(preview)}`;
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;

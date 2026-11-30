@@ -2,6 +2,7 @@ import { BufferAttribute, type BufferGeometry, type LoadingManager, Mesh, MeshSt
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { assetPath } from "../../../../shared/asset";
+import { cinematicPreview } from "./cinematic-preview";
 
 export class MeshoptModelLoader extends GLTFLoader {
 	constructor(manager?: LoadingManager) {
@@ -13,7 +14,7 @@ export class MeshoptModelLoader extends GLTFLoader {
 export { MeshoptModelLoader as FaunaLoader };
 
 export const whaleLodPaths = [
-	assetPath("/models/fauna/humpback-lod0.glb"),
+	assetPath(cinematicPreview ? "/cinematic-preview/humpback.glb" : "/models/fauna/humpback-lod0.glb"),
 ];
 
 export const fishLodPaths = [

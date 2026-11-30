@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { makeWhale } from "./anatomy";
 import { poseWhaleSpine } from "./whale-motion";
 import { bindWhaleLod0 } from "./whale-lod";
+import { riggedWhale } from "./whale-preview";
+import { cinematicPreview } from "../assets/cinematic-preview";
 import { makeFishBatch } from "./fish-lod";
 import { gullLodPaths, makeGulls } from "./gull-lod";
 import { animateGull } from "./gull-motion";
@@ -62,18 +65,24 @@ const jellyPos = [
 	[1.7, -37, -8, 0.78],
 	[-9, -30, -6, 0.61],
 ];
+function legacyWhale(asset: GLTF, swim: { value: number }, water: CinematicWater) {
+	const whale = makeWhale(swim);
+	const { dispose } = bindWhaleLod0(whale, asset.scene, swim, water);
+	return { group: whale.group, pose: (phase: number, effort: number, steering: number) =>
+		poseWhaleSpine(whale, phase, effort, steering), dispose };
+}
+
 function buildAnimals(
 	count: number,
-	whaleModel: T.Object3D,
+	whaleModel: GLTF,
 	fishModels: [T.Object3D, T.Object3D, T.Object3D],
 	gullModel: T.Object3D,
 	jellyModel: T.Object3D,
 	cinematicWater: CinematicWater,
 ) {
 	const swim = { value: 0 };
-	const root = new T.Group(),
-		whale = makeWhale(swim);
-	const whaleLods = bindWhaleLod0(whale, whaleModel, swim, cinematicWater);
+	const root = new T.Group();
+	const whale = cinematicPreview ? riggedWhale(whaleModel, cinematicWater) : legacyWhale(whaleModel, swim, cinematicWater);
 	const gulls = makeGulls(gullCount, gullModel);
 	const litJellies = jellyLodFactory(jellyModel, "shallow");
 	const dimJellies = jellyLodFactory(jellyModel, "water");
@@ -107,7 +116,6 @@ function buildAnimals(
 		bottomCount,
 		foregroundStart: count - foregroundCount(count),
 		whale,
-		whaleLods,
 		gulls,
 		jellies,
 		disposeJellies() {
@@ -130,7 +138,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	const [closeJelly] = useLoader(FaunaLoader, jellyLodPaths);
 	const animals = useMemo(
 		() => buildAnimals(
-			count, closeWhale.scene, [herring.scene, cod.scene, fieldHerring.scene],
+			count, closeWhale, [herring.scene, cod.scene, fieldHerring.scene],
 			closeGull.scene, closeJelly.scene, cinematicWater,
 		),
 		[count, closeWhale, herring, cod, fieldHerring, closeGull, closeJelly, cinematicWater],
@@ -139,10 +147,14 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
 		[],
 	);
-	const fixture = useMemo(() => {
-		if (process.env.NEXT_PUBLIC_SCENE_TEST !== "1") return null;
-		const raw = new URLSearchParams(window.location.search).get("time");
-		return raw !== null && Number.isFinite(Number(raw)) ? Math.max(0, Number(raw)) : null;
+	const { fixture, previewSwim } = useMemo(() => {
+		if (process.env.NEXT_PUBLIC_SCENE_TEST !== "1") return { fixture: null, previewSwim: false };
+		const params = new URLSearchParams(window.location.search);
+		const raw = params.get("time");
+		return {
+			fixture: raw !== null && Number.isFinite(Number(raw)) ? Math.max(0, Number(raw)) : null,
+			previewSwim: cinematicPreview && params.get("swim") === "1",
+		};
 	}, []);
 	const state = useRef({
 		time: 0,
@@ -236,7 +248,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	}, [input]);
 	useEffect(
 		() => () => {
-			animals.whaleLods.dispose();
+			animals.whale.dispose();
 			animals.disposeJellies();
 			animals.herring.dispose();
 			animals.herringField.dispose();
@@ -331,7 +343,8 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		const throughWindow = bridge && position > 6.05;
 		// Единый мировой путь проходит к окнам в дальней части оборота, смена главы его не переносит.
 		// Первый спуск открывает проход. Курс продолжается по собственным часам при любой дальнейшей прокрутке.
-		if (!suppressCues && s.whaleEpoch === null && position > .42) s.whaleEpoch = now + 3.8;
+		if (!suppressCues && s.whaleEpoch === null && position > (previewSwim ? 1.9 : .42))
+			s.whaleEpoch = now + (previewSwim ? 0 : 3.8);
 		const whaleTime = fixture ?? (warming ? 2.45 : s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
 		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;
@@ -343,7 +356,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
 				"YXZ",
 			);
-			poseWhaleSpine(whale, phase, strokeEffort(whaleTime), steering);
+			whale.pose(phase, strokeEffort(whaleTime), steering);
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);
 				s.called = true;

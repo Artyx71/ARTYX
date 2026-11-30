@@ -19,6 +19,7 @@ import {
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { prepareAudio } from "./audio/assets";
 import { FaunaLoader, MeshoptModelLoader, fishLodPaths, seabedFaunaLodPaths, whaleLodPaths } from "./scene/assets/fauna-loader";
+import { cinematicPreview, iceModelPath } from "./scene/assets/cinematic-preview";
 import { gullLodPaths } from "./scene/creatures/gull-lod";
 import { jellyLodPaths } from "./scene/creatures/jelly-lod";
 import { buoyModelPath } from "./scene/buoy/Buoy";
@@ -40,10 +41,11 @@ import CabinCurrent from "./scene/environment/CabinCurrent";
 import { surfaceGust } from "./scene/water/wind";
 import Creatures from "./scene/creatures/Creatures";
 import Wreck from "./scene/wreck/Wreck";
+import { wreckKeelPose } from "./scene/wreck/preview";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
-const packedModels = [buoyModelPath, ...["iceberg","coastal-shelf","wreck-exterior","wreck-interior","rift"]
+const packedModels = [buoyModelPath, iceModelPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
 	.map(name=>assetPath("/models/"+name+".glb"))];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
 const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.webp" : "/textures/polar-sky.webp");
@@ -125,6 +127,8 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		return {
 			matchedReveal: params.get("camera") === "matched",
 			unoccluded: params.get("volume") === "unoccluded",
+			previewCamera: cinematicPreview ? params.get("camera") : null,
+			swim: params.get("swim") === "1",
 		};
 	}, []);
 	useEffect(() => {
@@ -214,6 +218,19 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			nextFov=(!warming && turn.current<1) || (warming && shot===0)
 				? buoyCamera(turn.current,camera.aspect,camera.position,target)
 				: cameraPose(cameraPosition,bridge,camera.aspect,camera.position,target,fixture?.matchedReveal);
+			if (!warming && turn.current === 1 && fixture?.previewCamera === "whale-close" && cameraPosition > 1.91 && cameraPosition < 2.2) {
+				if (fixture.swim) {
+					camera.position.set(-7.4, -9, 5.3);
+					target.set(-.2, -9.5, -2);
+					nextFov = 56;
+				} else {
+					camera.position.set(-5.8, -9.1, 5.2);
+					target.set(-1.45, -9.65, -.6);
+					nextFov = 49;
+				}
+			}
+			if (!warming && turn.current === 1 && fixture?.previewCamera === "ship-keel" && cameraPosition > 4.4 && cameraPosition < 5.06)
+				nextFov = wreckKeelPose(camera.aspect, camera.position, target);
 		}
 		camera.lookAt(target);
 		if (Math.abs(camera.fov - nextFov) > 0.005) {

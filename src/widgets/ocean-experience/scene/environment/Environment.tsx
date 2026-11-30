@@ -1,4 +1,3 @@
-import { assetPath } from "../../../../shared/asset";
 import { floorHeight, iceBlocks } from "./layout";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
@@ -19,6 +18,9 @@ import {
 	Group,
 } from "three";
 import { MeshoptModelLoader, geometryInLocalSpace } from "../assets/fauna-loader";
+import { cinematicPreview, iceModelPath } from "../assets/cinematic-preview";
+import { icePreviewDefines, icePreviewUniforms, studioIceFragment } from "./ice-preview";
+import { wreckContactGlsl } from "../wreck/preview";
 import { underIceLight } from "./underIce";
 import { coastline, horizonIce, horizonFragment } from "./horizon";
 import { waves } from "../water/waves";
@@ -71,8 +73,21 @@ void main(){
 // У ватерлинии преломление сдвигает видимую стенку под гребнем.
 // Коллизия, поглощение и подсветка трещин используют фактические мировые координаты льда.
 const iceBaseVertex = worldVertex
-	.replace("varying vec3 world;", "varying vec3 icePoint; varying vec3 world;")
-	.replace("world=(modelMatrix", "icePoint=position; world=(modelMatrix");
+	.replace("varying vec3 world;", `varying vec3 icePoint; varying vec3 world;
+		#ifdef ARTYX_STUDIO_ICE
+		varying vec2 studioIceUV;
+		#endif`)
+	.replace("world=(modelMatrix", `icePoint=position;
+		#ifdef ARTYX_STUDIO_ICE
+		studioIceUV=uv;
+		#endif
+		world=(modelMatrix`)
+	.replace("smoothNormal=normalize(mat3(modelMatrix)*normal);", `
+		#ifdef ARTYX_STUDIO_ICE
+		smoothNormal=normalize(transpose(mat3(viewMatrix))*normalMatrix*normal);
+		#else
+		smoothNormal=normalize(mat3(modelMatrix)*normal);
+		#endif`);
 const iceVertex = iceBaseVertex
 	.replace("varying vec3 world;", "uniform float time; " + waves + "\nvarying vec3 world;")
 	.replace("vec4 mvPosition=viewMatrix*vec4(world,1.);", `
@@ -94,6 +109,7 @@ uniform sampler2D firn;
 ${waves}
 ${atmosphere}
 ${cinematicOptics}
+${studioIceFragment}
 varying vec3 world;
 varying vec3 smoothNormal;
 varying vec3 icePoint;
@@ -104,6 +120,11 @@ void main(){
  #endif
  vec3 n=normalize(smoothNormal);
  if(dot(n,cameraPosition-p)<0.)n=-n;
+ #ifdef ARTYX_STUDIO_ICE
+ n=studioIceMappedNormal(p,n);
+ vec3 authoredIce=texture2D(studioIceColor,studioIceUV).rgb;
+ float authoredRoughness=texture2D(studioIceRoughness,studioIceUV).g;
+ #endif
  vec2 plane=vec2(p.x-.54*p.z,p.y+.075*p.z);
  float folds=fbm(plane*.24), faults=fbm(plane*vec2(1.1,.38));
  vec2 grainPos=vec2(plane.x-.24*plane.y+1.3*folds,plane.y);
@@ -124,7 +145,12 @@ void main(){
  vec3 reliefX=texture2D(cleavage,xFace).rgb*2.-1.;
  vec3 reliefZ=texture2D(cleavage,frontFace).rgb*2.-1.;
  vec3 snow=texture2D(firn,p.xz*.22).rgb*2.-1.;
- n=normalize(n+.68*weights.x*vec3(0.,reliefX.y,reliefX.x)+.68*weights.z*vec3(reliefZ.x,reliefZ.y,0.)+.44*weights.y*vec3(snow.x,0.,snow.y));
+ #ifdef ARTYX_STUDIO_ICE
+ float triplanar=.28;
+ #else
+ float triplanar=1.;
+ #endif
+ n=normalize(n+triplanar*(.68*weights.x*vec3(0.,reliefX.y,reliefX.x)+.68*weights.z*vec3(reliefZ.x,reliefZ.y,0.)+.44*weights.y*vec3(snow.x,0.,snow.y)));
  vec3 light=normalize(vec3(-.72,.68,-.32));
  float exposure=.26+.74*dot(n,light);
  float leePocket=fbm(p.xz*.12+vec2(.13*p.y,-.062*p.y));
@@ -177,6 +203,11 @@ void main(){
  float fractureLight=.20+.80*max(0.,dot(n,normalize(vec3(-.46,.72,.39))));
  float opening=iceOpening(p,time);
  submerged+=deepLight*(vec3(.030,.21,.29)*fractureLight+vec3(.22,.58,.65)*opening*(.46+.61*fractureLight));
+ #ifdef ARTYX_STUDIO_ICE
+ vec3 mapTone=sqrt(max(vec3(0.),authoredIce));
+ air=mix(air,mapTone*(.36+.56*clamp(exposure,0.,1.)),.57*(1.-shelf*.7));
+ submerged=mix(submerged,mapTone*vec3(.51,.79,.88)*(.27+.71*clamp(exposure,0.,1.)),.56);
+ #endif
  vec3 col=mix(air,submerged*exp(-depth*mix(.029,.012,deepLight)),immersion);
 
  gl_FragColor=vec4(col,1.);
@@ -209,6 +240,16 @@ void main(){
    float fresnel=.018+.982*pow(edge,5.);
    vec3 halfVector=normalize(sunDirection+toEye);
    float gloss=pow(max(0.,dot(faceNormal,halfVector)),mix(38.,110.,clearLayer));
+   #ifdef ARTYX_STUDIO_ICE
+   // Усреднённая толщина относится к слою льда. Видимый по лучу объём остаётся в текущем проходе воды.
+   vec3 skinTint=mix(iceTint,authoredIce*1.35,.68);
+   diffuse=skinTint*(.15+.80*facet);
+   iceTint=skinTint;
+   through*=mix(.50,1.35,clamp(3.*studioIceTransmission,0.,1.));
+   float r0=(studioIceIor-1.)/(studioIceIor+1.);
+   fresnel=r0*r0+(1.-r0*r0)*pow(edge,5.);
+   gloss=pow(max(0.,dot(faceNormal,halfVector)),mix(100.,11.,authoredRoughness));
+   #endif
    vec3 surfaceLight=(diffuse+scattering+through)*incident;
    surfaceLight+=vec3(.41,.52,.55)*gloss*fresnel*exposed;
    // Свет, рассеянный водой, проявляет шероховатость граней внутри прямой тени.
@@ -236,6 +277,7 @@ ${underIceLight}
 uniform sampler2D shingle;
 ${atmosphere}
 ${cinematicOptics}
+${cinematicPreview ? wreckContactGlsl : ""}
 varying vec3 world;
 varying float rock;
 varying vec3 smoothNormal;
@@ -280,6 +322,7 @@ void main(){
    float facets=smoothstep(.24,.89,l)*(.68+.32*shale)*(1.+.25*strata);
    col+=vec3(.019,.037,.042)*facets*nearSlope*downSlope;
  }
+ ${cinematicPreview ? "col*=1.-wreckContact(world);" : ""}
  gl_FragColor=vec4(col,1.);
  #include <fog_fragment>
  // Дальний край сетки грунта растворяется в том же рассеянном свете, что и открытая вода.
@@ -492,8 +535,10 @@ function farRelief(floor: boolean) {
 
 export function Environment({ uniforms, balanced, reflection }: { uniforms: Uniforms; balanced: boolean; reflection: WebGLRenderTarget }) {
 	const bindClock = useIceUniforms(uniforms);
+	const asset = useLoader(MeshoptModelLoader, iceModelPath);
+	const iceMesh = asset.scene.children[0] as Mesh;
 	const opticalUniforms=useMemo(()=>({...uniforms,...cinematicVolumeUniforms(uniforms.cinematicWater)}),[uniforms]);
-	const asset = useLoader(MeshoptModelLoader, assetPath("/models/iceberg.glb"));
+	const iceUniforms = useMemo(() => ({...opticalUniforms, ...icePreviewUniforms(iceMesh)}), [opticalUniforms, iceMesh]);
 	const ice = useMemo(() => {
 		asset.scene.updateMatrixWorld(true);
 		// Ледяной шейдер использует мировые метры после декодирования квантованной сетки.
@@ -504,7 +549,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 	const mirror = useMemo(() => {
 		const scene = new Scene();
 		const material = new ShaderMaterial({
-			defines: { MIRRORED_ICE: 1 }, uniforms:opticalUniforms, vertexShader: iceBaseVertex, fragmentShader: iceFragment, side: DoubleSide,
+			defines: { MIRRORED_ICE: 1, ...icePreviewDefines }, uniforms:iceUniforms, vertexShader: iceBaseVertex, fragmentShader: iceFragment, side: DoubleSide,
 		});
 		for (const {position, scale, yaw} of iceBlocks) {
 			const berg = new Mesh(ice, material);
@@ -517,7 +562,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 		camera.matrixAutoUpdate = false;
 		camera.matrixWorldAutoUpdate = false;
 		return { scene, material, camera, flip: new Matrix4().makeScale(1,-1,1), lastView: new Matrix4(), lastProjection: new Matrix4(), clear: new Color() };
-	}, [ice, opticalUniforms]);
+	}, [ice, iceUniforms]);
 	useEffect(() => () => mirror.material.dispose(), [mirror]);
 	useFrame(({ gl, camera }) => {
 		if (camera.position.y < -.45) return;
@@ -581,9 +626,9 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 		<>
 
 			{iceBlocks.map(({ position, scale, yaw }) => (
-				<mesh key={yaw} position={position} scale={scale} rotation={[0,yaw,0]} geometry={ice} castShadow>
+				<mesh key={yaw} name="Iceberg" position={position} scale={scale} rotation={[0,yaw,0]} geometry={ice} castShadow>
 					<shaderMaterial
-						ref={bindClock} uniforms={opticalUniforms} vertexShader={iceVertex}
+						ref={bindClock} defines={icePreviewDefines} uniforms={iceUniforms} vertexShader={iceVertex}
 						fragmentShader={iceFragment} fog side={DoubleSide}
 					/>
 				</mesh>

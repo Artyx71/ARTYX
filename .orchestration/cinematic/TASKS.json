@@ -248,6 +248,62 @@
       "resultingCommit": null
     },
     {
+      "id": "CR-01-005",
+      "phase": "CR-01",
+      "title": "Проверить экспериментальные ассеты в локальной браузерной сборке",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "review",
+      "attempts": 1,
+      "maxAttempts": 4,
+      "required": false,
+      "objective": "Перенести горбача, судно и ледник V2 в локальный preview и передать реальные кадры и видео владельцу.",
+      "dependencies": [
+        "CR-00-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/CR01_ASSET_PIVOT.md",
+        "docs/cinematic/CR01_BROWSER_PREVIEW.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience",
+        "scripts/cinematic",
+        "public/cinematic-preview",
+        "docs/cinematic",
+        "review/CR-01/browser-preview"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Работа над CR-02 и финальная приёмка CR-01."
+      ],
+      "acceptance": [
+        "Доступна локальная сборка, сопоставимые браузерные кадры, ракурс у киля и запись плавания.",
+        "В Chromium проверены экспортированные ресурсы, карты, скелет и деформация в движении."
+      ],
+      "requiredEvidence": [
+        "review/CR-01/browser-preview"
+      ],
+      "requiredSkills": [
+        "artyx-cinematic",
+        "artyx-fauna",
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Рабочий preview и браузерные доказательства переданы владельцу для оценки.",
+      "evidence": [
+        "docs/cinematic/CR01_BROWSER_PREVIEW.md",
+        "review/CR-01/browser-preview/comparison.jpg",
+        "review/CR-01/browser-preview/preview/manifest.json",
+        "review/CR-01/browser-preview/preview/ship-keel-manifest.json",
+        "review/CR-01/browser-preview/preview/swim-manifest.json",
+        "review/CR-01/browser-preview/preview/whale-swim.mp4",
+        "review/CR-01/browser-preview/ice-traversal/manifest.json",
+        "review/CR-01/browser-preview/check.log",
+        "review/CR-01/browser-preview/offline.log",
+        "review/CR-01/browser-preview/offline-portrait.log"
+      ],
+      "resultingCommit": null
+    },
+    {
       "id": "CR-02-001",
       "phase": "CR-02",
       "title": "Развить оптические пути, рассеивание, перекрытие света и частицы.",
