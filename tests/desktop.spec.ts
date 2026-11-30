@@ -280,7 +280,7 @@ test("Настройки применяются к общему звуку и с
 	await page.context().setOffline(true);
 	const monitor = await openDockApp(page, "Монитор");
 	await expect(monitor.locator(".artyx-system-app")).toContainText("WebGL недоступен");
-	await expect(monitor.locator(".artyx-monitor-grid")).not.toContainText("Кадров/с");
+	await expect(monitor.locator(".artyx-system-app")).not.toContainText("Кадров/с");
 	await expect(monitor.locator(".artyx-monitor-apps")).toContainText("Настройки");
 	const research = await openDockApp(page, "Исследования");
 	await expect(research.locator(".artyx-lab")).toBeVisible();

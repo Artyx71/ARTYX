@@ -241,7 +241,7 @@ export class Mix {
 		this.update(Math.max(0, position), origin === "terminal" && phase < .15, true);
 		return meters;
 	}
-	update(position: number, bridge: boolean, ascending = false) {
+	update(position: number, bridge: boolean, ascending = false, legacyFade = .18) {
 		const t = this.ctx.currentTime,
 			depth = Math.min(1, position / 5);
 		const seconds = !bridge && !ascending ? expeditionTime(position) : 0;
@@ -251,7 +251,7 @@ export class Mix {
 		if (legacyTarget !== this.legacyTarget) {
 			this.legacyTarget = legacyTarget;
 			this.legacy.gain.cancelAndHoldAtTime(t);
-			this.legacy.gain.linearRampToValueAtTime(legacyTarget, t + .18);
+			this.legacy.gain.linearRampToValueAtTime(legacyTarget, t + legacyFade);
 		}
 		if (!ascending && seconds > 0) expeditionCameraPose(seconds, innerWidth / innerHeight, this.eye, this.forward);
 		else if (!ascending) cameraPose(
@@ -316,9 +316,11 @@ export class Mix {
 		this.updateMaster();
 	}
 	setDesktop(active: boolean) {
+		const returning = this.desktop && !active;
 		this.desktop = active;
 		this.expedition.setDesktop(active);
-		this.update(this.position, this.inside);
+		// При возврате поверхность набирает громкость по ходу растворения рабочего стола.
+		this.update(this.position, this.inside, false, returning ? 1.15 : .18);
 	}
 	setDesktopAudio(preferences: AudioPreferences) {
 		const level = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
