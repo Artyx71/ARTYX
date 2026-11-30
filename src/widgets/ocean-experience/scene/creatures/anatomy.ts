@@ -178,17 +178,37 @@ export function whaleSkin(clock: { value: number }, authored?: T.MeshStandardMat
 			float wetPatches=smoothstep(.30,.77,marbling*.71+grit*.29);
 			float forehead=(1.-smoothstep(-4.68,-2.26,p.x))*smoothstep(-.82,.5,p.y);
 			float healedMottle=smoothstep(.56,.78,broad*.6+marbling*.4)*forehead;
-			vec3 pigment=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.23,.66,.11))),.35);
-			pigment*=.90+.19*wetPatches;
+			float melanism=skinNoise(p*vec3(1.1,2.8,2.3)+vec3(3.7,0.,1.2));
+			float mottling=smoothstep(.23,.79,melanism*.72+marbling*.28);
+			vec3 pigment=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.23,.66,.11))),.38);
+			pigment*=.72+.40*mottling;
 			pigment+=vec3(.030,.024,.018)*healedMottle;
+			float oldLesion=healed*smoothstep(.44,.67,melanism)*(.46+.54*forehead);
+			pigment=mix(pigment,vec3(.19,.18,.155),.38*oldLesion);
 			diffuseColor.rgb=mix(diffuseColor.rgb,pigment,cinematicWater.x);` : ""}
 		`,
 			);
 		if (cinematic) shader.fragmentShader = shader.fragmentShader.replace(
 			"#include <roughnessmap_fragment>",
 			`#include <roughnessmap_fragment>
-			float skinRoughness=clamp(roughnessFactor+.13-.14*wetPatches+.065*grit,.43,.92);
+			float skinRoughness=clamp(roughnessFactor+.21-.19*wetPatches+.14*oldLesion,.51,.97);
 			roughnessFactor=mix(roughnessFactor,skinRoughness,cinematicWater.x);`,
+		).replace(
+			"#include <normal_fragment_maps>",
+			`#include <normal_fragment_maps>
+			if(cinematicWater.x>0.){
+				// Микрорельеф закреплён в координатах кожи и затухает при недостаточном экранном разрешении.
+				vec3 px=dFdx(skinPoint), py=dFdy(skinPoint);
+				float pixel=max(length(px),length(py));
+				float structure=skinNoise(skinPoint*vec3(20.,32.,26.)+vec3(0.,melanism,3.));
+				float height=(structure-.5)*.0027*(.42+.58*mottling);
+				vec2 gradient=vec2(dFdx(height),dFdy(height));
+				vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
+				vec3 gx=cross(sy,normal), gy=cross(normal,sx);
+				float det=dot(sx,gx)*faceDirection;
+				float micro=(1.-smoothstep(.019,.056,pixel))*cinematicWater.x;
+				normal=normalize(normal*max(abs(det),1e-8)-sign(det)*(gradient.x*gx+gradient.y*gy)*micro);
+			}`,
 		);
 	};
 	if (authored) material.customProgramCacheKey = () => "whale-skin-authored";

@@ -37,6 +37,11 @@ const outsideTargets = new CatmullRomCurve3(outside.map(s => new Vector3(...s.ta
 // Нижний ракурс появляется из промоины перед бортом; в проходе у поручня камера поднимается до высоты люка.
 const firstHull: Shot = { eye: [18.3,-53.0,28.4], target: [1.5,-46.2,-6.8], fov: 47, depth: 242 };
 const alongRail: Shot = { eye: [7.6,-45.65,12.1], target: [.9,-47.07,-2.3], fov: 48, depth: 290 };
+// На широком экране раскрываем корпус с нижнего кормового ракурса и продолжаем сближение к поручню.
+const wreckFraming = new Map<Shot, Shot>([
+	[firstHull, { ...firstHull, eye: [18.2,-52.7,12.5], target: [.8,-46.5,-6.4], fov: 43 }],
+	[surface[5], { ...surface[5], eye: [15.8,-51.1,11.8], target: [1.4,-46.9,-5.9], fov: 46 }],
+]);
 const besideConsole = aboard([-.23,1.57,1.12], [-.4,1.43,-2.42], 57, 320);
 const routes = {
 	bridge: [...surface, hatch, corridor, bridgeEnd],
@@ -60,6 +65,7 @@ export function cameraPose(
 	aspect: number,
 	eye: Vector3,
 	target: Vector3,
+	matchedReveal = false,
 ) {
 	const path = bridge ? routes.bridge : routes.exterior;
 	const p = revealProgress(MathUtils.clamp(position, 0, path.length - 1));
@@ -87,22 +93,27 @@ export function cameraPose(
 		if (u<.64) { b=besideConsole; u/=.64; }
 		else { a=besideConsole; u=(u-.64)/.36; }
 	}
+	const reframe = matchedReveal ? 0 : 1 - narrow;
+	const alternateA = wreckFraming.get(a) ?? a;
+	const alternateB = wreckFraming.get(b) ?? b;
+	const axis = (start: number, end: number, reframedStart: number, reframedEnd: number) =>
+		MathUtils.lerp(MathUtils.lerp(start, end, u), MathUtils.lerp(reframedStart, reframedEnd, u), reframe);
 	eye.set(
-		MathUtils.lerp(a.eye[0], b.eye[0], u),
-		MathUtils.lerp(a.eye[1], b.eye[1], u),
-		MathUtils.lerp(a.eye[2], b.eye[2], u),
+		axis(a.eye[0], b.eye[0], alternateA.eye[0], alternateB.eye[0]),
+		axis(a.eye[1], b.eye[1], alternateA.eye[1], alternateB.eye[1]),
+		axis(a.eye[2], b.eye[2], alternateA.eye[2], alternateB.eye[2]),
 	);
 	target.set(
-		MathUtils.lerp(a.target[0], b.target[0], u),
-		MathUtils.lerp(a.target[1], b.target[1], u),
-		MathUtils.lerp(a.target[2], b.target[2], u),
+		axis(a.target[0], b.target[0], alternateA.target[0], alternateB.target[0]),
+		axis(a.target[1], b.target[1], alternateA.target[1], alternateB.target[1]),
+		axis(a.target[2], b.target[2], alternateA.target[2], alternateB.target[2]),
 	);
 	eye.z += 13 * narrow * MathUtils.smoothstep(p, 1, 2) * (1 - MathUtils.smoothstep(p, 3, 4));
 	target.x += 8 * narrow * (1 - MathUtils.smoothstep(p, 0.9, 1.8));
 	// На узком экране поворачиваем взгляд к ближней медузе и возвращаем его к силуэту борта.
 	target.x -= 7.5 * narrow * MathUtils.smoothstep(p, 3.35, 4) * (1 - MathUtils.smoothstep(p, 4, 4.6));
 	return (
-		MathUtils.lerp(a.fov, b.fov, u) +
+		axis(a.fov, b.fov, alternateA.fov, alternateB.fov) +
 		narrow * (12 - (bridge ? 5 * MathUtils.smoothstep(p, 6, 7) : 0))
 	);
 }

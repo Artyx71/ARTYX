@@ -1,12 +1,99 @@
-import type { Vector2 } from "three";
+import { Matrix4, Vector3, Vector4, type DirectionalLight, type ShaderMaterial, type Texture, type Vector2 } from "three";
 
 export type CinematicWater = { value: Vector2 };
 
+type VolumeUniforms = {
+	cinemaLightDepth: { value: Texture | null };
+	cinemaLightMatrix: { value: Matrix4 };
+	cinemaLightDirection: { value: Vector3 };
+	cinemaLightState: { value: Vector4 };
+};
+
+const volumeUniforms = new WeakMap<CinematicWater, VolumeUniforms>();
+
+export function cinematicVolumeUniforms(water: CinematicWater) {
+	let uniforms = volumeUniforms.get(water);
+	if (!uniforms) {
+		uniforms = {
+			cinemaLightDepth: { value: null },
+			cinemaLightMatrix: { value: new Matrix4() },
+			cinemaLightDirection: { value: new Vector3(.51, .58, -.62).normalize() },
+			cinemaLightState: { value: new Vector4() },
+		};
+		volumeUniforms.set(water, uniforms);
+	}
+	return uniforms;
+}
+
+export function bindCinematicVolume(material: ShaderMaterial | null, water: CinematicWater) {
+	// R3F копирует записи uniform. Замена текстуры после прогрева должна обновлять тот же объект.
+	if (material) Object.assign(material.uniforms, cinematicVolumeUniforms(water));
+}
+
+export function updateCinematicVolume(
+	water: CinematicWater, sun: DirectionalLight | null, time: number, balanced: boolean, unoccluded: boolean,
+) {
+	const uniforms = cinematicVolumeUniforms(water);
+	const depth = sun?.shadow.map?.depthTexture ?? null;
+	uniforms.cinemaLightDepth.value = depth;
+	uniforms.cinemaLightState.value.set(depth ? 1 : 0, balanced ? 3 : 5, time, unoccluded ? 0 : 1);
+	if (sun && depth) {
+		uniforms.cinemaLightMatrix.value.copy(sun.shadow.matrix);
+		uniforms.cinemaLightDirection.value.subVectors(sun.position, sun.target.position).normalize();
+	}
+	return Boolean(depth);
+}
+
+export const cinematicSun = `
+uniform vec2 cinematicWater;
+uniform highp sampler2DShadow cinemaLightDepth;
+uniform mat4 cinemaLightMatrix;
+uniform vec3 cinemaLightDirection;
+uniform vec4 cinemaLightState;
+
+float cinemaLightVisibility(vec3 uvz) {
+  if(cinemaLightState.w<.5) return 1.;
+  vec3 bounds=min(uvz,1.-uvz);
+  float inset=min(bounds.x,min(bounds.y,bounds.z));
+  if(inset<=0.) return 1.;
+  // Направленный ортографический свет использует ту же аппаратную PCF-карту, что и PBR.
+  float visible=texture(cinemaLightDepth,vec3(uvz.xy,uvz.z-.001));
+  return mix(1.,visible,smoothstep(0.,.024,inset));
+}
+
+float cinemaSunVisibility(vec3 point) {
+  if(cinemaLightState.x<.5) return 1.;
+  return cinemaLightVisibility((cinemaLightMatrix*vec4(point,1.)).xyz);
+}
+
+vec3 cinemaLightExtinction(float deep) {
+  return mix(vec3(.063,.032,.024),vec3(.050,.026,.017),deep);
+}
+
+float cinemaSurfaceFocus(vec3 point) {
+  // Фазы первых двух компонент swell. Кривизна гребней фокусирует прошедший свет.
+  float depth=max(0.,-point.y);
+  vec2 footprint=point.xz+cinemaLightDirection.xz*depth/max(.3,cinemaLightDirection.y);
+  float t=cinemaLightState.z;
+  float a=dot(footprint,vec2(.27,.55))-t*1.08+1.2;
+  float b=dot(footprint,vec2(-.49,.32))-t*.91+.45;
+  float curvature=.59*sin(a)+.26*sin(b)+.15*sin(.54*a+.46*b+.5);
+  float focusing=smoothstep(-.24,.82,curvature);
+  return mix(1.,.36+1.38*focusing,1.-smoothstep(8.,72.,depth)*.68);
+}
+
+vec3 cinemaIncident(vec3 point, float deep) {
+  float waterPath=max(0.,-point.y)/max(.3,cinemaLightDirection.y);
+  vec3 incident=exp(-cinemaLightExtinction(deep)*waterPath);
+  return incident*cinemaSunVisibility(point)*cinemaSurfaceFocus(point);
+}
+`;
+
 // Эффективные RGB-коэффициенты CR-01 заданы в обратных метрах.
 export const cinematicOptics = `
-uniform vec2 cinematicWater;
+${cinematicSun}
 
-vec3 cinemaVeil(vec3 direction, float deep) {
+vec3 cinemaFallbackVeil(vec3 direction, float deep) {
   vec3 shallowOpening=normalize(vec3(-.46,.26,-.96));
   vec3 deepOpening=normalize(vec3(-18.,-39.,-43.)-cameraPosition);
   vec3 opening=mix(shallowOpening,deepOpening,deep);
@@ -18,14 +105,55 @@ vec3 cinemaVeil(vec3 direction, float deep) {
   return base+scattered*aperture*(.53+.47*above);
 }
 
+float cinemaUnderwaterLength(vec3 direction,float metres) {
+  if(direction.y<=.001) return metres;
+  return min(metres,max(0.,-cameraPosition.y/direction.y));
+}
+
+vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
+  if(cinemaLightState.x<.5) {
+    return cinemaFallbackVeil(ray,deep)*(1.-exp(-mix(vec3(.054,.034,.032),vec3(.043,.029,.026),deep)*metres));
+  }
+  float span=min(80.,cinemaUnderwaterLength(ray,metres));
+  float stride=span/cinemaLightState.y;
+  vec3 delta=ray*stride;
+  // Срединная квадратура, ограниченная видимой поверхностью и пересечением ватерлинии.
+  vec3 point=cameraPosition+delta*.5;
+  vec3 shadow=(cinemaLightMatrix*vec4(point,1.)).xyz;
+  vec3 shadowStep=(cinemaLightMatrix*vec4(delta,0.)).xyz;
+  vec3 pathExtinction=mix(vec3(.049,.026,.022),vec3(.049,.022,.018),deep);
+  vec3 pathToSurface=cinemaLightExtinction(deep)/max(.3,cinemaLightDirection.y);
+  vec3 transmission=exp(-pathExtinction*(stride*.5)+pathToSurface*min(point.y,0.));
+  vec3 stepTransmission=exp(-pathExtinction*stride+pathToSurface*delta.y);
+  vec3 integral=vec3(0.);
+  for(int i=0;i<5;i++){
+    if(float(i)>=cinemaLightState.y) break;
+    float incident=cinemaLightVisibility(shadow)*cinemaSurfaceFocus(point);
+    integral+=transmission*incident;
+    point+=delta;
+    shadow+=shadowStep;
+    transmission*=stepTransmission;
+  }
+  // Фазовая функция Хеньи — Гринстейна с ограниченной анизотропией.
+  const float g=.55;
+  float phase=(1.-g*g)/pow(1.+g*g-2.*g*dot(ray,cinemaLightDirection),1.5);
+  vec3 scatterColour=mix(vec3(.0026,.0049,.0064),vec3(.0031,.0061,.0085),deep);
+  vec3 ambience=mix(vec3(.0038,.012,.021),vec3(.005,.014,.023),deep);
+  vec3 broadFill=ambience*(1.-exp(-pathExtinction*metres));
+  return broadFill+scatterColour*integral*stride*(.29+.71*phase);
+}
+
+vec3 cinemaVeil(vec3 direction, float deep) {
+  return cinemaWaterRadiance(direction,105.,deep);
+}
+
 vec3 cinemaView(vec3 radiance, vec3 point, float deep) {
   vec3 ray=point-cameraPosition;
   float metres=max(length(ray),.001);
   vec3 extinction=mix(vec3(.049,.026,.022),vec3(.049,.022,.018),deep);
-  vec3 haze=mix(vec3(.054,.034,.032),vec3(.043,.029,.026),deep);
-  vec3 direct=exp(-extinction*metres);
-  vec3 scattered=1.-exp(-haze*metres);
-  return radiance*direct + cinemaVeil(ray/metres,deep)*scattered;
+  vec3 direction=ray/metres;
+  vec3 direct=exp(-extinction*cinemaUnderwaterLength(direction,metres));
+  return radiance*direct+cinemaWaterRadiance(direction,metres,deep);
 }
 
 vec3 cinemaDisplay(vec3 radiance) {

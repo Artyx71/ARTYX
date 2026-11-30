@@ -39,13 +39,37 @@ def ice_point(a, h):
     fissure = sum(depth * math.exp(-((math.sin((twist - center) / 2) * 2 / span) ** 2))
                   for center, span, depth in [(1.14, .12, .22), (2.09, .10, .21), (2.59, .14, .16), (3.5, .17, .18)])
     r = w * (1 + ridge + .06 * flute - .066 * lip - fissure + .018 * math.sin(38 * twist))
+    bend = 1.4 * math.sin(2 * a - .6) + .67 * math.cos(5 * a + .27 * h)
+    cut = .52 * math.sin(11 * a + .2 * h) + .29 * math.sin(19 * twist - .43 * h)
+    y = h + min(1, w * 3) * (bend + cut)
+    # Подводный срез состоит из широких плоскостей откола. Их пересечения
+    # меняются по высоте, а водяной пояс сохраняет прежнюю оболочку.
+    submerged = max(0., min(1., (-y - 2.2) / 4.2))
+    submerged = submerged * submerged * (3. - 2. * submerged)
+    if submerged:
+        planes = [(.06, .82, -.009), (.73, .86, .006), (1.36, .75, -.004),
+                  (1.95, .81, .008), (2.63, .84, -.005), (3.27, .86, .004),
+                  (3.94, .83, -.006), (4.55, .85, .003), (5.31, .80, -.004),
+                  (5.88, .85, .005)]
+        faceted = 2.
+        for direction, distance, slope in planes:
+            facing = math.cos(a - direction)
+            if facing > .2:
+                ledge = .025 * math.tanh((h + 12.6 + 2.1 * math.sin(direction * 2.7)) / .7)
+                ledge -= .038 * math.exp(-((h + 18.3 - 3.2 * math.cos(direction * 1.8)) / 2.6) ** 2)
+                faceted = min(faceted, (distance + slope * (h + 10.) + ledge) / facing)
+        target = max(.40, faceted) * w
+        r += submerged * (min(r, target) - r)
     exposed = max(h, 0)
     x = 17.5 * r * math.cos(a) + .24 * exposed
     z = 11.8 * r * math.sin(a) - .19 * exposed
     # Складки на поверхности и длинные наклонные пласты дают разные профили береговых срезов.
-    bend = 1.4 * math.sin(2 * a - .6) + .67 * math.cos(5 * a + .27 * h)
-    cut = .52 * math.sin(11 * a + .2 * h) + .29 * math.sin(19 * twist - .43 * h)
-    y = h + min(1, w * 3) * (bend + cut)
+    # У крупного подводного откола широкие слои имеют собственный наклон.
+    # Высокочастотная волна береговой эрозии остаётся в поясе прибоя.
+    deep_guard = submerged * max(0., min(1., (h + 40.) / 3.))
+    broad_layer = h + min(1., w * 3) * (.71 * math.sin(2. * a - .6)
+                                     + .31 * math.cos(3. * a + .11 * h))
+    y += deep_guard * (broad_layer - y)
     y += exposed * w * (.37 * math.cos(a - 1.9) + .19 * math.sin(3 * a + .3))
     # Край откола образует почти вертикальную стенку; на гребне сохраняются отдельные зубцы льда.
     lip_height = min(1, max(0, (h - 4) / 8))

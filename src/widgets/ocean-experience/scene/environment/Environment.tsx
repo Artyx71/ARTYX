@@ -1,6 +1,6 @@
 import { assetPath } from "../../../../shared/asset";
 import { floorHeight, iceBlocks } from "./layout";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import {
 	BackSide,
@@ -23,9 +23,18 @@ import { underIceLight } from "./underIce";
 import { coastline, horizonIce, horizonFragment } from "./horizon";
 import { waves } from "../water/waves";
 import { useClockUniform, atmosphere, worldVertex } from "./optics";
-import { cinematicOptics, type CinematicWater } from "./cinematic-water";
+import { cinematicOptics, cinematicVolumeUniforms, type CinematicWater } from "./cinematic-water";
 
 type Uniforms = { grain: { value: Texture }; time: { value: number }; reflectionVP: { value: Matrix4 }; cinematicWater: CinematicWater };
+
+function useIceUniforms(uniforms: Uniforms) {
+	const clock=useClockUniform(uniforms.time);
+	const lighting=cinematicVolumeUniforms(uniforms.cinematicWater);
+	return useCallback((material: ShaderMaterial | null)=>{
+		clock(material);
+		if(material) Object.assign(material.uniforms,lighting);
+	},[clock,lighting]);
+}
 
 const skyDefines = { POLAR_SKY_BACKGROUND: 1 };
 const skyFragment = `
@@ -61,7 +70,10 @@ void main(){
 `;
 // У ватерлинии преломление сдвигает видимую стенку под гребнем.
 // Коллизия, поглощение и подсветка трещин используют фактические мировые координаты льда.
-const iceVertex = worldVertex
+const iceBaseVertex = worldVertex
+	.replace("varying vec3 world;", "varying vec3 icePoint; varying vec3 world;")
+	.replace("world=(modelMatrix", "icePoint=position; world=(modelMatrix");
+const iceVertex = iceBaseVertex
 	.replace("varying vec3 world;", "uniform float time; " + waves + "\nvarying vec3 world;")
 	.replace("vec4 mvPosition=viewMatrix*vec4(world,1.);", `
 		vec3 apparent=world;
@@ -84,6 +96,7 @@ ${atmosphere}
 ${cinematicOptics}
 varying vec3 world;
 varying vec3 smoothNormal;
+varying vec3 icePoint;
 void main(){
  vec3 p=world;
  #ifdef MIRRORED_ICE
@@ -172,21 +185,33 @@ void main(){
  float cinema=max(cinematicWater.x,cinematicWater.y)*immersion;
  if(cinema>0.){
    float deep=step(cinematicWater.x,cinematicWater.y);
-   vec3 skyPath=exp(-depth*vec3(.064,.036,.026));
-   float hollow=clamp(.92-.24*rift-.44*breakLine-.19*recess,.35,1.);
-   vec3 faceNormal=normalize(mix(n,normalize(smoothNormal),.54));
-   float facet=max(0.,dot(faceNormal,normalize(vec3(-.54,.79,.30))));
-   float layers=smoothstep(.30,.69,folds*.53+trap*.30+shelf*.17);
-   vec3 iceTint=mix(vec3(.19,.32,.39),vec3(.62,.70,.73),layers);
-   float internal=exp(-mix(5.6,.55,clamp(facet*.7+fracture*.45,0.,1.)));
-   vec3 surfaceLight=iceTint*(.15+.76*facet)*hollow;
-   surfaceLight+=vec3(.07,.23,.27)*internal*(.41+.59*pocket);
-   // Размытую молочную кромку дают мелкие включения в верхних слоях плотного льда.
-   float edge=1.-abs(dot(faceNormal,normalize(cameraPosition-p)));
-   float chalk=(1.-smoothstep(1.5,13.,depth))*(.24+.76*edge*edge);
-   surfaceLight+=vec3(.15,.19,.20)*chalk*(.52+.48*layers);
-   surfaceLight+=vec3(.025,.074,.082)*causticNet;
-   surfaceLight=mix(surfaceLight*skyPath,submerged*(.14+.07*opening),deep);
+   vec3 faceNormal=normalize(mix(n,normalize(smoothNormal),.87));
+   vec3 toEye=normalize(cameraPosition-p);
+   vec3 sunDirection=normalize(vec3(.54,.61,-.63));
+   float facet=max(0.,dot(faceNormal,sunDirection));
+   float layerNoise=fbm(vec2(icePoint.x*.085+icePoint.z*.043,icePoint.y*.20));
+   float lamina=icePoint.y*.23+icePoint.x*.052+layerNoise*.53;
+   float bubbleLayer=smoothstep(.42,.69,layerNoise);
+   float clearLayer=1.-smoothstep(.025,.16,abs(fract(lamina)-.46));
+   // Толщина возрастает от тонкой грани к лицевой плоскости, мягко меняясь между слоями.
+   float edge=1.-abs(dot(faceNormal,toEye));
+   float thickness=mix(5.2,.32,edge*edge)*(.68+.52*layerNoise);
+   vec3 transmittance=exp(-thickness*vec3(.64,.19,.095));
+   float backLight=pow(max(0.,dot(toEye,-sunDirection)),2.);
+   vec3 incident=cinemaIncident(p+faceNormal*.12,deep);
+   float exposed=cinemaSunVisibility(p+faceNormal*.12);
+   vec3 iceTint=mix(vec3(.24,.36,.42),vec3(.68,.73,.75),bubbleLayer);
+   vec3 diffuse=iceTint*(.13+.79*facet)*(.31+.69*exposed);
+   vec3 scattering=vec3(.21,.34,.38)*(1.-transmittance)*(.25+.48*bubbleLayer);
+   vec3 through=transmittance*vec3(.47,.65,.71)*(.13+.69*backLight+.34*edge);
+   through*=.38+.62*(1.-clearLayer);
+   float fresnel=.018+.982*pow(edge,5.);
+   vec3 halfVector=normalize(sunDirection+toEye);
+   float gloss=pow(max(0.,dot(faceNormal,halfVector)),mix(38.,110.,clearLayer));
+   vec3 surfaceLight=(diffuse+scattering+through)*incident;
+   surfaceLight+=vec3(.41,.52,.55)*gloss*fresnel*exposed;
+   surfaceLight+=vec3(.036,.077,.091)*(.29+.71*bubbleLayer)*exp(-depth*.024);
+   surfaceLight*=1.-.15*breakLine;
    gl_FragColor.rgb=mix(gl_FragColor.rgb,cinemaDisplay(cinemaView(surfaceLight,p,deep)),cinema);
  }
  #endif
@@ -258,6 +283,8 @@ void main(){
  }
  if(cinematicWater.y>0.){
    vec3 rockRadiance=col*col*(1.6+.6*l);
+   vec3 indirect=vec3(.16,.20,.22);
+   rockRadiance*=indirect+cinemaIncident(world+n*.14,1.)*(.22+.78*l);
    vec3 submerged=cinemaDisplay(cinemaView(rockRadiance,world,1.));
    gl_FragColor.rgb=mix(gl_FragColor.rgb,submerged,cinematicWater.y);
  }
@@ -458,7 +485,8 @@ function farRelief(floor: boolean) {
 }
 
 export function Environment({ uniforms, balanced, reflection }: { uniforms: Uniforms; balanced: boolean; reflection: WebGLRenderTarget }) {
-	const bindClock = useClockUniform(uniforms.time);
+	const bindClock = useIceUniforms(uniforms);
+	const opticalUniforms=useMemo(()=>({...uniforms,...cinematicVolumeUniforms(uniforms.cinematicWater)}),[uniforms]);
 	const asset = useLoader(MeshoptModelLoader, assetPath("/models/iceberg.glb"));
 	const ice = useMemo(() => {
 		asset.scene.updateMatrixWorld(true);
@@ -470,7 +498,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 	const mirror = useMemo(() => {
 		const scene = new Scene();
 		const material = new ShaderMaterial({
-			defines: { MIRRORED_ICE: 1 }, uniforms, vertexShader: worldVertex, fragmentShader: iceFragment, side: DoubleSide,
+			defines: { MIRRORED_ICE: 1 }, uniforms:opticalUniforms, vertexShader: iceBaseVertex, fragmentShader: iceFragment, side: DoubleSide,
 		});
 		for (const {position, scale, yaw} of iceBlocks) {
 			const berg = new Mesh(ice, material);
@@ -483,7 +511,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 		camera.matrixAutoUpdate = false;
 		camera.matrixWorldAutoUpdate = false;
 		return { scene, material, camera, flip: new Matrix4().makeScale(1,-1,1), lastView: new Matrix4(), lastProjection: new Matrix4(), clear: new Color() };
-	}, [ice, uniforms]);
+	}, [ice, opticalUniforms]);
 	useEffect(() => () => mirror.material.dispose(), [mirror]);
 	useFrame(({ gl, camera }) => {
 		if (camera.position.y < -.45) return;
@@ -549,7 +577,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 			{iceBlocks.map(({ position, scale, yaw }) => (
 				<mesh key={yaw} position={position} scale={scale} rotation={[0,yaw,0]} geometry={ice} castShadow>
 					<shaderMaterial
-						ref={bindClock} uniforms={uniforms} vertexShader={iceVertex}
+						ref={bindClock} uniforms={opticalUniforms} vertexShader={iceVertex}
 						fragmentShader={iceFragment} fog side={DoubleSide}
 					/>
 				</mesh>
@@ -562,7 +590,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 				<mesh geometry={relief} position={[0,-.28,-19]}>
 				<shaderMaterial
 					ref={bindClock}
-					uniforms={uniforms}
+					uniforms={opticalUniforms}
 					vertexShader={worldVertex}
 					fragmentShader={horizonFragment}
 					fog
@@ -573,7 +601,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 			<mesh ref={seabed} geometry={bed} userData={{ benthosOccluder: true }}>
 				<shaderMaterial
 					ref={bindClock}
-					uniforms={uniforms}
+					uniforms={opticalUniforms}
 					vertexShader={sedimentVertex}
 					fragmentShader={sedimentFragment} fog
 					side={DoubleSide}
@@ -607,7 +635,8 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 
 export function PolarSky({uniforms}:{uniforms:Uniforms}) {
 	const world=useRef<Group>(null);
-	const bindClock=useClockUniform(uniforms.time);
+	const bindClock=useIceUniforms(uniforms);
+	const opticalUniforms=useMemo(()=>({...uniforms,...cinematicVolumeUniforms(uniforms.cinematicWater)}),[uniforms]);
 	useFrame(({camera})=>world.current?.position.copy(camera.position));
 	return (
 			<group ref={world} name="Polar sky">
@@ -617,7 +646,7 @@ export function PolarSky({uniforms}:{uniforms:Uniforms}) {
 					<shaderMaterial
 						ref={bindClock}
 						defines={skyDefines}
-						uniforms={uniforms}
+						uniforms={opticalUniforms}
 						vertexShader={worldVertex}
 						fragmentShader={skyFragment}
 						side={BackSide}

@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { Camera, DynamicDrawUsage, Frustum, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from "three";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { floorHeight, ledges } from "./layout";
-import { cinematicMaterial, type CinematicWater } from "./cinematic-water";
+import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "./cinematic-water";
 
 export function CoastalShelf({ water }: { water: CinematicWater }) {
 	const asset = useLoader(MeshoptModelLoader, assetPath("/models/coastal-shelf.glb"));
@@ -20,6 +20,7 @@ export function CoastalShelf({ water }: { water: CinematicWater }) {
 		material.normalScale.setScalar(.8);
 		material.onBeforeCompile = (shader) => {
 			shader.uniforms.cinematicWater = water;
+			Object.assign(shader.uniforms, cinematicVolumeUniforms(water));
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(cameraPosition-vViewPosition*mat3(viewMatrix))", "y");
 		};
 		material.customProgramCacheKey = () => "shelf-cinematic";

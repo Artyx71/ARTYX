@@ -8,6 +8,10 @@ const origin = process.env.ARTYX_URL || "http://127.0.0.1:4180";
 const folder = process.env.ARTYX_CAPTURE_DIR || "review/CR-00/baseline";
 const benchmark = process.argv.includes("--benchmark");
 const extra = process.argv.includes("--extra");
+const composition = process.argv.includes("--composition");
+const matchedCamera = process.argv.includes("--matched-camera");
+const unoccludedVolume = process.argv.includes("--unoccluded-volume");
+assert(!(composition && matchedCamera), "Кадр новой постановки требует рабочей камеры");
 const [width, height] = (process.env.ARTYX_VIEWPORT || "1280x720").split("x").map(Number);
 const viewport = { width, height };
 const time = Number(process.env.ARTYX_SCENE_TIME || 4.7);
@@ -68,7 +72,11 @@ try {
 			};
 		});
 	});
-	const response = await page.goto(new URL(`/?time=${time}`, origin).href, { waitUntil: "domcontentloaded" });
+	const captureUrl = new URL("/", origin);
+	captureUrl.searchParams.set("time", String(time));
+	if (matchedCamera) captureUrl.searchParams.set("camera", "matched");
+	if (unoccludedVolume) captureUrl.searchParams.set("volume", "unoccluded");
+	const response = await page.goto(captureUrl.href, { waitUntil: "domcontentloaded" });
 	assert(response?.ok() && (await response.text()).includes(buildId), "Сервер должен запустить текущую production-сборку");
 	const snapshot = () => page.evaluate(() => {
 		const main = document.querySelector("main.dive");
@@ -78,6 +86,8 @@ try {
 			...window.crPose, boot: main.dataset.boot, chapter: main.dataset.chapter,
 			scroll: scrollY, depth: main.querySelector("footer .depth")?.textContent,
 			buffer: canvas ? [canvas.width, canvas.height] : null,
+			volumeDepth: canvas?.dataset.volumeDepth, volumeSamples: canvas?.dataset.volumeSamples,
+			volumeVisibility: canvas?.dataset.volumeVisibility,
 			dpr: devicePixelRatio, videoTime: video?.currentTime, videoPlaying: video?.dataset.playing,
 		};
 	});
@@ -89,7 +99,7 @@ try {
 		shots.push({ id, file: id + ".png", before, after });
 		console.log(id, before.pose, before.depth);
 	}
-	if (!benchmark) {
+	if (!benchmark && !composition) {
 		await page.locator(".buoy-film[data-playing=true]").waitFor();
 		await page.waitForFunction(() => {
 			const film = document.querySelector(".buoy-film");
@@ -131,7 +141,9 @@ try {
 		await take(endpoint + "-returned", 0);
 	}
 
-	if (benchmark) {
+	if (composition) {
+		await take("ship-composition", 4.62);
+	} else if (benchmark) {
 		await take("whale", 2);
 		await take("ship-reveal", 4.62);
 	} else {
@@ -153,7 +165,7 @@ try {
 		await take("ship-along-rail", 5.28);
 	}
 	await writeFile(join(folder, "manifest.json"), JSON.stringify({
-		sha: baseline, buildId, viewport, time, browser: browser.version(),
+		sha: baseline, buildId, viewport, time, matchedCamera, unoccludedVolume, browser: browser.version(),
 		renderer: await page.evaluate(() => window.crRenderer), shots, errors: [...errors],
 	}, null, 2) + "\n");
 	assert.deepEqual([...errors], [], "Ошибки при браузерной съёмке");

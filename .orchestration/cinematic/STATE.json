@@ -5,15 +5,18 @@
   "status": "running",
   "branch": "feat/cinematic-edition",
   "currentPhase": "CR-01",
-  "currentTask": "CR-01-001",
+  "currentTask": "CR-01-002",
   "acceptedPhases": [
     "CR-00"
   ],
   "lastAcceptedCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
-  "activeAgents": [],
+  "activeAgents": [
+    "hf-graphics-engineer",
+    "hf-asset-engineer"
+  ],
   "blockers": [
     "CR-01-VISUAL"
   ],
-  "nextAction": "Эталоны 5adf390 переданы владельцу. Для CR-02 требуется отдельное подтверждение."
+  "nextAction": "Ограниченная переработка объёмного света, льда и постановки для CR-01."
 }

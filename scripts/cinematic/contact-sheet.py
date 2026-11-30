@@ -11,23 +11,45 @@ parser.add_argument("output", type=Path)
 parser.add_argument("--label", default="Baseline")
 parser.add_argument("--candidate", type=Path)
 parser.add_argument("--candidate-label", default="Cinematic")
+parser.add_argument("--current", type=Path)
+parser.add_argument("--current-label", default="Current cinematic iteration")
 args = parser.parse_args()
 
-shots = json.loads((args.baseline / "manifest.json").read_text())["shots"]
+def manifest(directory):
+    return json.loads((directory / "manifest.json").read_text())
+
+
+baseline = manifest(args.baseline)
+shots = baseline["shots"]
 if args.candidate:
     ids = ["whale", "ship-reveal"]
 else:
     ids = [shot["id"] for shot in shots]
-width, height, margin, label = (608, 342, 16, 26) if args.candidate else (400, 225, 12, 24)
-cols = 2 if args.candidate else 3
-rows = (len(ids) + cols - 1) // cols
-if args.candidate:
-    rows = len(ids)
+if args.current:
+    if not args.candidate:
+        parser.error("--current требует --candidate")
+    for directory in (args.current, args.candidate):
+        compared = manifest(directory)
+        for field in ("viewport", "time"):
+            if compared[field] != baseline[field]:
+                parser.error(f"Разные условия съёмки {field}: {directory}")
+        for shot in ids:
+            a, b = [next(row for row in entry["shots"] if row["id"] == shot) for entry in (baseline, compared)]
+            for field in ("eye", "quaternion", "fov", "pose", "buffer", "dpr"):
+                if len({str(row[instant][field]) for row in (a, b) for instant in ("before", "after")}) != 1:
+                    parser.error(f"Разная камера {shot}/{field}: {directory}")
+width, height, margin, label = (496, 279, 16, 26) if args.current else (
+    (608, 342, 16, 26) if args.candidate else (400, 225, 12, 24)
+)
+cols = 2 if args.candidate and not args.current else 3
+rows = len(ids) if args.candidate else (len(ids) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * (width + margin) + margin, rows * (height + label + margin) + margin), "#10161b")
 draw = ImageDraw.Draw(sheet)
 font = ImageFont.load_default(size=14)
 for index, shot in enumerate(ids):
     sources = [(args.baseline, f"{args.label} · {shot}")]
+    if args.current:
+        sources.append((args.current, f"{args.current_label} · {shot}"))
     if args.candidate:
         sources.append((args.candidate, f"{args.candidate_label} · {shot}"))
     for side, (folder, caption) in enumerate(sources):

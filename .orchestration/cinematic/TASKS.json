@@ -95,6 +95,51 @@
       "resultingCommit": "5adf390e2d030e71f6b9c12e8f40a33e870dc9a2"
     },
     {
+      "id": "CR-01-002",
+      "phase": "CR-01",
+      "title": "Доработать эталоны с объёмным светом и новой композицией",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "in_progress",
+      "attempts": 1,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Проверить перекрытие объёмного света, оптику и форму льда, кожу, контактные тени, планы и масштаб судна в двух эталонах.",
+      "dependencies": [
+        "CR-00-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/ACCEPTANCE.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience",
+        "scripts/cinematic",
+        "scripts/high-fidelity/baseline-measure.mjs",
+        "docs/cinematic",
+        "review/CR-01",
+        "public/models/iceberg.glb",
+        "art"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Три фактические браузерные версии на одинаковой камере и дополнительная постановка корпуса.",
+        "Аппаратный профиль, инженерная регрессия и независимый просмотр."
+      ],
+      "requiredEvidence": [
+        "review/CR-01"
+      ],
+      "requiredSkills": [
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
       "id": "CR-02-001",
       "phase": "CR-02",
       "title": "Развить оптические пути, рассеивание, перекрытие света и частицы.",

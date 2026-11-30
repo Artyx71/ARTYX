@@ -10,11 +10,12 @@ import {
 	Group,
 	Mesh,
 	MeshStandardMaterial,
+	ShaderChunk,
 	TubeGeometry,
 	Vector3,
 } from "three";
 import { underIceLight } from "../environment/underIce";
-import { cinematicMaterial, type CinematicWater } from "../environment/cinematic-water";
+import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
 import { WindowWater } from "./WindowWater";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 
@@ -57,6 +58,10 @@ function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, wate
 	const weathered = Boolean(water) && weatheredPlates.has(material.name);
 	const originalCompile = material.onBeforeCompile;
 	const originalKey = material.customProgramCacheKey;
+	const originalOcclusion = material.aoMap;
+	const packedOcclusion = water && !originalOcclusion && material.roughnessMap?.name.endsWith("-orm");
+	// В существующей ORM текстуре красный канал хранит окклюзию микрорельефа.
+	if (packedOcclusion) material.aoMap = material.roughnessMap;
 	const key = originalKey.call(material);
 	material.onBeforeCompile = function (shader, renderer) {
 		originalCompile.call(this, shader, renderer);
@@ -101,6 +106,11 @@ ${underIceLight}
 		else shader.fragmentShader = "varying vec3 vPortLight;\n" + shader.fragmentShader;
 		if (water) {
 			shader.uniforms.cinematicWater = water;
+			Object.assign(shader.uniforms, cinematicVolumeUniforms(water));
+			if (packedOcclusion) shader.fragmentShader = shader.fragmentShader.replace(
+				"#include <aomap_fragment>",
+				ShaderChunk.aomap_fragment.replace(" * aoMapIntensity ", " * (aoMapIntensity * .85 * cinematicWater.y) "),
+			);
 			if (weathered) shader.fragmentShader = plateWeathering + shader.fragmentShader.replace(
 				"#include <metalnessmap_fragment>", `
 				#include <metalnessmap_fragment>
@@ -112,7 +122,12 @@ ${underIceLight}
 					float corrosion=plateNoise(vec2(span*1.23,height*1.54));
 					float runoff=plateNoise(vec2(span*5.2,height*.53));
 					float scab=smoothstep(.38,.79,corrosion*.57+runoff*.43);
-					float oxide=cinematicWater.y*scab*(.32+.52*low);
+					// Шаг и начало продольного ряда заданы сеткой сварных листов.
+					float station=dot(vPortLight,vec3(.995,-.099,-.016));
+					float weld=abs(fract((station+12.6)*(34./24.3)+.5)-.5);
+					float side=smoothstep(1.8,2.7,abs(vPortLight.z))*(1.-smoothstep(-.1,.52,height));
+					float seam=(1.-smoothstep(.014,.089,weld))*side;
+					float oxide=cinematicWater.y*min(.94,scab*(.32+.52*low)+seam*(.18+.32*runoff));
 					vec3 deposit=mix(vec3(.068,.049,.034),vec3(.24,.18,.128),scab);
 					diffuseColor.rgb=mix(diffuseColor.rgb,deposit,oxide);
 					roughnessFactor=mix(roughnessFactor,.91,oxide);
@@ -128,6 +143,7 @@ ${underIceLight}
 					float shadow=smoothstep(-1.65,.85,height);
 					float reach=smoothstep(-11.,8.,vPortLight.x);
 					float illumination=incidence*shadow*(.24+.76*reach)*cinematicWater.y;
+					illumination*=.26+.74*cinemaSunVisibility(vPortLight+vec3(0.,-49.,-6.));
 					outgoingLight+=vec3(.80,.86,.86)*diffuseColor.rgb*illumination;
 				}
 				#include <opaque_fragment>
@@ -135,11 +151,12 @@ ${underIceLight}
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};
-	material.customProgramCacheKey = () => `${key}/port-light-v3/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}`;
+	material.customProgramCacheKey = () => `${key}/port-light-v4/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}`;
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;
 		material.customProgramCacheKey = originalKey;
+		material.aoMap = originalOcclusion;
 		material.needsUpdate = true;
 	};
 }

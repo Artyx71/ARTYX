@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { AdditiveBlending, DoubleSide } from "three";
 import { useClockUniform } from "./optics";
+import type { CinematicWater } from "./cinematic-water";
 
 // Два просвета между льдинами проецируют наклонные полосы на взвесь, лёд и грунт.
 export const underIceLight = `
@@ -21,6 +22,7 @@ const vertex = `varying vec3 site;
 void main() {vec4 p=modelMatrix*vec4(position,1.);site=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`;
 const fragment = `${underIceLight}
 uniform float time;
+uniform vec2 cinematicWater;
 varying vec3 site;
 void main() {
   float depth=-cameraPosition.y;
@@ -33,11 +35,12 @@ void main() {
   const vec3 lightRay=normalize(vec3(.41,-1.,.24));
   float viewCosine=dot(lightRay,toCamera)/max(.001,cameraDistance);
   float scattering=mix(.65,1.20,smoothstep(-.20,.82,viewCosine));
-  gl_FragColor=vec4(mix(vec3(.11,.51,.62),vec3(.37,.78,.77),blend),.19*blend*scattering);
+  float legacy=1.-smoothstep(.02,.71,cinematicWater.y);
+  gl_FragColor=vec4(mix(vec3(.11,.51,.62),vec3(.37,.78,.77),blend),.19*blend*scattering*legacy);
 }`;
 
-export function UnderIceShafts({time}:{time:{value:number}}) {
-	const uniforms=useMemo(()=>({time}),[time]);
+export function UnderIceShafts({time, cinematicWater}:{time:{value:number};cinematicWater:CinematicWater}) {
+	const uniforms=useMemo(()=>({time,cinematicWater}),[time,cinematicWater]);
 	const bindClock=useClockUniform(time);
 	return <group name="Daylight between ice faces">
 		{[-29,-22,-15,-9,-3,3,8,13].map(z=>

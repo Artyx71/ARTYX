@@ -2,7 +2,7 @@ import { type Material, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Skin
 import { geometryInLocalSpace } from "../assets/fauna-loader";
 import { type makeWhale, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
 import { bindWhaleSpine } from "./whale-motion";
-import { cinematicMaterial, type CinematicWater } from "../environment/cinematic-water";
+import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
 
 function cinematicSkin(clock: { value: number }, authored: MeshStandardMaterial, water: CinematicWater) {
 	const material = whaleSkin(clock, authored, true);
@@ -10,6 +10,7 @@ function cinematicSkin(clock: { value: number }, authored: MeshStandardMaterial,
 	material.onBeforeCompile = function (shader, renderer) {
 		skin.call(this, shader, renderer);
 		shader.uniforms.cinematicWater = water;
+		Object.assign(shader.uniforms, cinematicVolumeUniforms(water));
 		shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
 			if(cinematicWater.x>0.) {
 				// Широкая доля света, рассеянного в коже, проявляет челюсть и надглазничный валик.
@@ -17,13 +18,14 @@ function cinematicSkin(clock: { value: number }, authored: MeshStandardMaterial,
 				float diffuseEdge=smoothstep(-.32,.59,dot(normal,incoming));
 				float distanceToJaw=skinPoint.x+3.2;
 				float face=exp(-.49*distanceToJaw*distanceToJaw);
-				outgoingLight+=diffuseColor.rgb*vec3(.36,.39,.42)*face*diffuseEdge*cinematicWater.x;
+				float skyVisibility=.32+.68*cinemaSunVisibility(oceanPoint);
+				outgoingLight+=diffuseColor.rgb*vec3(.36,.39,.42)*face*diffuseEdge*skyVisibility*cinematicWater.x;
 			}
 			#include <opaque_fragment>
 		`);
 		shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "oceanPoint", "x");
 	};
-	material.customProgramCacheKey = () => "whale-skin-cinematic";
+	material.customProgramCacheKey = () => "whale-skin-cinematic-v2";
 	return material;
 }
 

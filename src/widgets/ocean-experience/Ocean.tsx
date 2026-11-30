@@ -28,6 +28,8 @@ import { compileVisible, drawWarmFrame, finishUploads, warmShots } from "./scene
 import { cameraPose } from "./scene/camera/route";
 import { Surface, type SurfaceState } from "./scene/Surface";
 import { UnderIceShafts } from "./scene/environment/underIce";
+import { updateCinematicVolume } from "./scene/environment/cinematic-water";
+import { CinematicParticles } from "./scene/environment/CinematicParticles";
 import { Rift } from "./scene/environment/Rift";
 import { Environment } from "./scene/environment/Environment";
 import { Krill } from "./scene/environment/Krill";
@@ -117,6 +119,14 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		return anchor;
 	}, []);
 	const shelfSun = useRef<DirectionalLight>(null);
+	const fixture = useMemo(() => {
+		if (process.env.NEXT_PUBLIC_SCENE_TEST !== "1") return null;
+		const params = new URLSearchParams(location.search);
+		return {
+			matchedReveal: params.get("camera") === "matched",
+			unoccluded: params.get("volume") === "unoccluded",
+		};
+	}, []);
 	useEffect(() => {
 		if (shelfSun.current) shelfSun.current.shadow.needsUpdate = true;
 		gl.shadowMap.needsUpdate = true;
@@ -203,14 +213,23 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			if(gl.domElement.dataset.ascentDepth!==undefined) delete gl.domElement.dataset.ascentDepth;
 			nextFov=(!warming && turn.current<1) || (warming && shot===0)
 				? buoyCamera(turn.current,camera.aspect,camera.position,target)
-				: cameraPose(cameraPosition,bridge,camera.aspect,camera.position,target);
+				: cameraPose(cameraPosition,bridge,camera.aspect,camera.position,target,fixture?.matchedReveal);
 		}
 		camera.lookAt(target);
 		if (Math.abs(camera.fov - nextFov) > 0.005) {
 			camera.fov = nextFov;
 			camera.updateProjectionMatrix();
 		}
-		uniforms.cinematicWater.value.set(whaleLight, wreckLight);
+		uniforms.cinematicWater.value.set(rise === null ? whaleLight : 0, rise === null ? wreckLight : 0);
+		const unoccluded = fixture?.unoccluded ?? false;
+		const volumeDepth = updateCinematicVolume(uniforms.cinematicWater, shelfSun.current, time.value, balanced, unoccluded);
+		if (fixture) {
+			const active = rise === null && whaleLight + wreckLight > .01;
+			const mark = active ? volumeDepth ? unoccluded ? "unoccluded" : "ready" : "absent" : "off";
+			if (gl.domElement.dataset.volumeDepth !== mark) gl.domElement.dataset.volumeDepth = mark;
+			const samples = balanced ? "3" : "5";
+			if (gl.domElement.dataset.volumeSamples !== samples) gl.domElement.dataset.volumeSamples = samples;
+		}
 		scene.environmentIntensity = .31 - .19 * attenuation - .085 * cabin - .12 * whaleLight - .034 * wreckLight;
 		const depth = Math.max(0, -camera.position.y);
 		const deepRift = bridge ? 0 : MathUtils.smoothstep(depth,60,112);
@@ -313,7 +332,10 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<Environment uniforms={uniforms} balanced={balanced} reflection={reflection} />
 			<group visible={position<2.5}><DriftIce uniforms={uniforms} /></group>
 			<group visible={position>2.6}><CoastalShelf water={uniforms.cinematicWater} /></group>
-			<group visible={position>3.15 && position<5.75}><UnderIceShafts time={time} /></group>
+			<group visible={position>3.15 && position<5.75 && wreckLight<.71}>
+				<UnderIceShafts time={time} cinematicWater={uniforms.cinematicWater} />
+			</group>
+			<CinematicParticles balanced={balanced} water={uniforms.cinematicWater} visible={whaleLight+wreckLight>.01} />
 			<group visible={position>.65 && position<5.75}><Krill balanced={balanced} time={time} /></group>
 			<Rift position={position} bridge={bridge} time={uniforms.time} balanced={balanced} />
 			<Benthos balanced={balanced} time={time} position={position} />
