@@ -2933,9 +2933,9 @@
         "HF-09-001"
       ],
       "role": "hf-wasm-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "art/experiments/",
@@ -2963,7 +2963,8 @@
       ],
       "stopCondition": "Отсутствует CPU bottleneck либо выигрыш не покрывает стоимость. Завершить отчётом без интеграции.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "c5f59f0af97f8d88b06f75838c60e9fc0a5758e4"
     },
     {
       "id": "HF-11-001",

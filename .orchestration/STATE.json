@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-10",
-  "currentTask": null,
+  "currentTask": "HF-10-001",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -20,10 +20,12 @@
   ],
   "lastAcceptedCommit": "1ec0a2fa0c3bd2c47876cf258bbf2a0e4d1c0f43",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf10_wasm"
+  ],
   "blockers": [
     "HF-B05"
   ],
-  "nextAction": "Проверить CPU-профили и обосновать необходимость эксперимента Rust/WASM.",
+  "nextAction": "Сопоставить живые браузерные CPU/GPU-профили и гарантированно воспроизводимый JS replay. Принять решение по Rust/WASM.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
