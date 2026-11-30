@@ -50,7 +50,7 @@
       "title": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "review",
+      "status": "accepted",
       "attempts": 4,
       "maxAttempts": 4,
       "required": true,
@@ -100,7 +100,7 @@
       "title": "Доработать эталоны с объёмным светом и новой композицией",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "review",
+      "status": "accepted",
       "attempts": 4,
       "maxAttempts": 4,
       "required": true,
@@ -149,7 +149,7 @@
       "title": "Студийная проверка исходников горбача, льда и судна",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "blocked",
+      "status": "accepted",
       "attempts": 2,
       "maxAttempts": 4,
       "required": true,
@@ -206,10 +206,10 @@
       "title": "Интегрировать проверенные ассеты в два браузерных эталона",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "pending",
+      "status": "skipped",
       "attempts": 0,
       "maxAttempts": 4,
-      "required": true,
+      "required": false,
       "objective": "Перенести проверенные студийные ассеты в S2 и раскрытие судна. Связать риг с существующей траекторией и событиями, затем сравнить физически мотивированный свет на фиксированной камере.",
       "dependencies": [
         "CR-01-003"
@@ -245,7 +245,8 @@
       ],
       "stopCondition": "Доказательства готовы для художественного решения владельца или установлен конкретный дефект.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "skipReason": "Владелец утвердил подход условно по фактической интеграции CR-01-005. Повтор той же интеграции отдельным этапом заменён дальнейшей работой CR-02 и CR-03."
     },
     {
       "id": "CR-01-005",
@@ -253,7 +254,7 @@
       "title": "Проверить экспериментальные ассеты в локальной браузерной сборке",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "review",
+      "status": "accepted",
       "attempts": 1,
       "maxAttempts": 4,
       "required": false,
@@ -315,7 +316,7 @@
       "required": true,
       "objective": "Развить оптические пути, рассеивание, перекрытие света и частицы.",
       "dependencies": [
-        "CR-01-004"
+        "CR-01-005"
       ],
       "relevantFiles": [
         "docs/cinematic/RENDERING_ARCHITECTURE.md",
@@ -354,7 +355,7 @@
       "required": true,
       "objective": "Довести природные силуэты, анатомию и геологию с сохранением контрактов.",
       "dependencies": [
-        "CR-01-004"
+        "CR-01-005"
       ],
       "relevantFiles": [
         "docs/cinematic/VISUAL_TARGETS.md",

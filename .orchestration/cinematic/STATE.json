@@ -4,17 +4,20 @@
   "release": "Cinematic Edition",
   "status": "running",
   "branch": "feat/cinematic-edition",
-  "currentPhase": "CR-01",
-  "currentTask": "CR-01-005",
+  "currentPhase": "CR-02",
+  "currentTask": null,
   "acceptedPhases": [
-    "CR-00"
+    "CR-00",
+    "CR-01"
   ],
-  "lastAcceptedCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e",
+  "lastAcceptedCommit": "a99479d3f595f33b2bec9902abe0e30de730c316",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
-  "activeAgents": [],
-  "blockers": [
-    "CR-01-VISUAL",
-    "CR-01-STUDIO-ICE"
+  "activeAgents": [
+    "hf-asset-engineer",
+    "hf-explorer"
   ],
-  "nextAction": "Предварительная сборка и браузерные доказательства переданы владельцу для оценки. Художественная приёмка CR-01 остаётся открытой."
+  "blockers": [
+    "CR-03-ICE-SHAPE"
+  ],
+  "nextAction": "Условная приёмка подхода зафиксирована. Идёт полный Asset Sourcing Audit, затем CR-02 и CR-03 до передачи Asset Review Pack."
 }

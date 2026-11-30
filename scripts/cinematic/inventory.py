@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import hashlib
 import io
 import json
@@ -39,12 +40,18 @@ def inspect_glb(path):
 
     nodes = document["nodes"]
     linked = []
+
     def visit(index):
         node = nodes[index]
         if "mesh" in node:
-            linked.append(node["mesh"])
+            instancing = node.get("extensions", {}).get("EXT_mesh_gpu_instancing", {}).get("attributes", {})
+            counts = {accessors[value]["count"] for value in instancing.values()}
+            if len(counts) > 1:
+                raise ValueError(f"Несовместимые размеры инстанс-атрибутов: {path}, узел {index}")
+            linked.append((node["mesh"], next(iter(counts), 1)))
         for child in node.get("children", []):
             visit(child)
+
     for scene_root in document["scenes"][document.get("scene", 0)]["nodes"]:
         visit(scene_root)
 
@@ -70,11 +77,25 @@ def inspect_glb(path):
                                                        if primitive.get("material") == len(materials))})
     return {"path": str(path), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
             "uniqueTriangles": sum(part["triangles"] for part in meshes),
-            "sceneTriangles": sum(meshes[index]["triangles"] for index in linked),
-            "sceneVertices": sum(meshes[index]["vertices"] for index in linked),
+            "sceneTriangles": sum(meshes[index]["triangles"] for index, _ in linked),
+            "instancedTriangles": sum(meshes[index]["triangles"] * instances for index, instances in linked),
+            "sceneInstances": sum(instances for _, instances in linked),
+            "uniqueVertices": sum(part["vertices"] for part in meshes),
+            "sceneVertices": sum(meshes[index]["vertices"] for index, _ in linked),
+            "uniquePrimitives": sum(part["primitives"] for part in meshes),
+            "scenePrimitives": sum(meshes[index]["primitives"] for index, _ in linked),
             "meshNodes": len(linked), "meshes": meshes, "images": images, "materials": materials,
+            "skins": [{"name": skin.get("name"), "joints": len(skin["joints"])}
+                      for skin in document.get("skins", [])],
+            "clips": [{"name": animation.get("name"), "channels": len(animation["channels"])}
+                      for animation in document.get("animations", [])],
+            "morphPrimitives": sum(bool(primitive.get("targets")) for mesh in document["meshes"]
+                                   for primitive in mesh["primitives"]),
             "extensions": document.get("extensionsUsed", [])}
 
 
-print(json.dumps([inspect_glb(path) for path in sorted(Path("public/models").rglob("*.glb"))],
-                 ensure_ascii=False, indent=2))
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Инвентарь glTF сцен ARTYX")
+    parser.add_argument("paths", nargs="*", type=Path, help="Дополнительные локальные GLB")
+    inputs = sorted(Path("public/models").rglob("*.glb")) + parser.parse_args().paths
+    print(json.dumps([inspect_glb(path) for path in inputs], ensure_ascii=False, indent=2))
