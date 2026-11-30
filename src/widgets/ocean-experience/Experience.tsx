@@ -87,6 +87,7 @@ export default function Experience() {
 	const [graphics, setGraphics] = useState<DesktopPreferences["graphics"]>("auto");
 	const [desktopMotion, setDesktopMotion] = useState<DesktopPreferences["motion"]>("system");
 	const preferences = useRef(initialPreferences);
+	const diveConfigured = useRef(false);
 	const desktopModeRef = useRef<DesktopMode>("world");
 	const desktopPlane = useRef<HTMLDivElement>(null);
 	const desktopReturn = useRef(0);
@@ -162,7 +163,7 @@ export default function Experience() {
 			setLive(!media.matches);
 			setWorldReady(false);
 			setBoot(media.matches ? "light" : "loading");
-			if (!media.matches) void prepareAudio().catch(() => {});
+			void prepareAudio().catch(() => {});
 		};
 		let anchorFrame = 0;
 		const syncAnchor = (initial: boolean) => {
@@ -260,8 +261,13 @@ export default function Experience() {
 		return () => cancelAnimationFrame(commit);
 	}, [Desktop, desktopMode, expeditionAvailable, position, preparing]);
 	useEffect(() => {
-		if (desktopMode === "world" && position >= .2 && position < .8) setGraphics(preferences.current.graphics);
-	}, [desktopMode, position]);
+		if (desktopMode !== "world" || preparing) return;
+		if (position < .12) diveConfigured.current = false;
+		if (position >= .2 && !diveConfigured.current) {
+			diveConfigured.current = true;
+			setGraphics(preferences.current.graphics);
+		}
+	}, [desktopMode, position, preparing]);
 	useEffect(() => {
 		if (!profile) return;
 		const timer = window.setTimeout(() => setProfile(null), 3000);

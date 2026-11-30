@@ -90,7 +90,7 @@ type Props = {
 	desktopPlane:Ref<HTMLDivElement|null>; rendererMetrics:RendererMetrics;
 	paused:boolean; reducedMotion:boolean; graphics:DesktopPreferences["graphics"];
 };
-type RenderQuality = { balanced: boolean; onDprReduced: (ratio: number) => void };
+type RenderQuality = { balanced: boolean; smallSky: boolean; onDprReduced: (ratio: number) => void };
 function Failure({ report }: { report: () => void }) {
 	useEffect(() => {
 		report();
@@ -159,6 +159,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		};
 	}, []);
 	useEffect(() => {
+		resolution.current = { slowSeconds: 0, reduced: false };
 		if (shelfSun.current) shelfSun.current.shadow.needsUpdate = true;
 		gl.shadowMap.needsUpdate = true;
 	}, [gl, balanced]);
@@ -506,7 +507,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 
 function Voyage(props:Props & RenderQuality){
 	const gl=useThree(s=>s.gl);
-	const small=props.balanced || gl.capabilities.maxTextureSize<8192;
+	const small=props.smallSky || gl.capabilities.maxTextureSize<8192;
 	const start=useCallback(()=>fetchAssets(small),[small]);
 	useEffect(()=>{
 		const canvas=gl.domElement;
@@ -523,6 +524,7 @@ export default function Ocean(props: Props) {
 	const [mobile]=useState(()=>window.innerWidth<760);
 	const balanced = props.graphics === "balanced" || props.graphics === "auto" && mobile;
 	const [reducedDpr, setReducedDpr] = useState<number>();
+	useEffect(() => setReducedDpr(undefined), [balanced]);
 	const failure=useMemo(()=>()=>{clearAssets();props.onFailure();},[props.onFailure]);
 	return (
 		<Boundary report={failure}>
@@ -534,7 +536,7 @@ export default function Ocean(props: Props) {
 				onCreated={({gl})=>{
 					useLoader.preload(MeshoptModelLoader,buoyModelPath);
 					useLoader.preload(HDRLoader,lightMapPath);
-					useLoader.preload(TextureLoader,skyTexture(balanced || gl.capabilities.maxTextureSize<8192));
+					useLoader.preload(TextureLoader,skyTexture(mobile || gl.capabilities.maxTextureSize<8192));
 					gl.debug.onShaderError=(context, program, vertex, fragment)=>{
 						if (process.env.NEXT_PUBLIC_SCENE_TEST === "1") {
 							console.error("WebGL", context.getProgramInfoLog(program), context.getShaderInfoLog(vertex), context.getShaderInfoLog(fragment));
@@ -545,7 +547,7 @@ export default function Ocean(props: Props) {
 				gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
 			>
 				<Suspense fallback={null}>
-					<Voyage {...props} balanced={balanced} onDprReduced={setReducedDpr} onFailure={failure} />
+					<Voyage {...props} balanced={balanced} smallSky={mobile} onDprReduced={setReducedDpr} onFailure={failure} />
 				</Suspense>
 			</Canvas>
 		</Boundary>

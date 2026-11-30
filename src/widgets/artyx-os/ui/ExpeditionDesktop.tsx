@@ -56,7 +56,7 @@ export function ExpeditionDesktop({ mode, projection, reducedMotion, metrics, ge
 			}} />;
 			case "contacts": return <ContactsApp locale={locale} />;
 			case "settings": return <Settings preferences={preferences} storage={storage} onChange={onPreferencesChange} onReset={onResetWorkspace} />;
-			case "monitor": return <SystemMonitor locale={locale} windows={windows} metrics={metrics} active={active} />;
+			case "monitor": return <SystemMonitor locale={locale} windows={windows} metrics={metrics} fs={fs} active={active} />;
 		}
 	}
 	return <div className="artyx-expedition-desktop" data-mode={mode} data-reduced-motion={reducedMotion} aria-hidden={mode !== "desktop"}
