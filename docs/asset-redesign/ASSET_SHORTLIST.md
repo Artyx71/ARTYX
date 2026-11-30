@@ -49,3 +49,7 @@
 Натурная сверка по плотности оборудования, высоте перил и расположению постов по [виртуальному туру Falkor](https://schmidtocean.org/rv-falkor-tour-archive/) и [фото поста управления](https://schmidtocean.org/wp-content/uploads/Annual-Report-Online.pdf).
 
 Для коридора выбран [Life Jacket · PierreB3D](https://polyhaven.com/a/life_jacket), CC0. В меше 8 968 треугольников, швы, стропа и металлическая пряжка имеют объём. Масштаб и крюк соответствуют месту старой штормовки. [Grab3D Life Jacket](https://grab3d.com/models/props/life-jacket/) под CC0 имеет более яркую современную форму, [kernelCAD Life Jacket](https://kernelcad.com/catalog/marine/life-jacket/) под CC0 слишком условен для близкой стены. Модели статичны.
+
+## Фауна
+
+Для двух донных форм выбраны холодноводные сканы Smithsonian Tretodictyum и Staurocalyptus. Сравнение загрузок, материалов и исходных ригов чайки, а также решения по медузам, косяку и горбачу приведены в [отчёте AR-04](AR-04.md). [Кандидаты исходного прохода](research-fauna.md)

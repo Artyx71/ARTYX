@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [modules, previous, source, output] = process.argv.slice(2);
+const [modules, previous, coralSource, output, spongeSource] = process.argv.slice(2);
 const require = createRequire(resolve(modules, "@gltf-transform/cli/package.json"));
 const load = name => import(pathToFileURL(require.resolve(name)));
 const { NodeIO } = await load("@gltf-transform/core");
@@ -14,19 +14,29 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
 	"meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder,
 });
-const [colonies, donor] = await Promise.all([io.read(previous), io.read(source)]);
+const [colonies, coral, sponges] = await Promise.all([
+	io.read(previous), io.read(coralSource), spongeSource ? io.read(spongeSource) : undefined,
+]);
 await colonies.transform(dequantize());
 const [target] = colonies.getRoot().listScenes();
-const [incoming] = donor.getRoot().listScenes();
-const mapping = mergeDocuments(colonies, donor);
-for (const tier of ["lod0", "field"]) {
-	const current = target.listChildren().find(n => n.getName() === `coral_632_${tier}`);
-	const replacement = incoming.listChildren().find(n => n.getName() === `paragorgia_${tier}`);
-	assert.ok(current && replacement, `Не найдены обе формы коралла ${tier}`);
-	target.addChild(mapping.get(replacement).setName(current.getName()));
-	current.dispose();
+function importVariants(donor, roles) {
+	const [incoming] = donor.getRoot().listScenes();
+	const mapping = mergeDocuments(colonies, donor);
+	for (const [donorRole, sceneRole] of roles) {
+		for (const tier of ["lod0", "field"]) {
+			const name = `${sceneRole}_${tier}`;
+			const old = target.listChildren().find(node => node.getName() === name);
+			const replacement = incoming.listChildren().find(node => node.getName() === `${donorRole}_${tier}`);
+			assert.ok(replacement, `Нет формы ${donorRole}_${tier} в файле донора`);
+			if (donorRole !== sceneRole) assert.ok(old, `Нет заменяемой формы ${name}`);
+			target.addChild(mapping.get(replacement).setName(name));
+			old?.dispose();
+		}
+	}
+	mapping.get(incoming).dispose();
 }
-mapping.get(incoming).dispose();
+importVariants(coral, [["paragorgia", "coral_632"]]);
+if (sponges) importVariants(sponges, [["vase_sponge", "vase_sponge"], ["finger_sponge", "finger_sponge"]]);
 const [buffer, ...extras] = colonies.getRoot().listBuffers();
 for (const accessor of colonies.getRoot().listAccessors()) accessor.setBuffer(buffer);
 for (const extra of extras) extra.dispose();

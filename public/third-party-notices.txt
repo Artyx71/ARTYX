@@ -62,6 +62,10 @@ Primnoa resedaeformis, USNM 33580:
 https://3d.si.edu/object/3d/6fffe797-4ee4-42a0-9812-b30f0e7ea832
 Paragorgia arborea, USNM 1010787:
 https://3d.si.edu/object/3d/b5042d3e-47cf-43e5-9340-f209069606f3
+Tretodictyum amchitkensis, USNM 1196552:
+https://3d.si.edu/object/3d/058af3cf-e829-4107-b1e6-6760938bc854
+Staurocalyptus tylotus, USNM 1196561:
+https://learninglab.si.edu/resources/view/6951806
 ARTYX resized and adapted colony forms, prepared close/field geometry and baked
 maps for browser delivery.
 

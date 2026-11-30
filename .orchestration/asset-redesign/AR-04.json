@@ -1,0 +1,12 @@
+{
+  "phase": "AR-04",
+  "status": "verified",
+  "input": "4a14e37",
+  "assetSha256": "52d5929ccb1edf4f30b36ba5380e59bc8860042cdaa944e56c09a70ae2959ffc",
+  "evidence": [
+    "docs/asset-redesign/AR-04.md",
+    "review/asset-redesign/AR-03-04/runtime/manifest.json",
+    "review/asset-redesign/AR-03-04/runtime/compare-benthos.jpg"
+  ],
+  "independentReview": "Исполнитель rift сверил хэш GLB и равные камеры у люка, кормы, склона и разлома. Проверены посадка губок и сохранение читаемости соседней фауны. У кормы 91 010 → 42 120 треугольников губок, на склоне 134 120 → 60 480. Ошибок Chromium и glTF Validator нет."
+}
