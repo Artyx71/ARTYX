@@ -75,9 +75,9 @@ export function cameraPose(
 		outsideEyes.getPoint(t, eye);
 		outsideTargets.getPoint(t, target);
 		const reveal = MathUtils.smoothstep(p, 8.3, 9);
-		// В вертикальном кадре даём передней медузе воздух справа и отодвигаем камеру к задней кромке.
+		// У финального уступа взгляд раскрывает левую скальную стену, в портрете оставляя просвет справа.
 		eye.z += 4.2 * narrow * reveal;
-		target.x += 3.7 * narrow * reveal;
+		target.x += MathUtils.lerp(-4.8, .6, narrow) * reveal;
 		const j = Math.min(5, Math.floor(t * 6));
 		return MathUtils.lerp(outside[j].fov, outside[j + 1].fov, t * 6 - j) + 12 * narrow;
 	}
