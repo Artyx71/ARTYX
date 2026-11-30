@@ -117,9 +117,12 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
   float span=min(80.,cinemaUnderwaterLength(ray,metres));
   float stride=span/cinemaLightState.y;
   vec3 delta=ray*stride;
-  // Стабильный сдвиг выборок в пределах пикселя скрывает ступени дальних теней.
-  float pixelPhase=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-  float start=mix(.13,.87,pixelPhase);
+  // Некоррелированный сдвиг скрывает ступени объёма и остаётся стабильным при неподвижной камере.
+  uint pixel=uint(gl_FragCoord.x)*1973u+uint(gl_FragCoord.y)*9277u+89173u;
+  pixel=(pixel^(pixel>>16))*2246822519u;
+  pixel=(pixel^(pixel>>13))*3266489917u;
+  float pixelPhase=float((pixel^(pixel>>16))&1023u)/1023.;
+  float start=mix(.27,.73,pixelPhase);
   vec3 point=cameraPosition+delta*start;
   vec3 shadow=(cinemaLightMatrix*vec4(point,1.)).xyz;
   vec3 shadowStep=(cinemaLightMatrix*vec4(delta,0.)).xyz;
@@ -142,7 +145,8 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
   float g=mix(.55,.39,deep);
   float phase=(1.-g*g)/pow(1.+g*g-2.*g*dot(ray,cinemaLightDirection),1.5);
   vec3 scatterColour=mix(vec3(.0026,.0049,.0064),vec3(.0029,.0036,.0042),deep);
-  vec3 ambience=mix(vec3(.0038,.012,.021),vec3(.010,.019,.026),deep);
+  float skyFill=mix(.82,1.12,smoothstep(-.48,.34,ray.y));
+  vec3 ambience=mix(vec3(.0045,.014,.023),vec3(.014,.027,.037),deep)*skyFill;
   vec3 broadFill=ambience*(1.-exp(-pathExtinction*metres));
   return broadFill+scatterColour*integral*stride*mix(.29+.71*phase,.39+.43*phase,deep);
 }

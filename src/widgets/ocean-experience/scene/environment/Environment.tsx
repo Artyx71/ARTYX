@@ -202,7 +202,7 @@ void main(){
    float exposed=cinemaSunVisibility(p+faceNormal*.12);
    vec3 iceTint=mix(vec3(.24,.36,.42),vec3(.68,.73,.75),bubbleLayer);
    iceTint*=.78+.22*folds+.11*chips-.08*line-.09*rift;
-   vec3 diffuse=iceTint*(.13+.79*facet)*(.31+.69*exposed);
+   vec3 diffuse=iceTint*(.13+.79*facet);
    vec3 scattering=vec3(.21,.34,.38)*(1.-transmittance)*(.25+.48*bubbleLayer);
    vec3 through=transmittance*vec3(.47,.65,.71)*(.13+.69*backLight+.34*edge);
    through*=.38+.62*(1.-clearLayer);
@@ -211,6 +211,10 @@ void main(){
    float gloss=pow(max(0.,dot(faceNormal,halfVector)),mix(38.,110.,clearLayer));
    vec3 surfaceLight=(diffuse+scattering+through)*incident;
    surfaceLight+=vec3(.41,.52,.55)*gloss*fresnel*exposed;
+   // Свет, рассеянный водой, проявляет шероховатость граней внутри прямой тени.
+   float lee=clamp(.67+.34*folds+.18*chips-.28*recess-.16*rift,.34,1.);
+   float skyFacing=smoothstep(-.49,.83,faceNormal.y);
+   surfaceLight+=iceTint*(.18+.19*skyFacing)*exp(-depth*.031)*lee*mix(1.,.49,deep);
    surfaceLight+=vec3(.036,.077,.091)*(.29+.71*bubbleLayer)*exp(-depth*.024);
    surfaceLight+=vec3(.019,.039,.043)*clearLayer*(.33+.67*transmittance);
    surfaceLight*=1.-.15*breakLine;
