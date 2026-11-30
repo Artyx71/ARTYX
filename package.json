@@ -6,7 +6,7 @@
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev --hostname 127.0.0.1",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build --webpack",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start --hostname 127.0.0.1",
-    "check": "tsc --noEmit && oxlint --deny-warnings src tests && node --experimental-strip-types --test tests/route.test.mjs src/widgets/ocean-experience/scene/creatures/*.test.mjs",
+    "check": "tsc --noEmit && oxlint --deny-warnings src tests && node --experimental-strip-types --test tests/*.test.mjs src/widgets/ocean-experience/scene/creatures/*.test.mjs",
     "test:e2e": "playwright test",
     "build:pages": "ARTYX_EXPORT=1 npm run build"
   },
