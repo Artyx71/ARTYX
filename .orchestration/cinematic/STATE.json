@@ -4,20 +4,20 @@
   "release": "Cinematic Edition",
   "status": "running",
   "branch": "feat/cinematic-edition",
-  "currentPhase": "CR-02",
-  "currentTask": "CR-02-001",
+  "currentPhase": "CR-04",
+  "currentTask": "CR-04-001",
   "acceptedPhases": [
     "CR-00",
-    "CR-01"
+    "CR-01",
+    "CR-02",
+    "CR-03"
   ],
-  "lastAcceptedCommit": "a99479d3f595f33b2bec9902abe0e30de730c316",
+  "lastAcceptedCommit": "8ccffb538dfc9ddccb53cbf38600c3e9be902913",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
-  "activeAgents": [],
-  "blockers": [
-    "CR-02-VOLUME-EDGES",
-    "CR-03-ICE-SHAPE",
-    "CR-03-RIFT-READABILITY",
-    "CR-03-OWNER-REVIEW"
+  "activeAgents": [
+    "hf-graphics-engineer",
+    "hf-graphics-engineer"
   ],
-  "nextAction": "Asset Review Pack доступен на локальной сборке 8ccffb5. Дождаться оценки владельца. Независимый просмотр оставил CR-02 и CR-03 открытыми."
+  "blockers": [],
+  "nextAction": "Проверить материалы CR-04 на тех же камерах и затем проверить композицию CR-05 на прежней географии."
 }
