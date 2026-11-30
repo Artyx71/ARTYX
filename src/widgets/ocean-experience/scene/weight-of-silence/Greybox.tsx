@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
-	BoxGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry,
+	BoxGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, MathUtils,
 	MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SpotLight, Vector3,
 } from "three";
 import { expeditionTime } from "../../model/expedition";
@@ -72,10 +72,10 @@ function makePalette() {
 		wall: new MeshStandardMaterial({ color: "#28373b", roughness: .88, flatShading: true }),
 		slab: new MeshStandardMaterial({ color: "#353d3c", roughness: .82, flatShading: true }),
 		statue: new MeshStandardMaterial({ color: "#414947", roughness: .76, flatShading: true }),
-		island: new MeshStandardMaterial({ color: "#282421", roughness: .92, flatShading: true }),
+		island: new MeshStandardMaterial({ color: "#282421", roughness: .92, flatShading: true, alphaHash: true }),
 		water: new MeshStandardMaterial({
 			color: "#091018", emissive: "#162839", emissiveIntensity: .16,
-			metalness: .75, roughness: .22, side: DoubleSide,
+			metalness: .75, roughness: .22, side: DoubleSide, alphaHash: true,
 		}),
 		wood: new MeshStandardMaterial({ color: "#6b4c37", roughness: .65 }),
 		metal: new MeshStandardMaterial({ color: "#646970", metalness: .57, roughness: .39 }),
@@ -245,7 +245,11 @@ export function ExpeditionGreybox({ nativeProgress, active }: {
 		if (canyon.current) canyon.current.visible = inExpedition && elapsed < 101;
 		if (carving.current) carving.current.visible = inExpedition && elapsed > 30 && elapsed < 113;
 		if (voidZone.current) voidZone.current.visible = inExpedition && elapsed > 92 && elapsed < 166;
-		if (beyond.current) beyond.current.visible = inExpedition;
+		// Вода проявляется у входа в следующую среду, сохраняя глубину и движение при обратной прокрутке.
+		const reveal = MathUtils.smoothstep(elapsed, 148, 162);
+		if (beyond.current) beyond.current.visible = inExpedition && reveal > 0;
+		palette.materials.water.opacity = reveal;
+		palette.materials.island.opacity = reveal;
 		const glow = Math.max(0, Math.min(1, (elapsed - 130) / 8, (164 - elapsed) / 10));
 		if (leadingForm.current) {
 			leadingForm.current.visible = glow > 0;

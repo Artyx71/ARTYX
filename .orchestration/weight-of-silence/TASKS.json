@@ -74,7 +74,7 @@
       "role": "hf-cinematic-director",
       "priority": 1,
       "status": "review",
-      "attempts": 2,
+      "attempts": 3,
       "maxAttempts": 3,
       "required": true,
       "objective": "Продлить действующую камеру от 115 м и проверить масштаб, просвет, ритм, обе среды и входной ракурс ноутбука.",
