@@ -160,6 +160,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const cabin = bridge ? MathUtils.smoothstep(position, 6, 7.5) : 0;
 	const expeditionSeconds = bridge ? 0 : expeditionTime(position);
 	const legacyLight = 1 - MathUtils.smoothstep(expeditionSeconds, 0, 29);
+	const riftLight = 1 - MathUtils.smoothstep(expeditionSeconds, 22, 34.5);
 	const legacyEnvironment = expeditionSeconds < 35;
 	const [firn,cleavage,shingle]=useLoader(TextureLoader,terrainMaps);
 	const uniforms=useMemo(()=>{
@@ -427,7 +428,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			</group>
 			<CinematicParticles balanced={balanced} water={uniforms.cinematicWater} visible={whaleLight+wreckLight>.01} />
 			<group visible={position>.65 && position<5.75}><Krill balanced={balanced} time={time} /></group>
-			<Rift position={position} bridge={bridge || !legacyEnvironment} time={uniforms.time} balanced={balanced} />
+			<Rift position={position} bridge={bridge || !legacyEnvironment} time={uniforms.time} balanced={balanced} lightScale={riftLight} />
 			<Benthos balanced={balanced} time={time} position={position} />
 			<Creatures position={position} bridge={bridge} clock={uniforms.time} cinematicWater={uniforms.cinematicWater}
 				balanced={balanced} warming={warming} rising={risingPosition!==null}/>

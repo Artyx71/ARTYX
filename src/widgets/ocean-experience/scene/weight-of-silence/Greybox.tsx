@@ -245,7 +245,7 @@ export function ExpeditionGreybox({ nativeProgress, active }: {
 		if (canyon.current) canyon.current.visible = inExpedition && elapsed < 101;
 		if (carving.current) carving.current.visible = inExpedition && elapsed > 30 && elapsed < 113;
 		if (voidZone.current) voidZone.current.visible = inExpedition && elapsed > 92 && elapsed < 166;
-		if (beyond.current) beyond.current.visible = inExpedition && elapsed > 151;
+		if (beyond.current) beyond.current.visible = inExpedition;
 		const glow = Math.max(0, Math.min(1, (elapsed - 130) / 8, (164 - elapsed) / 10));
 		if (leadingForm.current) {
 			leadingForm.current.visible = glow > 0;

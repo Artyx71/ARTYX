@@ -32,6 +32,8 @@ test("Продолжение от 115 м определяет главу по с
 	const readCues = (times) => times.map((item) => expeditionCue(expeditionTime(toPosition(item))));
 	assert.deepEqual(readCues(seconds), expected);
 	assert.deepEqual(readCues(seconds.toReversed()), expected.toReversed());
+	assert.equal(expeditionCue(expeditionTime(toPosition(24.99))), "descent");
+	assert.equal(expeditionCue(expeditionTime(toPosition(25))), "monoliths");
 });
 
 test("Глубиномер теряет сигнал и показывает ноль только после второй поверхности", () => {

@@ -15,7 +15,7 @@ import { lightRock, RiftGlow } from "./RiftGlow";
 import { floorHeight } from "./layout";
 
 type Clock = { value: number };
-type Props = { balanced:boolean; position: number; bridge: boolean; time: Clock };
+type Props = { balanced:boolean; position: number; bridge: boolean; time: Clock; lightScale: number };
 export const riftFoundationPath = assetPath(cinematicPreview ? "/models/asset-redesign/rift-foundation.glb" : "/models/rift.glb");
 export const riftDetailsPath = assetPath("/models/asset-redesign/rift-wall-scans.glb");
 
@@ -314,8 +314,9 @@ function RiftLight({time}: {time: Clock}) {
 	)}</group>;
 }
 
-export function Rift({position,bridge,time,balanced}: Props) {
+export function Rift({position,bridge,time,balanced,lightScale}: Props) {
 	const active = !bridge && position>=5.9;
+	const lighting = active ? lightScale : 0;
 	return <>
 		<group name="Glacial rift" visible={active}>
 			<RiftStone time={time} />
@@ -327,7 +328,7 @@ export function Rift({position,bridge,time,balanced}: Props) {
 				<RiftGlow time={time} />
 			</group>
 		</group>
-		<hemisphereLight color="#91c7d1" groundColor="#102c32" intensity={active ? .24 : 0} />
-		<pointLight color="#b8e0e3" position={[48,-107,-3]} intensity={active ? 64 : 0} distance={32} decay={2} />
+		<hemisphereLight color="#91c7d1" groundColor="#102c32" intensity={.24 * lighting} />
+		<pointLight color="#b8e0e3" position={[48,-107,-3]} intensity={64 * lighting} distance={32} decay={2} />
 	</>;
 }

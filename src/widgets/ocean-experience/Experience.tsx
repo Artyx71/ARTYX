@@ -254,7 +254,9 @@ export default function Experience() {
 		requestAnimationFrame(() => requestAnimationFrame(() => {
 			const section = document.getElementById(id);
 			section?.focus({ preventScroll: true });
-			section?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+			// После перехода наружу следующий якорь должен сразу получить управление прокруткой.
+			const instant = id === "exterior" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+			section?.scrollIntoView({ behavior: instant ? "instant" : "smooth" });
 		}));
 	}
 	async function toggle() {

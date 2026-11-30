@@ -74,7 +74,7 @@
       "role": "hf-cinematic-director",
       "priority": 1,
       "status": "review",
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 3,
       "required": true,
       "objective": "Продлить действующую камеру от 115 м и проверить масштаб, просвет, ритм, обе среды и входной ракурс ноутбука.",
@@ -100,7 +100,8 @@
         "review/WS-01/",
         "src/widgets/ocean-experience/scene/Surface.tsx",
         "src/widgets/ocean-experience/scene/environment/Environment.tsx",
-        "scripts/weight-of-silence/capture-greybox.mjs"
+        "scripts/weight-of-silence/capture-greybox.mjs",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx"
       ],
       "prohibitedModifications": [
         "Публикация, push и изменение GitHub Pages.",

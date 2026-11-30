@@ -5,7 +5,7 @@ import { expeditionStart, expeditionViewportRate } from "../../src/widgets/ocean
 
 const output = process.env.ARTYX_CAPTURE_DIR ?? "review/WS-01/browser";
 const origin = process.env.ARTYX_URL ?? "http://127.0.0.1:4266/";
-const seconds = [0, 3, 10, 25, 38, 45, 59, 77, 95, 116, 145, 161, 168, 172, 186, 200, 219, 230];
+const seconds = [0, 3, 10, 25, 34.8, 35.2, 38, 45, 59, 77, 95, 116, 145, 150.8, 151.2, 161, 168, 172, 186, 200, 219, 230];
 const sizes = [["desktop", 1280, 720], ["portrait", 390, 844]];
 const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const buildId = (await readFile(".next/BUILD_ID", "utf8")).trim();

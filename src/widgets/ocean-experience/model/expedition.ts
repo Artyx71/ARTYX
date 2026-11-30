@@ -21,12 +21,14 @@ export function expeditionTime(progress: number) {
 }
 
 export function expeditionCue(seconds: number) {
-	return cues.findLast(cue => cue.from <= seconds)?.id ?? cues[0].id;
+	const moment = Math.round(seconds * 1000);
+	return cues.findLast(cue => cue.from * 1000 <= moment)?.id ?? cues[0].id;
 }
 
 export function expeditionReading(seconds: number, meters: number, aboveSecondSurface: boolean) {
-	if (seconds < 70) return `${Math.round(meters)} м`;
-	if (seconds >= 160 && seconds < 184 && aboveSecondSurface) return "0 м";
-	if (seconds >= 125 && seconds < 180) return "Сигнал потерян";
+	const moment = Math.round(seconds * 1000);
+	if (moment < 70_000) return `${Math.round(meters)} м`;
+	if (moment >= 160_000 && moment < 184_000 && aboveSecondSurface) return "0 м";
+	if (moment >= 125_000 && moment < 180_000) return "Сигнал потерян";
 	return null;
 }
