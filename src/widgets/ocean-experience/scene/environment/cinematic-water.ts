@@ -66,6 +66,18 @@ float cinemaSunVisibility(vec3 point) {
   return cinemaLightVisibility((cinemaLightMatrix*vec4(point,1.)).xyz);
 }
 
+float cinemaVolumeVisibility(vec3 shadow, float depth, float deep) {
+  if(deep>.5) return cinemaLightVisibility(shadow);
+  // В верхней толще свет из разных участков поверхности даёт устойчивую полутень.
+  // Смещения в карте света общие для соседних пикселей и не меняются с кадром.
+  float radius=mix(.003,.014,smoothstep(1.,30.,depth));
+  return (
+    cinemaLightVisibility(shadow+vec3(0.,radius,0.))+
+    cinemaLightVisibility(shadow+vec3(-.866,-.5,0.)*radius)+
+    cinemaLightVisibility(shadow+vec3(.866,-.5,0.)*radius)
+  )/3.;
+}
+
 vec3 cinemaLightExtinction(float deep) {
   return mix(vec3(.063,.032,.024),vec3(.031,.025,.020),deep);
 }
@@ -128,7 +140,7 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
   vec3 point=cameraPosition+ray*entry;
   vec3 shadowStep=(cinemaLightMatrix*vec4(delta,0.)).xyz;
   vec3 shadow=(cinemaLightMatrix*vec4(point,1.)).xyz;
-  float visibility=cinemaLightVisibility(shadow);
+  float visibility=cinemaVolumeVisibility(shadow,max(0.,-point.y),deep);
   vec3 pathExtinction=mix(vec3(.049,.026,.022),vec3(.049,.022,.018),deep);
   vec3 pathToSurface=cinemaLightExtinction(deep)/max(.3,cinemaLightDirection.y);
   vec3 transmission=exp(pathToSurface*min(point.y,0.));
@@ -142,7 +154,8 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
     float fraction=segment/stride;
     vec3 midpoint=point+delta*(fraction*.5);
     vec3 nextShadow=shadow+shadowStep*fraction;
-    float nextVisibility=cinemaLightVisibility(nextShadow);
+    float nextDepth=max(0.,-point.y-delta.y*fraction);
+    float nextVisibility=cinemaVolumeVisibility(nextShadow,nextDepth,deep);
     // Границы соседних отрезков общие. Доля освещённого пути плавно меняется без шума по пикселям.
     float incident=.5*(visibility+nextVisibility)*cinemaSurfaceFocus(midpoint);
     // В верхнем слое меньше взвеси. Крутые лучи постепенно входят в более мутную воду.
