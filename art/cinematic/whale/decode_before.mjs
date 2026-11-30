@@ -1,0 +1,4 @@
+import{createRequire}from'node:module';import{pathToFileURL}from'node:url';import{resolve}from'node:path';
+const require=createRequire('/home/artyx/.npm/_npx/d659fe5fabadba55/node_modules/@gltf-transform/cli/package.json');
+const load=x=>import(pathToFileURL(require.resolve(x)));
+const{NodeIO}=await load('@gltf-transform/core');const{ALL_EXTENSIONS}=await load('@gltf-transform/extensions');const{dequantize}=await load('@gltf-transform/functions');const{MeshoptDecoder}=await load('meshoptimizer');await MeshoptDecoder.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});const d=await io.read('public/models/fauna/humpback-lod0.glb');await d.transform(dequantize());for(const e of d.getRoot().listExtensionsUsed())if(e.extensionName==='EXT_meshopt_compression')e.dispose();await io.write('review/CR-01/asset-pivot/whale/source/artyx-before.glb',d);

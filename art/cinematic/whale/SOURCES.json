@@ -1,0 +1,32 @@
+{
+  "selected": {
+    "author": "Grab3D",
+    "title": "Humpback Whale",
+    "page": "https://grab3d.com/models/animals/humpback-whale/",
+    "source": "https://grab3d.com/dl/humpback-whale/humpback-whale.glb",
+    "sourceSha256": "87367750a87132ff11c2c208348147c2b727bda2f4df9e7135af334dc078348f",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://grab3d.com/dl/humpback-whale/LICENSE.txt",
+    "manifestUrl": "https://grab3d.com/dl/humpback-whale/manifest.json",
+    "origin": "Publisher discloses a Meshy AI-generated base and textures, subsequently cleaned, scaled, textured and checked in Blender.",
+    "retrieved": "2026-11-30",
+    "redistribution": "CC0 dedication covers mesh, textures and images. Modification and redistribution are allowed.",
+    "adaptation": "ARTYX rest-pose correction, microscopic cleanup, smooth normals, explicit 17-bone armature, normalized anatomical vertex weights, two animation actions, material specular/normal calibration, studio and LOD export."
+  },
+  "compared": [
+    {
+      "author": "Innerscene Corp",
+      "page": "https://www.innerscene.com/tools/library/3d-parts/humpback-whale-f5dfba16",
+      "source": "https://www.innerscene.com/api/library/humpback-whale-f5dfba16/download",
+      "sourceSha256": "b890a0e52a6811da988634f7d08f9cbac3414561c363f710ab07a9042bbd9750",
+      "license": "CC0-1.0",
+      "decision": "Studio comparison shows a regular tubercle grid and broad uniform coat response. Kept as an inspection reference."
+    },
+    {
+      "author": "Mint",
+      "page": "https://mint.gg/free-3d-models/humpback-whale",
+      "license": "CC0-1.0",
+      "decision": "Published static generated 19634-triangle asset. Selected higher-detail downloadable basis for actual close-up inspection."
+    }
+  ]
+}

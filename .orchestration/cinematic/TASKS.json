@@ -100,7 +100,7 @@
       "title": "Доработать эталоны с объёмным светом и новой композицией",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "review",
       "attempts": 4,
       "maxAttempts": 4,
       "required": true,
@@ -136,6 +136,113 @@
         "artyx-visual-review"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [
+        "docs/cinematic/CR01_VOLUME.md",
+        ".orchestration/cinematic/reports/CR-01-VOLUME-VISUAL.md",
+        "review/CR-01/owner-iteration/filtered"
+      ],
+      "resultingCommit": "0cb74c9e511dfa05b3d580c62896dfbebe6e4671"
+    },
+    {
+      "id": "CR-01-003",
+      "phase": "CR-01",
+      "title": "Студийная проверка исходников горбача, льда и судна",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "blocked",
+      "attempts": 2,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Подготовить самостоятельный ригованный исходник горбача, новый скульпт льда и материальную постановку судна. Снять нейтральные студийные кадры, риг и видео до интеграции.",
+      "dependencies": [
+        "CR-00-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/ACCEPTANCE.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "art/cinematic",
+        "docs/cinematic",
+        ".orchestration/cinematic",
+        "review/CR-01/asset-pivot"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Студийные исходники, кадры, риг и видео нового горбача проверяются перед заменой ассетов в приложении.",
+        "Лицензии, экспорт, топология, метаданные и геометрические границы проверены."
+      ],
+      "requiredEvidence": [
+        "review/CR-01/asset-pivot"
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-fauna",
+        "artyx-environment",
+        "artyx-asset-optimization",
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [
+        "docs/cinematic/CR01_ASSET_PIVOT.md",
+        ".orchestration/cinematic/reports/CR-01-STUDIO-VISUAL.md",
+        "review/CR-01/asset-pivot/whale/rig-validation.json",
+        "review/CR-01/asset-pivot/whale/swim-cycle.mp4",
+        "review/CR-01/asset-pivot/iceberg/studio/fracture-comparison.jpg",
+        "review/CR-01/asset-pivot/iceberg/studio/after-backlight.png",
+        "review/CR-01/asset-pivot/ship/studio/manifest.json",
+        "review/CR-01/asset-pivot/clearance/v2.json",
+        "review/CR-01/asset-pivot/check.log"
+      ],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-01-004",
+      "phase": "CR-01",
+      "title": "Интегрировать проверенные ассеты в два браузерных эталона",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Перенести проверенные студийные ассеты в S2 и раскрытие судна. Связать риг с существующей траекторией и событиями, затем сравнить физически мотивированный свет на фиксированной камере.",
+      "dependencies": [
+        "CR-01-003"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/CR01_ASSET_PIVOT.md",
+        "docs/cinematic/ACCEPTANCE.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience",
+        "public/models",
+        "art/cinematic",
+        "scripts/cinematic",
+        "docs/cinematic",
+        "review/CR-01"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Переработка остальных сцен и изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Два сравнения на фиксированных камерах, отдельный ракурс судна и независимый визуальный вердикт.",
+        "Измерены холодная готовность, GPU warmup и стоимость кадра. Проверены траектория, обе ветки и offline-проход."
+      ],
+      "requiredEvidence": [
+        "review/CR-01"
+      ],
+      "requiredSkills": [
+        "artyx-shaders",
+        "artyx-cinematic",
+        "artyx-performance",
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Доказательства готовы для художественного решения владельца или установлен конкретный дефект.",
       "evidence": [],
       "resultingCommit": null
     },
@@ -151,7 +258,7 @@
       "required": true,
       "objective": "Развить оптические пути, рассеивание, перекрытие света и частицы.",
       "dependencies": [
-        "CR-01-001"
+        "CR-01-004"
       ],
       "relevantFiles": [
         "docs/cinematic/RENDERING_ARCHITECTURE.md",
@@ -190,7 +297,7 @@
       "required": true,
       "objective": "Довести природные силуэты, анатомию и геологию с сохранением контрактов.",
       "dependencies": [
-        "CR-01-001"
+        "CR-01-004"
       ],
       "relevantFiles": [
         "docs/cinematic/VISUAL_TARGETS.md",
