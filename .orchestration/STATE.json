@@ -4,8 +4,8 @@
   "release": "High Fidelity Update",
   "status": "running",
   "branch": "feat/high-fidelity",
-  "currentPhase": "HF-12",
-  "currentTask": "HF-12-001",
+  "currentPhase": "HF-13",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -18,14 +18,13 @@
     "HF-08",
     "HF-09",
     "HF-10",
-    "HF-11"
+    "HF-11",
+    "HF-12"
   ],
-  "lastAcceptedCommit": "0c8addf2a78e544a758000b90077f77126c83407",
+  "lastAcceptedCommit": "253f4076fcdd9b36b0fc98123276dff9af57960a",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf04_independent"
-  ],
+  "activeAgents": [],
   "blockers": [],
-  "nextAction": "Завершить аудит точного релизного кандидата после добавления CC BY атрибуции. Различимость голосов подтверждена владельцем.",
+  "nextAction": "Принять оба поручения HF-12. Подготовить локальный выпуск с точным SHA и воспроизводимым экспортом.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

@@ -3037,7 +3037,7 @@
         "HF-11-001"
       ],
       "role": "hf-reviewer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 2,
       "maxAttempts": 4,
@@ -3068,7 +3068,13 @@
       "evidence": [
         ".orchestration/reports/HF-11-REVIEW.md",
         "review/HF-12/audit/gate/manifest.txt",
-        "review/HF-12/candidate/gate/distribution.json"
+        "review/HF-12/candidate/gate/distribution.json",
+        ".orchestration/reports/HF-12-REVIEW.md",
+        "review/HF-12/independent/RELEASE-REVIEW.md",
+        "review/HF-12/candidate/gate/boot-network.json",
+        "review/HF-12/candidate/gate/lifecycle.json",
+        "review/HF-12/candidate/gate/e2e-production.log",
+        "review/HF-12/candidate/gate/e2e-export.log"
       ],
       "resultingCommit": "253f4076fcdd9b36b0fc98123276dff9af57960a",
       "inputCommit": "d1dcac9159cf97c0c8e762e8a685847ab7f27d75"
@@ -3083,9 +3089,9 @@
         "HF-08-002"
       ],
       "role": "hf-reviewer",
-      "status": "pending",
+      "status": "accepted",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "review/HF-12/"
@@ -3112,9 +3118,14 @@
       "stopCondition": "Прослушивание недоступно либо один из голосов неразличим в штатном миксе.",
       "evidence": [
         ".orchestration/BLOCKERS.md",
-        ".orchestration/reports/HF-12-LISTENING.md"
+        ".orchestration/reports/HF-12-LISTENING.md",
+        "review/HF-12/candidate/gate/distribution.json",
+        "review/HF-12/audit/audio/mix-measurements.json",
+        "review/HF-12/audit/audio/W-mix.json",
+        "review/HF-12/audit/audio/P-mix.json"
       ],
-      "resultingCommit": null
+      "resultingCommit": "253f4076fcdd9b36b0fc98123276dff9af57960a",
+      "inputCommit": "60039e53b7cb0735e407409676f4d133c9cf1268"
     },
     {
       "id": "HF-13-001",
