@@ -22,11 +22,11 @@
   "lastAcceptedCommit": "ab25fcce0f1f68ffddb60a161b727f837c0833b2",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf11_frontend"
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B05"
   ],
-  "nextAction": "Подготовить двуязычное портфолио, технический кейс и HTML-резюме. Проверить ссылки, доступность и локальные видеоартефакты.",
+  "nextAction": "Пройти production и /ARTYX export на точном SHA, проверить языки, клавиатуру, отсутствие предварительной загрузки видео и HD showreel.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

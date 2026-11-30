@@ -2981,7 +2981,7 @@
         "HF-10-001"
       ],
       "role": "hf-frontend-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -3013,8 +3013,12 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Требуются отсутствующие факты/резюме либо нарушен доступ к проектам.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-11-SOURCES.md",
+        "review/HF-11/frontend/FACTS.md",
+        "review/HF-11/portfolio/gate/manifest.txt"
+      ],
+      "resultingCommit": "0f643c437ebcb6d69d7fd682d3bd973e14496d49",
       "inputCommit": "d4b019c8f5072d54ebb49ae2fc7563084a5defc1"
     },
     {
