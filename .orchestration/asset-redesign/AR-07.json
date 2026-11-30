@@ -1,0 +1,13 @@
+{
+  "phase": "AR-07",
+  "status": "verified",
+  "input": "169e2bf",
+  "evidence": [
+    "docs/asset-redesign/AR-07.md",
+    "review/asset-redesign/AR-07/meshopt.json",
+    "review/asset-redesign/AR-07/interior-meshopt.json",
+    "review/asset-redesign/AR-07/ship-contract.json",
+    "review/asset-redesign/AR-07/validate.log"
+  ],
+  "independentReview": "Исполнитель rift декодировал оба пакета и их исходники. Все активные текстуры, пять клипов, четыре маркера и видимые группы инстансов совпадают в пределах точности. Из двух пакетов исключено 381 249 байт после gzip."
+}

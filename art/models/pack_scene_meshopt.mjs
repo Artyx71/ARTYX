@@ -6,21 +6,23 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
-const [modules, input, output] = process.argv.slice(2);
+const [modules, input, output, ...flags] = process.argv.slice(2);
 assert(modules && input && output, "Укажите node_modules GLTF-Transform 4.5.0 и два каталога public");
 assert.notEqual(resolve(input), resolve(output));
 const require = createRequire(resolve(modules, "@gltf-transform/cli/package.json"));
 const imported = name => import(pathToFileURL(require.resolve(name)));
 const { NodeIO } = await imported("@gltf-transform/core");
 const { ALL_EXTENSIONS } = await imported("@gltf-transform/extensions");
-const { meshopt } = await imported("@gltf-transform/functions");
+const { meshopt, prune } = await imported("@gltf-transform/functions");
 const { MeshoptEncoder, MeshoptDecoder } = await imported("meshoptimizer");
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
 	"meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder,
 });
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
-const names = ["rift", "coastal-shelf", "wreck-exterior", "wreck-interior"];
+const known = ["rift", "coastal-shelf", "wreck-exterior", "wreck-interior"];
+const names = flags.filter(name => name !== "--prune-orphans");
+assert(names.every(name => known.includes(name)), "Неизвестная модель сцены");
 
 function restoreExternalImages(packed, images) {
 	if (!images.size) return packed;
@@ -86,11 +88,14 @@ function restoreExternalImages(packed, images) {
 }
 
 const targets = [];
-for (const name of names) {
+for (const name of names.length ? names : known) {
 	const source = resolve(input, "models", name + ".glb");
 	const target = resolve(output, "models", name + ".glb");
 	const original = await readFile(source);
 	const document = await io.read(source);
+	if (flags.includes("--prune-orphans")) {
+		await document.transform(prune({ keepAttributes: true, keepLeaves: true, keepSolidTextures: true }));
+	}
 	const external = new Map();
 	const beforeImages = document.getRoot().listTextures().map(texture => {
 		const bytes = texture.getImage();
