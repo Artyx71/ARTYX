@@ -7,6 +7,7 @@ import { Mix } from "./audio/Mix";
 import { prepareAudio } from "./audio/assets";
 import { assetPath } from "../../shared/asset";
 import { ascentPhase, SURFACE_CROSSING, type AscentOrigin } from "./model/ascent";
+import { expeditionCue, expeditionStart, expeditionTime, expeditionTrackHeight } from "./model/expedition";
 
 type BootStage = "loading" | "materials" | "turn" | "ready" | "failed" | "light";
 function MissingOcean({onFailure}: {onFailure: () => void}) {
@@ -64,6 +65,7 @@ export default function Experience() {
 		[live, setLive] = useState(false);
 	const [boot, setBoot] = useState<BootStage>("loading");
 	const [ascending, setAscending] = useState(false);
+	const [expeditionDepth, setExpeditionDepth] = useState<string | null>("115 м");
 	const [profile, setProfile] = useState<{ deepest: number; points: string } | null>(null);
 	const ascent = useRef<number | null>(null);
 	const ascentOrigin = useRef<AscentOrigin>("terminal");
@@ -99,6 +101,10 @@ export default function Experience() {
 	const route = chapters(bridge);
 	const index = Math.min(route.length - 1, Math.round(position)),
 		scene = sceneIndex(index, bridge);
+	const expeditionAvailable = live && !bridge;
+	const expedition = expeditionAvailable && position > expeditionStart && !ascending
+		? expeditionTime(position)
+		: null;
 	useEffect(() => {
 		const media = matchMedia("(prefers-reduced-motion: reduce)");
 		const apply = () => {
@@ -141,7 +147,8 @@ export default function Experience() {
 			}
 			progress = Math.max(0, window.scrollY / height);
 			nativeProgress.current = progress;
-			setPosition(progress);
+			// В новой главе камера берёт точный скролл из ссылки, а HUD обновляется реже.
+			setPosition(progress > expeditionStart ? Math.round(progress * 24) / 24 : progress);
 		};
 		apply();
 		syncAnchor(true);
@@ -267,7 +274,8 @@ export default function Experience() {
 		}
 	}
 	return (
-		<main className={"dive scene-" + scene} data-boot={boot} data-locked={preparing || ascending} data-ascending={ascending} data-chapter={"S" + scene}>
+		<main className={"dive scene-" + scene} data-boot={boot} data-locked={preparing || ascending} data-ascending={ascending}
+			data-chapter={"S" + scene} data-expedition={expedition === null ? undefined : expeditionCue(expedition)}>
 			<div
 				className="stage"
 				style={
@@ -281,7 +289,7 @@ export default function Experience() {
 				}
 			>
 				{live && <Ocean position={position} nativeProgress={nativeProgress} bridge={bridge} onFailure={failure}
-					onBootStage={onBootStage} introVideo={introVideo} ascent={ascent} ascentOrigin={ascentOrigin} />}
+					onBootStage={onBootStage} onExpeditionDepth={setExpeditionDepth} introVideo={introVideo} ascent={ascent} ascentOrigin={ascentOrigin} />}
 				{preparing && <video
 					ref={introVideo} className="buoy-film" autoPlay muted loop playsInline preload="auto"
 					disablePictureInPicture aria-hidden="true" tabIndex={-1}
@@ -392,14 +400,17 @@ export default function Experience() {
 					)}
 				</section>
 			))}
-			<footer aria-label="Глубиномер">
+			{expeditionAvailable && <div aria-hidden="true" style={{ height: `${expeditionTrackHeight}svh` }} />}
+			{(expedition === null || expeditionDepth !== null) && <footer aria-label="Глубиномер">
 				<span className="depth">
 					<i /> {ascending
 						? <span key="flight" ref={flightDepth} />
-						: <span key="route">{String(routeDepth(position, bridge)).padStart(3, "0")} м</span>}
+						: <span key="route">{expedition === null
+							? `${String(routeDepth(position, bridge)).padStart(3, "0")} м`
+							: expeditionDepth}</span>}
 				</span>
-				<span>{ascending ? "Всплытие" : titles[scene]}</span>
-			</footer>
+				{expedition === null && <span>{ascending ? "Всплытие" : titles[scene]}</span>}
+			</footer>}
 			<dialog id="dive-contacts"
 				ref={dialog}
 				aria-labelledby="contacts-title"

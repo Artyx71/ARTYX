@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/the-weight-of-silence",
   "currentPhase": "WS-01",
-  "currentTask": null,
+  "currentTask": "WS-01-001",
   "acceptedPhases": [
     "WS-00"
   ],
@@ -13,5 +13,5 @@
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
   "activeAgents": [],
   "blockers": [],
-  "nextAction": "Начать WS-01-001. Продолжить действующую камеру после 115 м и собрать весь маршрут в блокинге."
+  "nextAction": "Собрать и проверить интегрированный блокинг. Снять главы и переходы на точном SHA, прогнать регрессию и независимый просмотр."
 }

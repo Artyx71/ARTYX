@@ -16,6 +16,7 @@ import {
 	Points,
 	type Texture,
 	Group,
+	type Vector4,
 } from "three";
 import { MeshoptModelLoader, geometryInLocalSpace } from "../assets/fauna-loader";
 import { cinematicPreview, iceModelPath } from "../assets/cinematic-preview";
@@ -45,12 +46,14 @@ ${atmosphere}
 ${cinematicOptics}
 ${waves}
 varying vec3 world;
+uniform vec4 expeditionBackdrop;
 void main(){
  vec3 dir=normalize(world-cameraPosition);
  float d=-cameraPosition.y;
  float edge=sightlineThroughSurface(dir,time);
  float up=smoothstep(-.037,.037,edge);
- if(up>=1.) {gl_FragColor=vec4(sky(dir),1.);return;}
+ vec3 backdrop=expeditionBackdrop.rgb*(.84+.16*smoothstep(-.4,.4,dir.y));
+ if(up>=1.) {gl_FragColor=vec4(mix(sky(dir),backdrop,expeditionBackdrop.a),1.);return;}
  vec3 water=seaMist(dir,max(0.,d));
  // Встречный рассеянный свет в открытой воде за седловиной подчёркивает силуэт корпуса.
  if(d>26. && dir.z<-.04){
@@ -68,7 +71,7 @@ void main(){
  }
  vec3 col=water;
  if(up>0.)col=mix(water,sky(dir),up);
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(mix(col,backdrop,expeditionBackdrop.a),1.);
 }
 `;
 // У ватерлинии преломление сдвигает видимую стенку под гребнем.
@@ -737,7 +740,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 }
 
 
-export function PolarSky({uniforms}:{uniforms:Uniforms}) {
+export function PolarSky({uniforms}:{uniforms:Uniforms & {expeditionBackdrop:{value:Vector4}}}) {
 	const world=useRef<Group>(null);
 	const bindClock=useIceUniforms(uniforms);
 	const opticalUniforms=useMemo(()=>({...uniforms,...cinematicVolumeUniforms(uniforms.cinematicWater)}),[uniforms]);
