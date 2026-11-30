@@ -164,3 +164,54 @@ The following sources are CC0 1.0: https://creativecommons.org/publicdomain/zero
   https://polyhaven.com/a/industrial_wall_lamp
   ARTYX placed the lamp on the bridge bulkhead and matched its glass emission
   to the existing light.
+
+The Weight of Silence — models, textures and lettering
+
+- Blender Human Base Meshes 1.4.1, Body Male — Realistic — Dan Ulrich, CC0 1.0.
+  https://www.blender.org/download/demo-files/#assets
+  ARTYX reposed and sculpted the Guardian and baked new surface maps.
+- Rock Surface — Amal Kumar, Poly Haven, CC0 1.0.
+  https://polyhaven.com/a/rock_surface
+  ARTYX projected and baked the stone onto the monoliths and Guardian.
+- Boulder 01 — Rico Cilliers, Poly Haven, CC0 1.0.
+  https://polyhaven.com/a/boulder_01
+  ARTYX adapted the scan for the Guardian and simplified and reshaped the island.
+- Wooden Table 02 — Serhii Khromov, Poly Haven, CC0 1.0.
+  https://polyhaven.com/a/wooden_table_02
+- Painted Wooden Chair 01 — Kuutti Siitonen, Poly Haven, CC0 1.0.
+  https://polyhaven.com/a/painted_wooden_chair_01
+- Desk Lamp Arm 01 — Kuutti Siitonen (model, textures) and Yann Kervran (rig),
+  Poly Haven, CC0 1.0. https://polyhaven.com/a/desk_lamp_arm_01
+  ARTYX posed and re-exported the table, chair and lamp for the workspace.
+- Caveat Regular — The Caveat Project Authors, SIL Open Font License 1.1.
+  https://github.com/google/fonts/tree/main/ofl/caveat
+  ARTYX used the typeface to produce the notebook's raster lettering.
+
+The Weight of Silence — music
+
+Long Note Three — Kevin MacLeod (incompetech.com).
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100424
+ARTYX edited 0–48 s and 75–154 s as descent.ogg and void.ogg.
+
+Gloom Horizon — Kevin MacLeod (incompetech.com).
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100813
+ARTYX edited 40–88 s as guardian.ogg.
+
+Evening Fall (Piano) — Kevin MacLeod (incompetech.com).
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100235
+ARTYX edited 0–47 s as piano.ogg.
+
+All three pieces are available under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+ARTYX excerpted the tracks, adjusted playback gain, resampled, encoded Ogg
+Vorbis files, and applied scene fades in the mix. Source information and SHA-256
+for the delivered files are in audio/weight-of-silence/sources.json.
+
+Code samples in ARTYX OS
+
+- LiveStyleSync, Copyright (c) 2026 Andrew Gabaraev, MIT.
+  https://github.com/Artyx71/LiveStyleSync
+- DomVisDiff, Copyright (c) 2026 Artyx, MIT.
+  https://github.com/Artyx71/DomVisDiff
+The full MIT license texts are included alongside the samples in /portfolio/code
+within the ARTYX OS virtual filesystem. The Code Editor links to the source commits.

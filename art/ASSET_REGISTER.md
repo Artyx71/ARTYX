@@ -28,6 +28,8 @@
 
 Готовая сборка и Pages export содержат [уведомление об авторах и лицензиях](../public/third-party-notices.txt). На него ведут ссылки из обеих локализаций кейса ARTYX.
 
+Геометрия, материалы, тетрадь и исходники расширения The Weight of Silence описаны с авторами, лицензиями и хэшами в [реестре 3D-ассетов](../docs/weight-of-silence/ASSET_SOURCES.md). Музыка Kevin MacLeod используется по CC BY 4.0, звуковые эффекты и электронная пьеса ARTYX синтезированы для проекта. [Реестр звука](../public/audio/weight-of-silence/sources.json) · [Монтаж](../docs/weight-of-silence/CUE_SHEET.md)
+
 Скальные уступы наружной ветки смоделированы в Blender для маршрута 49–115 м. В HF-06 разлом получил слоистые полки, объёмные сколы, осыпь и дальние стены. Исполняемая модель `public/models/rift.glb` использует полный LOD 0 на 542 449 треугольников. Генератор отдельно экспортирует LOD 1 на 186 701 и LOD 2 на 39 915 треугольников. Цвет, нормали и карты материала взяты из фотоматериала Dario Barresi и Rico Cilliers (CC0). [Rock Face 03](https://polyhaven.com/a/rock_face_03) · [Воспроизведение Blender](seafloor/rift-remaster/README.md) · [Отчёт HF-06](../.orchestration/reports/HF-06-RIFT.md)
 
 ## Студийные кандидаты CR-01
