@@ -62,9 +62,12 @@ function prepareFrames(aspect: number) {
 		target[0] -= 6.5 * narrow * monoliths;
 		if (key.second === 51.5) eye[2] += 4 * narrow;
 		if (key.second === 195) eye[2] += 1.5 * narrow;
-		if (key.second === 206.5) eye[2] += .8 * narrow;
-		if (key.second === 210) eye[2] += .9 * narrow;
-		if (key.second === 218) eye[2] += 1.1 * narrow;
+		if (key.second === 206.5) {
+			eye[1] += .22 * narrow;
+			eye[2] += .36 * narrow;
+		}
+		if (key.second === 210) eye[2] += .50 * narrow;
+		if (key.second === 218) eye[2] += .62 * narrow;
 		if (key.second === 230) eye[2] = screen[2] + finalDistance;
 		const fov = key.fov + 12 * narrow * (1 - MathUtils.smoothstep(key.second, 180, 218));
 		return { second: key.second, values: [...eye, ...target, fov], velocity: Array<number>(7).fill(0) };

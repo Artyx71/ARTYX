@@ -33,7 +33,9 @@ export function Terminal({ fs, locale, active, onOpen, onClose }: Props) {
 	const prompt = `visitor@artyx:${displayPath}$`;
 
 	useEffect(() => {
-		if (active) field.current?.focus({ preventScroll: true });
+		if (!active) return;
+		const focus = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
+		return () => cancelAnimationFrame(focus);
 	}, [active]);
 
 	useEffect(() => {

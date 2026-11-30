@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Camera, Object3D, WebGLRenderer } from "three";
-import { expeditionStart, expeditionViewportRate } from "../src/widgets/ocean-experience/model/expedition";
+import { expeditionDuration, expeditionStart, expeditionViewportRate } from "../src/widgets/ocean-experience/model/expedition";
 
 type ViewSample = { eye: number[]; rotation: number[] };
 
@@ -91,4 +91,54 @@ test("Движение мыши ограниченно поворачивает 
 
 	await page.evaluate(() => window.dispatchEvent(new Event("blur")));
 	await expect.poll(async () => angle(await readView())).toBeLessThan(.1);
+});
+
+test("Физический экран передаёт фокус рабочему столу и трижды возвращается к бую", async ({ page }) => {
+	await page.goto("./#rift", { waitUntil: "domcontentloaded" });
+	const main = page.locator("main.dive");
+	const canvas = main.locator(".stage canvas");
+	const projection = main.locator(".artyx-desktop-projection");
+	const opening = main.locator(".artyx-terminal-opening");
+	const documentStart = await page.evaluate(() => performance.timeOrigin);
+	await expect(main).toHaveAttribute("data-boot", "ready", { timeout: 150_000 });
+	await expect(canvas).toHaveAttribute("data-pose", "9.000e");
+
+	async function scroll(seconds: number) {
+		const position = expeditionStart + seconds * expeditionViewportRate;
+		await page.evaluate(value => {
+			const chapter = document.querySelector<HTMLElement>(".chapter")!;
+			scrollTo({ top: Math.ceil(value * chapter.offsetHeight), behavior: "instant" });
+		}, position);
+	}
+
+	for (let cycle = 0; cycle < 3; cycle++) {
+		if (cycle) {
+			await page.locator("#hatch").evaluate(chapter => chapter.scrollIntoView({ behavior: "instant" }));
+			await page.getByRole("link", { name: "Продолжить снаружи" }).click();
+			await expect(canvas).toHaveAttribute("data-pose", "7.000e");
+		}
+		await scroll(218);
+		await expect(main).toHaveAttribute("data-expedition", "dissolution");
+		await expect(main).toHaveAttribute("data-desktop", "world");
+		await expect(projection).toHaveCSS("transform", /^matrix3d\(/);
+		await expect(opening).toBeHidden();
+		await scroll(205);
+		await expect(main).toHaveAttribute("data-expedition", "quiet-beyond");
+		await expect(main.locator(".artyx-desktop-interaction")).toHaveAttribute("inert", "");
+		await scroll(expeditionDuration);
+		await expect(main).toHaveAttribute("data-desktop", "desktop");
+		await expect(main.locator(".artyx-window:not([hidden])")).toHaveCount(1);
+		await expect(opening).toHaveText("Still becoming_");
+		await expect(main.locator(".artyx-window input").first()).toBeFocused();
+		const desktopScroll = await page.evaluate(() => scrollY);
+		await page.mouse.wheel(0, -1800);
+		await expect(canvas).toHaveAttribute("data-pose", "48.100e");
+		expect(await page.evaluate(() => scrollY)).toBe(desktopScroll);
+		await page.getByRole("button", { name: "На поверхность" }).click();
+		await expect(main).toHaveAttribute("data-desktop", "world");
+		await expect(canvas).toHaveAttribute("data-pose", "0.000b");
+		await expect(main.locator("footer .depth")).toHaveText("000 м");
+		await expect(canvas).toHaveCount(1);
+		expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
+	}
 });

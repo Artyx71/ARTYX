@@ -1,5 +1,19 @@
 # Quiet Beyond · WS-05 workspace
 
+## Вариант постановки
+
+Для рабочего кинокадра используется новый набор записей, основанный на тех же функциях волн и поглощения. Крупные формулы и линии графиков сохраняют контраст на удалении. Сохранены 53 260 треугольников, координаты опор и quad экрана. Упакованный GLB имеет 2 875 180 байт, SHA-256 `dde0d8cb9111ba9aab25084f381b48189f9e0297cd3260c010a06952bb1a0d61`. Ранние измерения и студийные кадры ниже описывают первую версию.
+
+```sh
+output=review/WS-05/workspace/notebook-scene
+python3 art/weight-of-silence/workspace-notebook/build.py --font review/WS-02/notebook/source/Caveat-Regular.ttf --output "$output" --scene
+"$BLENDER" -b -t 2 -Y --factory-startup --python-exit-code 1 \
+  -P art/weight-of-silence/workspace/build.py -- --output "$output" --notebook "$output/engineering-notebook.png"
+bash art/weight-of-silence/workspace/pack.sh "$output"
+```
+
+[Экспорт и валидация](../../../review/WS-05/workspace/notebook-scene/) · [Трактовка исходных формул](../../../docs/weight-of-silence/RESEARCH_LAB.md)
+
 Готовый компонент для интеграции, без изменения runtime/public/layout и общего Git. Исходная постановка: MASTER_SPEC §03.4/§08.4, V11/V12. Вода, островок, отражение и ARTYX OS остаются у ведущего; фазовый PASS этим отчётом не выставляется.
 
 ## Поставка

@@ -149,21 +149,76 @@ def draw_notebook(font_path, waves, extinction):
     return canvas
 
 
+def draw_scene_notebook(font_path, waves, extinction):
+    canvas, draw = paper()
+    ink = '#101e29'
+    fonts = {size: ImageFont.truetype(str(font_path), size) for size in (59, 75, 91)}
+
+    def put(point, label, size):
+        draw.text(point, label, font=fonts[size], fill=ink, stroke_width=4, stroke_fill=ink)
+
+    put((63, 53), 'Волны', 91)
+    put((862, 53), 'Свет', 91)
+    draw.line((65, 159, 702, 158), fill=ink, width=9)
+    draw.line((864, 159, 1520, 157), fill=ink, width=9)
+    put((64, 188), 'a = k·p − wt + f', 75)
+    put((67, 292), 'h = ∑ A[sin(a)', 75)
+    put((163, 384), '− e cos(2a)]', 75)
+    put((864, 188), 'T(s) = exp(−c·s)', 75)
+    put((863, 292), 's — путь, м', 75)
+    put((865, 387), 'c — 1/м', 75)
+
+    def wave(x):
+        result = 0
+        for kx, _, frequency, amplitude, steepness, phase in waves:
+            angle = kx * x - frequency * 4.7 + phase
+            result += amplitude * (math.sin(angle) - steepness * math.cos(2 * angle))
+        return result
+
+    def draw_plot(box, input_range, output_range, series):
+        left, top, right, bottom = box
+        x0, x1 = input_range
+        y0, y1 = output_range
+        draw.line((left, top, left, bottom, right, bottom), fill=ink, width=8)
+        for value, color in series:
+            points = []
+            for step in range(101):
+                fraction = step / 100
+                sample = value(x0 + (x1 - x0) * fraction)
+                height = (sample - y0) / (y1 - y0)
+                points.append((left + (right - left) * fraction, bottom - (bottom - top) * height))
+            draw.line(points, fill=color, width=12, joint='curve')
+
+    draw_plot((106, 548, 715, 883), (-8, 8), (-.75, .75), [(wave, ink)])
+    light = [(lambda distance, c=c: math.exp(-c * distance), color)
+             for c, color in zip(extinction[1], ('#351b1b', '#193023', '#15293d'), strict=True)]
+    draw_plot((905, 548, 1510, 883), (0, 60), (0, 1), light)
+    put((140, 906), 'z = 0, t = 4.7 c', 59)
+    put((918, 909), '0…60 м', 59)
+    mark = subprocess.check_output(['rsvg-convert', '--width=132', '--height=132', str(MARK)])
+    with Image.open(io.BytesIO(mark)) as glyph:
+        canvas.paste(glyph, (1427, 911), glyph.getchannel('A'))
+    return canvas
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--scene", action="store_true")
     args = parser.parse_args()
     if sha256(args.font) != FONT_SHA256:
         raise ValueError("SHA-256 шрифта отличается от канонического исходника Caveat")
     waves, extinction = source_values()
     args.output.mkdir(parents=True, exist_ok=True)
     image = args.output / "engineering-notebook.png"
-    draw_notebook(args.font, waves, extinction).save(image, optimize=True)
+    draw = draw_scene_notebook if args.scene else draw_notebook
+    draw(args.font, waves, extinction).save(image, optimize=True)
     sources = {str(path.relative_to(ROOT)): sha256(path) for path in (WAVES, OPTICS, MARK)}
     manifest = {
         "resolution": [WIDTH, HEIGHT],
         "textureSha256": sha256(image),
+        **({"variant": "scene"} if args.scene else {}),
         "sourceFiles": sources,
         "fontSha256": FONT_SHA256,
         "waveTrains": waves,

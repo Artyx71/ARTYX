@@ -2,7 +2,7 @@
 import argparse,bpy,json,math,hashlib,sys
 from pathlib import Path
 from mathutils import Vector
-p=argparse.ArgumentParser();p.add_argument('--output',type=Path,default=Path('review/WS-05/workspace/build'));a=p.parse_args(sys.argv[sys.argv.index('--')+1:]);a.output.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--output',type=Path,default=Path('review/WS-05/workspace/build'));p.add_argument('--notebook',type=Path,default=Path('review/WS-02/notebook/first/engineering-notebook.png'));a=p.parse_args(sys.argv[sys.argv.index('--')+1:]);a.output.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 origin=Vector((213,-173.148,-326.4))
@@ -101,7 +101,7 @@ for i in range(3):
 book_loc=(-.32,-.105,.756)
 cube('Notebook_page_block',book_loc,(.278,.207,.008),paper,.0015)
 notebook=bpy.data.materials.new('Engineering_notebook_real_formulas');notebook.use_nodes=True
-image_path=Path('review/WS-02/notebook/first/engineering-notebook.png');inputs.append({'path':str(image_path),'sha256':hashlib.sha256(image_path.read_bytes()).hexdigest()});image=bpy.data.images.load(str(image_path));image.pack()
+image_path=a.notebook;inputs.append({'path':str(image_path),'sha256':hashlib.sha256(image_path.read_bytes()).hexdigest()});image=bpy.data.images.load(str(image_path));image.pack()
 n=notebook.node_tree.nodes.new('ShaderNodeTexImage');n.image=image;notebook.node_tree.links.new(n.outputs['Color'],notebook.node_tree.nodes['Principled BSDF'].inputs['Base Color']);notebook.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.91
 vertices=[(-.14,-.105,.004),(-.003,-.105,.009),(0,-.105,.006),(.003,-.105,.009),(.14,-.105,.004),(-.14,.105,.004),(-.003,.105,.009),(0,.105,.006),(.003,.105,.009),(.14,.105,.004)]
 faces=[(0,1,6,5),(1,2,7,6),(2,3,8,7),(3,4,9,8)]

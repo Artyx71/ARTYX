@@ -310,7 +310,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 					screenPoint.fromArray(point).project(camera);
 					return [(1 + screenPoint.x) * size.width * .5, (1 - screenPoint.y) * size.height * .5];
 				}) as unknown as ScreenQuad;
-				const spread = MathUtils.smoothstep(seconds, 215, 229.75);
+				const spread = MathUtils.smoothstep(seconds, 220, 229.75);
 				const screen = desktopProjection(interpolateQuad(quad, viewportQuad(size.width, size.height), spread), size.width, size.height);
 				if (screen) {
 					style.setProperty("--screen-projection", screen);
