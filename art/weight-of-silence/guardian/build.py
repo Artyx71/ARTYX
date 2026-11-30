@@ -9,6 +9,7 @@ from mathutils import Matrix, Vector
 from mathutils import noise
 from pathlib import Path
 import sys
+import runpy
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--source", type=Path, default=Path("review/WS-02/assets/guardian-options/guardian-option-b.blend"))
@@ -18,6 +19,7 @@ parser.add_argument("--output", type=Path, default=Path("review/WS-03/guardian/b
 parser.add_argument("--texture-size", type=int, default=2048)
 parser.add_argument("--skip-bake", action="store_true")
 parser.add_argument("--polish", action="store_true")
+parser.add_argument("--sculpt-r2", action="store_true")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 args.output.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -52,6 +54,21 @@ def count(obj):
     mesh = obj.data
     mesh.calc_loop_triangles()
     return {"vertices": len(mesh.vertices), "triangles": len(mesh.loop_triangles)}
+
+def worn_plane(point):
+    x,z=point.x,point.z
+    central=-4.5+.09*x+.035*(z-31)
+    left=smooth(.3,1.65,-x)
+    result=central*(1-left)+(-4.42+.40*(-x-.3)+.045*(z-31))*left
+    right=smooth(.5,1.8,x)
+    result=result*(1-right)+(-4.55+.48*(x-.5)-.085*(z-30.5))*right
+    forehead=smooth(31.8,34.2,z)
+    result=result*(1-.65*forehead)+(-4.4+.14*(z-31.8)+.10*x)*.65*forehead
+    chin=1-smooth(27.5,29.3,z)
+    result=result*(1-chin)+(-4.3+.38*(29.3-z)+.12*x)*chin
+    result+=.17*math.exp(-((x+.85)/.72)**2-((z-31.15)/1.2)**2)
+    result-=.10*math.exp(-((x-.22)/.6)**2-((z-30.8)/1.35)**2)
+    return result
 
 def material(name, color):
     result = bpy.data.materials.new(name)
@@ -118,6 +135,9 @@ for vertex, rest_point in zip(body.data.vertices, rest_points):
     target_basis = Matrix((target_width, target_forward, target_normal)).transposed()
     hand_coordinates = source_basis.transposed() @ (rest_point - rest_wrist) * 27.5
     hand_coordinates.x *= .65
+    if args.sculpt_r2:
+        hand_coordinates.y = min(hand_coordinates.y, 2.0) + max(0, hand_coordinates.y - 2.0) * .60
+        hand_coordinates.z *= 1.16
     if args.polish:
         hand_coordinates.x *= 1.22
         hand_coordinates.y = min(hand_coordinates.y, .9) + max(0, hand_coordinates.y - .9) * .68
@@ -129,6 +149,11 @@ for vertex, rest_point in zip(body.data.vertices, rest_points):
     face_zone = smooth(0, .15, face_zone) * (1 - smooth(-3.2, -1.5, point.y))
     plane = -4.58 + .075 * point.x ** 2 + .038 * (point.z - 31.4) ** 2
     plane += .10 * math.exp(-((abs(point.x) - .8) / .48) ** 2 - ((point.z - 32.1) / .38) ** 2)
+    if args.sculpt_r2:
+        face_zone=max(0,1-(point.x/3.1)**2-((point.z-31)/4.25)**2)
+        face_zone=smooth(0,.15,face_zone)*(1-smooth(-.8,.5,point.y))
+        plane=worn_plane(point)
+        point.z-=.25*smooth(.0,1.8,point.x)*smooth(32.4,34.6,point.z)
     point.y = point.y * (1 - .99 * face_zone) + plane * .99 * face_zone
 
 # Границы глаз и рта замыкаются перед эрозионным ремешем.
@@ -179,6 +204,9 @@ for vertex, normal in zip(body.data.vertices, erosion_normals):
     cross_bed = point.z - 30.1 + .21 * point.x + .07 * math.sin(point.x * 2.2)
     fractures = .06 * math.exp(-((diagonal - .65) / .38) ** 2)
     relief -= front * fractures
+    if args.sculpt_r2:
+        distal = smooth(-11.5, -13.1, point.y) * smooth(10.5, 12, point.z) * (1-smooth(17,18,point.z))
+        relief += .035 * distal
     vertex.co += normal * relief
 body.data.update()
 
@@ -200,16 +228,34 @@ if args.polish:
         bmesh.ops.holes_fill(bm,edges=boundary,sides=0)
     bm.to_mesh(body.data)
     bm.free()
-bpy.ops.mesh.primitive_uv_sphere_add(segments=80, ring_count=56, location=(0, -2.2 if args.polish else -2.8, 31.5 if args.polish else 31.25))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=80, ring_count=56, location=((0,-2.4,31.0) if args.sculpt_r2 else (0, -2.2 if args.polish else -2.8, 31.5 if args.polish else 31.25)))
 face_mass = bpy.context.object
 face_mass.name = "Eroded_monolithic_face"
-face_mass.scale = (2.3, 2.4, 3.5) if args.polish else (2.2, 2.4, 3.45)
+face_mass.scale = (2.35,2.1,3.8) if args.sculpt_r2 else ((2.3, 2.4, 3.5) if args.polish else (2.2, 2.4, 3.45))
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 face_normals=[v.normal.copy() for v in face_mass.data.vertices]
 for vertex, face_normal in zip(face_mass.data.vertices,face_normals):
     point = vertex.co.copy() + face_mass.location
     field = noise.noise_vector(point * .9 + Vector((1.2, 5.3, -8.1))).x
-    if args.polish:
+    if args.sculpt_r2:
+        x,z=point.x,point.z
+        front_weight=1-smooth(-.9,-.15,vertex.co.y)
+        plane=-4.52+.09*x+.035*(z-31)
+        left=smooth(.3,1.65,-x)
+        plane=plane*(1-left)+(-4.42+.40*(-x-.3)+.045*(z-31))*left
+        right=smooth(.5,1.8,x)
+        plane=plane*(1-right)+(-4.55+.48*(x-.5)-.085*(z-30.5))*right
+        forehead=smooth(31.8,34.2,z)
+        plane=plane*(1-.65*forehead)+(-4.4+.14*(z-31.8)+.10*x)*.65*forehead
+        chin=1-smooth(27.5,29.3,z)
+        plane=plane*(1-chin)+(-4.3+.38*(29.3-z)+.12*x)*chin
+        plane+=.17*math.exp(-((x+.85)/.72)**2-((z-31.15)/1.2)**2)
+        plane-=.10*math.exp(-((x-.22)/.6)**2-((z-30.8)/1.35)**2)
+        vertex.co.y=vertex.co.y*(1-front_weight)+(plane-face_mass.location.y)*front_weight
+        vertex.co.z-=.32*smooth(.0,1.8,x)*smooth(32.4,34.6,z)
+        irregular=noise.noise_vector(point*.72+Vector((7.1,2.1,9.3))).y
+        vertex.co+=face_normal*(.12*irregular+.025*field)
+    elif args.polish:
         x,z=vertex.co.x/2.3,vertex.co.z/3.5
         front=1-smooth(-1.6,-.6,vertex.co.y)
         plane=-2.15+.12*x+.14*z+.25*(x*x+z*z)
@@ -219,7 +265,11 @@ for vertex, face_normal in zip(face_mass.data.vertices,face_normals):
         vertex.co+=face_normal*(.18*irregular+.035*field)
     else:
         vertex.co += face_normal * (.045 * field)
-parts.append(face_mass)
+if args.sculpt_r2:
+    # Форма высекается в родной голове B, новая овальная оболочка не добавляется.
+    bpy.data.objects.remove(face_mass,do_unlink=True)
+else:
+    parts.append(face_mass)
 if args.polish:
     bpy.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=28,location=(0,-.8,27.3))
     neck=bpy.context.object
@@ -335,16 +385,20 @@ decimate.use_collapse_triangulate = True
 apply_modifier(low, decimate)
 low.data.validate(verbose=True, clean_customdata=False)
 low.data.update()
+if args.sculpt_r2:
+    runpy.run_path(str(Path(__file__).with_name('geometry-normal.py')))['align_geometry_normals'](low.data)
 print("Редукция завершена", count(low), flush=True)
 activate(low)
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=math.radians(65), island_margin=.008)
 bpy.ops.object.mode_set(mode="OBJECT")
-low_material = material("Guardian baked wet stone", (.15, .18, .17))
+low_material = stone.copy() if args.sculpt_r2 else material("Guardian baked wet stone", (.15, .18, .17))
+low_material.name="Guardian baked wet stone"
 low.data.materials.clear()
 low.data.materials.append(low_material)
 baked = {}
+normal_field_report=None
 for slot in ("basecolor", "normal", "roughness"):
     image = bpy.data.images.new(f"guardian-{slot}", width=args.texture_size, height=args.texture_size, alpha=False)
     fill = {"basecolor": ((.085,.10,.09,1) if args.polish else (.19, .22, .21, 1)), "normal": (.5, .5, 1, 1), "roughness": (.65, .65, .65, 1)}
@@ -358,10 +412,10 @@ for slot in ("basecolor", "normal", "roughness"):
     baked[slot] = (image, texture)
     if not args.skip_bake:
         bpy.ops.object.select_all(action="DESELECT")
-        body.select_set(True)
+        body.select_set(not args.sculpt_r2)
         low.select_set(True)
         bpy.context.view_layer.objects.active = low
-        scene.render.bake.use_selected_to_active = True
+        scene.render.bake.use_selected_to_active = not args.sculpt_r2
         scene.render.bake.use_clear = False
         scene.render.bake.cage_extrusion = .35
         scene.render.bake.max_ray_distance = .7
@@ -376,6 +430,8 @@ for slot in ("basecolor", "normal", "roughness"):
             bpy.ops.object.bake(type="NORMAL")
         else:
             bpy.ops.object.bake(type="ROUGHNESS")
+    if args.sculpt_r2 and slot=="normal" and not args.skip_bake:
+        normal_field_report=runpy.run_path(str(Path(__file__).with_name('normal-field.py')))['align_normal_field'](image)
     image.filepath_raw = str(args.output / f"guardian-{slot}.png")
     image.file_format = "PNG"
     image.save()
@@ -420,6 +476,8 @@ for level, ratio in [(0, 1), (1, .48), (2, .18)]:
     bpy.context.view_layer.objects.active = obj
     obj.data.validate(verbose=True, clean_customdata=False)
     obj.data.update()
+    if args.sculpt_r2 and level:
+        runpy.run_path(str(Path(__file__).with_name('geometry-normal.py')))['align_geometry_normals'](obj.data)
     path = args.output / f"guardian-lod{level}-plain.glb"
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_yup=True, export_tangents=True)
     lods.append({"level": level, **count(obj), "bytes": path.stat().st_size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bounds": bounds(obj)})
@@ -433,6 +491,9 @@ low.hide_viewport = False
 bpy.ops.wm.save_as_mainfile(filepath=str(args.output / "guardian-editable.blend"))
 report = {
     "polish":args.polish,
+    "sculptR2":args.sculpt_r2,
+    "bakeMethod":"Микрорельеф и материал на самой LOD0 без пересечения проекционных лучей" if args.sculpt_r2 else "Selected-to-active high-to-low",
+    "normalField":normal_field_report,
     "source": str(args.source), "sourceSha256": hashlib.sha256(args.source.read_bytes()).hexdigest(),
     "high": high_report, "lods": lods, "heightMeters": 35, "baseMeaning": "Отметка стопы, геологическая подошва ниже origin", "blender": bpy.app.version_string,
     "blenderAxes": "Z вверх, лицо к -Y", "gltfAxes": "Y вверх, лицо к +Z",
