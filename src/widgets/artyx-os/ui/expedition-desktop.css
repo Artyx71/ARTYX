@@ -25,6 +25,10 @@
 	opacity: var(--screen-opacity, 0);
 }
 
+.artyx-expedition-desktop[data-mode="world"] .artyx-terminal-opening {
+	visibility: hidden;
+}
+
 .artyx-expedition-desktop[data-mode="desktop"] {
 	pointer-events: auto;
 	touch-action: pan-y pinch-zoom;
