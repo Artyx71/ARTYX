@@ -2933,7 +2933,7 @@
         "HF-09-001"
       ],
       "role": "hf-wasm-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2962,8 +2962,14 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Отсутствует CPU bottleneck либо выигрыш не покрывает стоимость. Завершить отчётом без интеграции.",
-      "evidence": [],
-      "resultingCommit": null,
+      "evidence": [
+        ".orchestration/reports/HF-10-WASM.md",
+        "review/HF-10/wasm/probe.json",
+        "review/HF-10/wasm/school-replay.json",
+        "review/HF-10/independent.md",
+        "review/HF-10/verification/check.log"
+      ],
+      "resultingCommit": "ab25fcce0f1f68ffddb60a161b727f837c0833b2",
       "inputCommit": "c5f59f0af97f8d88b06f75838c60e9fc0a5758e4"
     },
     {
