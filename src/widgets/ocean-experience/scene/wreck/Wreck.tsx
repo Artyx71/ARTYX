@@ -57,13 +57,15 @@ export const wreckMachineryPath = assetPath("/models/asset-redesign/ship-machine
 export const wreckHullPath = assetPath("/models/asset-redesign/trawler-hull.glb");
 export const bridgeFittingsPath = assetPath("/models/asset-redesign/bridge-fittings.glb");
 export const wreckCorrosionPath = assetPath("/textures/wreck/hull-corrosion.webp");
+const vesselMarkPath = assetPath("/textures/weight-of-silence/mark.svg");
 const shipBasis = new Matrix3().setFromMatrix4(
 	new Matrix4().makeRotationFromEuler(new Euler(...SHIP_ROTATION)),
 ).transpose();
 
-function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater, patina?: Texture) {
+function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater, patina?: Texture, mark?: Texture) {
 	const painted = paintedSurfaces.has(material.name);
 	const weathered = (water ? exteriorWeathering : interiorWeathering).has(material.name);
+	const stampTexture = material.name === "Console enamel" ? mark : undefined;
 	const hullFill = Boolean(water) && hullPlates.has(material.name);
 	const causticStrength = water ? ".46" : "1.";
 	const originalCompile = material.onBeforeCompile;
@@ -131,6 +133,19 @@ ${underIceLight}
 				shader.fragmentShader = "#define WRECK_BODY_FINISH\nuniform sampler2D uHullPatina;\n" + shader.fragmentShader;
 			}
 		}
+		if (stampTexture) {
+			// Пигмент на лицевой панели блока приборов, между первым и вторым циферблатом.
+			shader.uniforms.uVesselMark = { value: stampTexture };
+			shader.fragmentShader = "uniform sampler2D uVesselMark;\n" + shader.fragmentShader.replace("#include <map_fragment>", `
+				#include <map_fragment>
+				vec3 instrumentPoint = uWorldToHull * vPortLight;
+				vec2 emblemUv = (instrumentPoint.xy - vec2(.688, 1.584)) / .10 + .5;
+				if (abs(instrumentPoint.z + 2.725) < .008 && all(greaterThan(emblemUv, vec2(0.))) && all(lessThan(emblemUv, vec2(1.)))) {
+					float stamp = texture2D(uVesselMark, emblemUv).a;
+					diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .48 + vec3(.17, .182, .183), stamp * .83);
+				}
+			`);
+		}
 		if (water) {
 			shader.uniforms.cinematicWater = water;
 			Object.assign(shader.uniforms, cinematicVolumeUniforms(water));
@@ -151,7 +166,7 @@ ${underIceLight}
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};
-	material.customProgramCacheKey = () => `${key}/port-light-v5/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(hullFill)}/${Number(Boolean(patina) && hullFill)}`;
+	material.customProgramCacheKey = () => `${key}/port-light-v5/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(hullFill)}/${Number(Boolean(patina) && hullFill)}${stampTexture ? "/vessel-mark" : ""}`;
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;
@@ -206,7 +221,7 @@ function HangingLead({
 	);
 }
 
-function Model({ file, time, water, patina }: { file: string; time: ShipClock; water?: CinematicWater; patina?: Texture }) {
+function Model({ file, time, water, patina, mark }: { file: string; time: ShipClock; water?: CinematicWater; patina?: Texture; mark?: Texture }) {
 	const { scene, animations } = useLoader(MeshoptModelLoader, file);
 	const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
 	useLayoutEffect(() => {
@@ -234,14 +249,14 @@ function Model({ file, time, water, patina }: { file: string; time: ShipClock; w
 					lit.add(material);
 			}
 		});
-		const restore = [...lit].map((material) => projectWaterLight(material, time, water, patina));
+		const restore = [...lit].map((material) => projectWaterLight(material, time, water, patina, mark));
 		gl.shadowMap.needsUpdate = true;
 		return () => {
 			delete gl.domElement.dataset[marker];
 			for (const reset of restore) reset();
 			gl.shadowMap.needsUpdate = true;
 		};
-	}, [scene, gl, time, file, water, patina]);
+	}, [scene, gl, time, file, water, patina, mark]);
 	return <primitive object={scene} />;
 }
 
@@ -317,6 +332,7 @@ type Props = { warming: boolean; position: number; bridge: boolean; time: ShipCl
 
 export default function Wreck({ position, bridge, time, warming, cinematicWater }: Props) {
 	const patina = useLoader(TextureLoader, wreckCorrosionPath);
+	const mark = useLoader(TextureLoader, vesselMarkPath);
 	useLayoutEffect(() => {
 		patina.wrapS = patina.wrapT = RepeatWrapping;
 		patina.colorSpace = SRGBColorSpace;
@@ -374,7 +390,7 @@ export default function Wreck({ position, bridge, time, warming, cinematicWater 
 					<ShipFittings file={wreckMachineryPath} time={time} water={cinematicWater} />
 				</group>
 				<group visible={nearCabin || (bridge && position > 4.45)}>
-						<Model file={assetPath("/models/wreck-interior.glb")} time={time} />
+						<Model file={assetPath("/models/wreck-interior.glb")} time={time} mark={mark} />
 						{cinematicPreview && <InteriorPipes />}
 						<ShipFittings file={bridgeFittingsPath} time={time} />
 				</group>
