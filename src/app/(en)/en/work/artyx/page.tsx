@@ -28,6 +28,12 @@ export default function ArtyxCase() {
 				</ul>
 			</section>
 			<section>
+				<h2>The Weight of Silence</h2>
+				<p>Beyond the 115 m rift, the expedition passes the Guardian sculpture and crosses a second water surface. The same WebGL renderer uses a separate reflection pass for the lamp-lit island.</p>
+				<p>The laptop displays the live desktop DOM. Four world-space screen corners define the perspective transform. As the scene dissolves, the desktop takes input and WebGL pauses. Return to Surface restores the camera at the buoy.</p>
+				<p>ARTYX OS includes ten applications. Finder, Terminal, and Editor share a virtual filesystem. Research Lab demonstrates waves, light attenuation, and schooling behaviour, and Music uses the expedition’s shared audio engine.</p>
+			</section>
+			<section>
 				<h2>Measurements</h2>
 				<p>The slowest measured desktop window in the High Fidelity Update averaged 40.88 FPS, with a p95 frame interval of 33.4 ms. The test used Intel UHD and Chromium 158 on AC power at 1280×720, DPR 1, and 4× MSAA.</p>
 				<p>Cinematic Edition profiles GPU rendering and browser main-thread work separately. The wreck reveal is primarily GPU-bound. The schooling simulation runs in JavaScript.</p>
