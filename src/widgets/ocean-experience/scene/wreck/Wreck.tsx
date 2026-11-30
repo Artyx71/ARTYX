@@ -109,9 +109,9 @@ ${underIceLight}
 					float height=dot(vPortLight,vec3(.100,.982,.158));
 					float span=vPortLight.x+.47*vPortLight.z;
 					float low=1.-smoothstep(-.9,1.3,height);
-					float patch=plateNoise(vec2(span*1.23,height*1.54));
+					float corrosion=plateNoise(vec2(span*1.23,height*1.54));
 					float runoff=plateNoise(vec2(span*5.2,height*.53));
-					float scab=smoothstep(.38,.79,patch*.57+runoff*.43);
+					float scab=smoothstep(.38,.79,corrosion*.57+runoff*.43);
 					float oxide=cinematicWater.y*scab*(.32+.52*low);
 					vec3 deposit=mix(vec3(.068,.049,.034),vec3(.24,.18,.128),scab);
 					diffuseColor.rgb=mix(diffuseColor.rgb,deposit,oxide);

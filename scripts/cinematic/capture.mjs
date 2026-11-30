@@ -40,6 +40,15 @@ try {
 				colorSpace: renderer.outputColorSpace, toneMapping: renderer.toneMapping,
 				exposure: renderer.toneMappingExposure, samples: context.getParameter(context.SAMPLES),
 			};
+			let onShaderError = renderer.debug.onShaderError;
+			const reportShaderError = (gl, program, vertex, fragment) => {
+				console.error(gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment));
+				onShaderError?.(gl, program, vertex, fragment);
+			};
+			Object.defineProperty(renderer.debug, "onShaderError", {
+				get: () => reportShaderError,
+				set: (report) => { onShaderError = report; },
+			});
 			const render = renderer.render;
 			renderer.render = function (scene, camera) {
 				if (camera.layers.mask === 1 && !this.getRenderTarget() && this.domElement.dataset.sceneReady) {
@@ -91,7 +100,8 @@ try {
 			assert.ok(b.videoTime < 1.8);
 		});
 	}
-	await page.locator('main[data-boot="ready"] canvas[data-scene-ready=true]').waitFor();
+	await page.locator('main[data-boot="ready"] canvas[data-scene-ready=true], main[data-boot="failed"]').waitFor();
+	assert.equal(await page.locator("main").getAttribute("data-boot"), "ready", [...errors].join("\n"));
 
 	async function take(id, progress, branch = "b") {
 		await page.evaluate((p) => {
