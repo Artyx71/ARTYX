@@ -92,5 +92,8 @@ void main(){
   vec4 mvPosition=viewMatrix*vec4(world,1.);
   #include <fog_vertex>
   gl_Position=projectionMatrix*mvPosition;
+  #ifdef POLAR_SKY_BACKGROUND
+    gl_Position.z=gl_Position.w;
+  #endif
 }
 `;

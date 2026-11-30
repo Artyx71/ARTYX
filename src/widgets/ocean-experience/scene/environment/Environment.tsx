@@ -26,6 +26,7 @@ import { useClockUniform, atmosphere, worldVertex } from "./optics";
 
 type Uniforms = { grain: { value: Texture }; time: { value: number }; reflectionVP: { value: Matrix4 } };
 
+const skyDefines = { POLAR_SKY_BACKGROUND: 1 };
 const skyFragment = `
 ${atmosphere}
 ${waves}
@@ -543,10 +544,12 @@ export function PolarSky({uniforms}:{uniforms:Uniforms}) {
 	useFrame(({camera})=>world.current?.position.copy(camera.position));
 	return (
 			<group ref={world} name="Polar sky">
-				<mesh renderOrder={-1000}>
+				{/* После непрозрачных мешей фон закрашивает пиксели с дальней глубиной. */}
+				<mesh renderOrder={10000}>
 					<sphereGeometry args={[420, 32, 24]} />
 					<shaderMaterial
 						ref={bindClock}
+						defines={skyDefines}
 						uniforms={uniforms}
 						vertexShader={worldVertex}
 						fragmentShader={skyFragment}
