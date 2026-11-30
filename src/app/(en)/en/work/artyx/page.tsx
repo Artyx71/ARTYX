@@ -22,19 +22,19 @@ export default function ArtyxCase() {
 					<li>Next.js and React Three Fiber on top of Three.js.</li>
 					<li>Native scrolling drives chapters; the hatch offers interior and exterior routes.</li>
 					<li>HTML content, direct anchors, and contacts remain available without WebGL.</li>
-					<li>Close views use the full visible LOD 0. Key assets follow a Blender high-poly pipeline.</li>
+					<li>Cinematic Edition adapts licensed models and photogrammetry. Blender supplies rigs, skin weights, materials, and animation clips for the GLB exports.</li>
+					<li>Wildlife trajectories and the interactive fish school run in the browser. Underwater optics model the path from the surface and the attenuation to the camera separately.</li>
 					<li>Both route branches, both ascents, repeat dive, and portrait layout have documented checks.</li>
 				</ul>
 			</section>
 			<section>
 				<h2>Measurements</h2>
-				<p>The slowest measured desktop window averaged 40.88 FPS. Frame interval p95 was 33.4 ms.</p>
-				<p>The measurement used Intel UHD with Chromium 158 in plugged in Performance mode at 1280×720, DPR 1, 4× MSAA, and full LOD 0.</p>
-				<p>The simulation test supported keeping the school in JavaScript. The browser profile did not find a repeatable CPU bottleneck that justified a WASM port.</p>
+				<p>The slowest measured desktop window in the High Fidelity Update averaged 40.88 FPS, with a p95 frame interval of 33.4 ms. The test used Intel UHD and Chromium 158 on AC power at 1280×720, DPR 1, and 4× MSAA.</p>
+				<p>Cinematic Edition profiles GPU rendering and browser main-thread work separately. The wreck reveal is primarily GPU-bound. The schooling simulation runs in JavaScript.</p>
 			</section>
 			<section className="portfolio-showreel" aria-labelledby="showreel-heading">
 				<h2 id="showreel-heading">Expedition in frames</h2>
-				<p id="showreel-description">This approximately 52 second video shows the surface, humpback whale, wheelhouse, rift, and both ascents along the route. It has no audio track.</p>
+				<p id="showreel-description">This browser recording shows the surface, humpback whale, wheelhouse, rift, and both ascents along the route. It has no audio track.</p>
 				<video controls preload="none" playsInline poster={assetPath("/portfolio/artyx-showreel.webp")} aria-describedby="showreel-description">
 					<source src={assetPath("/portfolio/artyx-showreel.mp4")} type="video/mp4" />
 					Your browser does not support video. The expedition is described above.
