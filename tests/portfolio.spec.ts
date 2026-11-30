@@ -13,6 +13,10 @@ test("Локализованные страницы открываются по 
 		await expect(page.locator("html")).toHaveAttribute("lang", lang);
 		await expect(page).toHaveTitle(title);
 	}
+	await page.getByRole("link", { name: "Русский", exact: true }).click();
+	await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+	await page.getByRole("link", { name: "English", exact: true }).click();
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("Список работ сохраняет исходные внешние ссылки и доступные локальные описания", async ({ page }) => {

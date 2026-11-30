@@ -9,17 +9,13 @@ const copy = {
 		work: "Работы",
 		case: "Технический кейс",
 		resume: "Резюме",
-		back: "← Все работы",
 		language: "English",
-		languageLabel: "Открыть английскую версию",
 	},
 	en: {
 		work: "Work",
 		case: "Technical case",
 		resume: "Résumé",
-		back: "← All work",
 		language: "Русский",
-		languageLabel: "Open Russian version",
 	},
 } as const;
 
@@ -35,6 +31,7 @@ export function PortfolioShell({
 	children: ReactNode;
 }) {
 	const labels = copy[locale];
+	const translatedLocale = locale === "ru" ? "en" : "ru";
 	const translatedPath = locale === "ru" ? `/en${path}` : path.replace(/^\/en/, "") || "/";
 	return (
 		<main className="works portfolio">
@@ -42,7 +39,7 @@ export function PortfolioShell({
 				<a href={assetPath(locale === "ru" ? "/work" : "/en/work")}>{labels.work}</a>
 				<a href={assetPath(locale === "ru" ? "/work/artyx" : "/en/work/artyx")}>{labels.case}</a>
 				<a href={assetPath(locale === "ru" ? "/resume" : "/en/resume")}>{labels.resume}</a>
-				<a href={assetPath(translatedPath)} lang={locale === "ru" ? "en" : "ru"} aria-label={labels.languageLabel}>{labels.language}</a>
+				<a href={assetPath(translatedPath)} lang={translatedLocale} hrefLang={translatedLocale}>{labels.language}</a>
 			</nav>
 			{children}
 			{showContacts && <footer className="portfolio-contacts">
