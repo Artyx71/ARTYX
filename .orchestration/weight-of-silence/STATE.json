@@ -4,14 +4,15 @@
   "release": "The Weight of Silence",
   "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-01",
-  "currentTask": "WS-01-001",
+  "currentPhase": "WS-02",
+  "currentTask": null,
   "acceptedPhases": [
-    "WS-00"
+    "WS-00",
+    "WS-01"
   ],
-  "lastAcceptedCommit": "480a9916c1cc11293fb273be8a71793d850c222d",
+  "lastAcceptedCommit": "358f22e61ead6ff264585a0c113202597d0714ac",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
   "activeAgents": [],
   "blockers": [],
-  "nextAction": "Проверить плавное проявление второй поверхности на подходе, сохранив пустой горизонт Бездны."
+  "nextAction": "Открыть WS-02-001. Получить и проверить открытые исходники Стража, геологии, рабочего места и звуковой партитуры."
 }

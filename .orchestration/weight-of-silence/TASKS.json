@@ -73,7 +73,7 @@
       "title": "Поставить весь маршрут в блокинге",
       "role": "hf-cinematic-director",
       "priority": 1,
-      "status": "review",
+      "status": "accepted",
       "attempts": 3,
       "maxAttempts": 3,
       "required": true,
@@ -123,8 +123,24 @@
         "artyx-visual-review"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/weight-of-silence/ART_BIBLE.md",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "review/WS-01/final-build.log",
+        "review/WS-01/final-check.log",
+        "review/WS-01/final-e2e.json",
+        "review/WS-01/final/desktop/manifest.json",
+        "review/WS-01/final/portrait/manifest.json",
+        "review/WS-01/final/desktop/contact-sheet.jpg",
+        "review/WS-01/final/portrait/contact-sheet.jpg",
+        "review/WS-01/final/handoff-rgb.json",
+        "review/WS-01/trace-playwright.log",
+        "review/WS-01/camera/numerical-report.json",
+        "review/WS-01/camera/old-rift-clearance.json",
+        "review/WS-01/set/clearance.json",
+        "review/WS-01/independent-review.md"
+      ],
+      "resultingCommit": "358f22e61ead6ff264585a0c113202597d0714ac"
     },
     {
       "id": "WS-02-001",
