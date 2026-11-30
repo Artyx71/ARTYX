@@ -127,12 +127,12 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 		if (stoneFill.current) {
 			stoneFill.current.intensity = .34 * MathUtils.smoothstep(elapsed, 14, 23) * (1 - MathUtils.smoothstep(elapsed, 33, 41));
 		}
-		if (guardianLight.current) {
-			guardianLight.current.intensity = 1400 * MathUtils.smoothstep(elapsed, 39, 51) *
-				(1 - MathUtils.smoothstep(elapsed, 88, 104));
-		}
 		guardianClearWater.value = MathUtils.smoothstep(elapsed, 46, 51) *
 			(1 - MathUtils.smoothstep(elapsed, 54, 60));
+		if (guardianLight.current) {
+			guardianLight.current.intensity = (1400 + 1050 * guardianClearWater.value) *
+				MathUtils.smoothstep(elapsed, 39, 51) * (1 - MathUtils.smoothstep(elapsed, 88, 104));
+		}
 	});
 
 	return <>

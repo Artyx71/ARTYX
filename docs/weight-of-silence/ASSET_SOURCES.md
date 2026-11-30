@@ -67,7 +67,7 @@ Cycles CPU, три потока, студийные кадры 640² для до
 
 Шесть монолитов смоделированы для маршрута. Их карты получены из Rock Surface Amal Kumar, Poly Haven, CC0 1.0. В GLB 2 216 треугольников, три карты PBR 1024² и 926 744 байта. SHA-256 `0ac5dbeff3b6bc6539593556e01e5a6c5ca5764a346d069f523bb10cf95bc44f`. [Рецепт и происхождение карт](../../art/weight-of-silence/monoliths/README.md)
 
-Страж использует переработанную анатомическую базу Dan Ulrich из Blender Human Base Meshes, геометрию Boulder 01 Rico Cilliers и карты Rock Surface Amal Kumar. Все три донора выпущены по CC0 1.0. Рабочий GLB содержит 185 000 треугольников и 2 983 096 байт. SHA-256 `cb5c136c66684a35a3a753436c46c192e29179b45de124e9e9fed888c675d49d`. Редактируемый скульпт и варианты детализации сохранены в локальных материалах производства. [Источники, рецепт и замеры](../../art/weight-of-silence/guardian/README.md)
+Страж использует переработанную анатомическую базу Dan Ulrich из Blender Human Base Meshes, геометрию Boulder 01 Rico Cilliers и карты Rock Surface Amal Kumar. Все три донора выпущены по CC0 1.0. Кандидат R3 содержит 185 000 треугольников и 3 244 760 байт. SHA-256 `1095054b33426ece20ed141aef771c10ad46b2720f594bda2f25f3be630a38c1`. Пространственно запечённый базовый цвет R3 устраняет незаполненные участки атласа. Геометрия, карта шероховатости и нормали сохраняются от R2. [Источники и первая итерация](../../art/weight-of-silence/guardian/README.md) · [Сравнение карт](../../review/WS-03/guardian/material-audit/77-comparison.jpg)
 
 ## Островок и рабочее место
 
