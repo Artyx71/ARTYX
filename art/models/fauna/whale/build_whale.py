@@ -32,7 +32,14 @@ def skin_point(x,a,pleat_strength=1,detailed=False):
  jaw=.024*math.exp(-((s+.10)/.13)**2)*smooth(-6.3,-5.6,x)*(1-smooth(-3.4,-2.8,x))
  z+=math.copysign(jaw,z)
  throat=(1-smooth(-.19,-.04,s))*smooth(-6.35,-5.7,x)*(1-smooth(-1.1,1.6,x))
- folds=(.5+.5*math.cos(P['pleat_pairs']*2*a+.10*math.sin(x*.45)))**4
+ pleat_phase=P['pleat_pairs']*2*a+.10*math.sin(x*.45)
+ if detailed:
+  # Каждая складка немного меняет шаг, глубину и место окончания вдоль брюха.
+  pleat_phase+=.29*math.sin(5*a+.23*x)+.16*math.sin(11*a-.37*x)
+  ending=.38*math.sin(7*a+.9)+.23*math.cos(13*a)
+  throat*=1-smooth(-1.8+ending,.95+ending,x)
+  throat*=.76+.22*math.sin(4*a+.6)**2
+ folds=(.5+.5*math.cos(pleat_phase))**4
  depth=P['pleat_depth_m']*throat*folds*pleat_strength
  y-=s*depth;z-=c*depth
  # Продольные сухожильные валики стебля остаются внутри исходной оболочки.
@@ -41,7 +48,6 @@ def skin_point(x,a,pleat_strength=1,detailed=False):
  if detailed:
   anatomy=P['anatomy']
   # Плотные сечения описывают поперечный профиль складок и мягкий подвижный валик между ними.
-  pleat_phase=P['pleat_pairs']*2*a+.10*math.sin(x*.45)
   crease=math.exp(-((math.atan2(math.sin(pleat_phase),math.cos(pleat_phase)))/.24)**2)
   raised=anatomy['pleat_lip_m']*throat*(1-crease)*(.76+.24*math.sin(x*1.8+.16*math.sin(a*5)))
   y+=s*raised;z+=c*raised
@@ -240,7 +246,13 @@ def build(lod):
  for side in [-1,1]:
   for i in range(10):
    t=[0,.09,.17,.29,.40,.54,.66,.76,.90,1][i];t+=.007*side*math.sin(i*1.9);x=-6.15+3.08*t;a=.24+.22*t+.045*math.sin(i*2.6);p=list(skin(x,a));p[2]*=side;factor=[.75,1,.8,1.2,.95,1.1,.85,1.12,.9,.7][i]
-   bump(p,((.095+.018*t)*factor,(.060+.014*t)*factor,(.057+.013*t)*factor),(.083,.096,.099))
+   if detailed:
+    # Низкие неодинаковые бугорки следуют за рострумом, с разным смещением справа и слева.
+    x+=.040*math.sin(i*2.31+side*.8)
+    a+=.055*math.sin(i*1.73+side*.6)
+    p=list(skin(x,a));p[2]*=side
+    factor*=.72+.24*math.sin(i*2.1+side*.7)**2
+   bump(p,((.095+.018*t)*factor,(.060+.014*t)*factor,(.057+.013*t)*factor),(.068,.080,.083) if detailed else (.083,.096,.099))
    # Один неправильный известковый оброст вместо одинаковых шариков по всей голове.
    if i in [0,3,7]:
     for j in range(3):
@@ -250,14 +262,24 @@ def build(lod):
      else:bump(q,(.019,.017,.014),(.28+.025*j,.27+.02*j,.23+.02*j))
   # Шесть бугорков нижней губы и медиальные образования на роструме.
   for i in range(6):
-   t=[0,.13,.31,.53,.71,1][i];factor=[.72,1.12,.87,.9,1.2,.76][i];x=-6.05+2.15*t;p=list(skin(x,-.14));p[2]*=side;bump(p,(.083*factor,.042*factor,.048*factor),(.11,.12,.12))
+   t=[0,.13,.31,.53,.71,1][i];factor=[.72,1.12,.87,.9,1.2,.76][i];x=-6.05+2.15*t
+   lip_angle=-.14
+   if detailed:
+    x+=.032*math.sin(i*2.2+side)
+    lip_angle+=.024*math.sin(i*1.7+side*.8)
+    factor*=.71+.24*math.sin(i*2.5+side*.6)**2
+   p=list(skin(x,lip_angle));p[2]*=side;bump(p,(.083*factor,.042*factor,.048*factor),(.11,.12,.12))
   eye=list(skin(-2.85,.21));eye[2]*=side;eye[2]+=side*.025
-  bump(eye,(.16,.09,.043),(.055,.064,.066));eye[2]+=side*.031
-  bump(eye,(.070,.050,.022),(.009,.014,.016));eye[1]+=.011;eye[2]+=side*.018
-  bump(eye,(.014,.011,.006),(.27,.30,.29))
+  bump(eye,(.16,.09,.043),(.12,.125,.12) if detailed else (.055,.064,.066));eye[2]+=side*.031
+  bump(eye,(.077,.054,.022) if detailed else (.070,.050,.022),(.009,.014,.016));eye[1]+=.011;eye[2]+=side*.018
+  bump(eye,(.017,.013,.006) if detailed else (.014,.011,.006),(.40,.42,.39) if detailed else (.27,.30,.29))
   crown=list(skin(-3.03,1.39));crown[2]*=side;bump(crown,(.23,.046,.079),(.072,.083,.087));crown[1]+=.033;bump(crown,(.15,.016,.041),(.014,.023,.025))
  for i in range(9):
-  x=-6.15+2.9*i/8;p=skin(x,math.pi/2);bump(p,(.080,.057,.071),(.080,.091,.094))
+  x=-6.15+2.9*i/8;angle=math.pi/2;factor=1
+  if detailed:
+   x+=.052*math.sin(i*1.91);angle+=.025*math.sin(i*2.37)
+   factor=.63+.29*math.sin(i*1.67+.4)**2
+  p=skin(x,angle);bump(p,(.080*factor,.057*factor,.071*factor),(.066,.079,.082) if detailed else (.080,.091,.094))
  # Губа — уплощённый валик с угловой бороздой, следующий геометрии головы.
  for side in [-1,1]:
   n=154 if lod=='lod0' else 32;points=[]

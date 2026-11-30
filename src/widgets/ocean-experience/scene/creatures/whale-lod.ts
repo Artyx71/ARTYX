@@ -10,6 +10,17 @@ function cinematicSkin(clock: { value: number }, authored: MeshStandardMaterial,
 	material.onBeforeCompile = function (shader, renderer) {
 		skin.call(this, shader, renderer);
 		shader.uniforms.cinematicWater = water;
+		shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+			if(cinematicWater.x>0.) {
+				// Широкая доля света, рассеянного в коже, проявляет челюсть и надглазничный валик.
+				vec3 incoming=normalize(mat3(viewMatrix)*vec3(-.48,.80,.36));
+				float diffuseEdge=smoothstep(-.32,.59,dot(normal,incoming));
+				float distanceToJaw=skinPoint.x+3.2;
+				float face=exp(-.49*distanceToJaw*distanceToJaw);
+				outgoingLight+=diffuseColor.rgb*vec3(.36,.39,.42)*face*diffuseEdge*cinematicWater.x;
+			}
+			#include <opaque_fragment>
+		`);
 		shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "oceanPoint", "x");
 	};
 	material.customProgramCacheKey = () => "whale-skin-cinematic";

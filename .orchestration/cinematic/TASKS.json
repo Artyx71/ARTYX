@@ -51,7 +51,7 @@
       "role": "hf-graphics-engineer",
       "priority": 1,
       "status": "in_progress",
-      "attempts": 3,
+      "attempts": 4,
       "maxAttempts": 4,
       "required": true,
       "objective": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",
@@ -64,6 +64,8 @@
       ],
       "allowedPaths": [
         "src/widgets/ocean-experience",
+        "art/models/fauna/whale/build_whale.py",
+        "public/models/fauna/humpback-lod0.glb",
         "review/CR-01"
       ],
       "prohibitedModifications": [

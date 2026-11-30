@@ -119,6 +119,19 @@ ${underIceLight}
 					metalnessFactor*=1.-.73*oxide;
 				}
 			`);
+			if (weathered) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+				if(cinematicWater.y>0.) {
+					// Холодный отражённый свет над ближним бортом убывает к затенённой нижней кромке.
+					vec3 source=normalize(mat3(viewMatrix)*vec3(.43,.64,.63));
+					float incidence=max(0.,dot(normal,source));
+					float height=dot(vPortLight,vec3(.100,.982,.158));
+					float shadow=smoothstep(-1.65,.85,height);
+					float reach=smoothstep(-11.,8.,vPortLight.x);
+					float illumination=incidence*shadow*(.24+.76*reach)*cinematicWater.y;
+					outgoingLight+=vec3(.80,.86,.86)*diffuseColor.rgb*illumination;
+				}
+				#include <opaque_fragment>
+			`);
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};

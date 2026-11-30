@@ -181,8 +181,12 @@ void main(){
    float internal=exp(-mix(5.6,.55,clamp(facet*.7+fracture*.45,0.,1.)));
    vec3 surfaceLight=iceTint*(.15+.76*facet)*hollow;
    surfaceLight+=vec3(.07,.23,.27)*internal*(.41+.59*pocket);
+   // Размытую молочную кромку дают мелкие включения в верхних слоях плотного льда.
+   float edge=1.-abs(dot(faceNormal,normalize(cameraPosition-p)));
+   float chalk=(1.-smoothstep(1.5,13.,depth))*(.24+.76*edge*edge);
+   surfaceLight+=vec3(.15,.19,.20)*chalk*(.52+.48*layers);
    surfaceLight+=vec3(.025,.074,.082)*causticNet;
-   surfaceLight=mix(surfaceLight*skyPath,submerged*.26,deep);
+   surfaceLight=mix(surfaceLight*skyPath,submerged*(.14+.07*opening),deep);
    gl_FragColor.rgb=mix(gl_FragColor.rgb,cinemaDisplay(cinemaView(surfaceLight,p,deep)),cinema);
  }
  #endif

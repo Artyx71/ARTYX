@@ -11,7 +11,9 @@
   ],
   "lastAcceptedCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
-  "activeAgents": [],
+  "activeAgents": [
+    "hf-asset-engineer"
+  ],
   "blockers": [],
-  "nextAction": "Снять вклад направленного света, затем проверить оптику и материалы в двух эталонах."
+  "nextAction": "Уточнить голову горбача и контраст корпуса по независимому ревью."
 }

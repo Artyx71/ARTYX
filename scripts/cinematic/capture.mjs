@@ -7,6 +7,7 @@ import { openBrowser } from "../browser.mjs";
 const origin = process.env.ARTYX_URL || "http://127.0.0.1:4180";
 const folder = process.env.ARTYX_CAPTURE_DIR || "review/CR-00/baseline";
 const benchmark = process.argv.includes("--benchmark");
+const extra = process.argv.includes("--extra");
 const [width, height] = (process.env.ARTYX_VIEWPORT || "1280x720").split("x").map(Number);
 const viewport = { width, height };
 const time = Number(process.env.ARTYX_SCENE_TIME || 4.7);
@@ -146,6 +147,10 @@ try {
 		await take("seafloor", 8, "e");
 		await take("rift", 9, "e");
 		await rise("rift", "115 м");
+	}
+	if (extra) {
+		await take("whale-approach", 1.78);
+		await take("ship-along-rail", 5.28);
 	}
 	await writeFile(join(folder, "manifest.json"), JSON.stringify({
 		sha: baseline, buildId, viewport, time, browser: browser.version(),

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-30T10:28:40.937250+00:00",
+  "head": "053e2dc3c5adea198be141fcb505918949da4d73",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "Cinematic Edition",
+    "status": "running",
+    "branch": "feat/cinematic-edition",
+    "currentPhase": "CR-01",
+    "currentTask": "CR-01-001",
+    "acceptedPhases": [
+      "CR-00"
+    ],
+    "lastAcceptedCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e",
+    "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
+    "activeAgents": [
+      "hf-asset-engineer"
+    ],
+    "blockers": [],
+    "nextAction": "Уточнить голову горбача и контраст корпуса по независимому ревью."
+  },
+  "tasks": [
+    {
+      "id": "CR-00-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        "docs/cinematic/RENDERING_AUDIT.md",
+        "review/CR-00/baseline/manifest.json",
+        "review/CR-00/baseline-contact.jpg",
+        "review/CR-00/asset-inventory.json",
+        "review/CR-00/profile"
+      ],
+      "resultingCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e"
+    },
+    {
+      "id": "CR-01-001",
+      "status": "in_progress",
+      "attempts": 4,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-02-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/cinematic/DECISIONS.md",
+  "knownIssues": ".orchestration/cinematic/BLOCKERS.md"
+}
