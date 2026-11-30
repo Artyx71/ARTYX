@@ -77,7 +77,7 @@ export function cameraPose(
 		const reveal = MathUtils.smoothstep(p, 8.3, 9);
 		// У финального уступа взгляд раскрывает левую скальную стену, в портрете оставляя просвет справа.
 		eye.z += 4.2 * narrow * reveal;
-		target.x += MathUtils.lerp(-4.8, .6, narrow) * reveal;
+		target.x += MathUtils.lerp(-3.2, 2.8, narrow) * reveal;
 		const j = Math.min(5, Math.floor(t * 6));
 		return MathUtils.lerp(outside[j].fov, outside[j + 1].fov, t * 6 - j) + 12 * narrow;
 	}
