@@ -27,6 +27,6 @@
   "blockers": [
     "HF-B05"
   ],
-  "nextAction": "Завершить повторную проверку точного SHA после исправлений клавиатурного имени переключателя и 404 для неизвестных проектов.",
+  "nextAction": "Проверить точный SHA HF-11 в production и Pages export после исправления reflow на 320 px.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
