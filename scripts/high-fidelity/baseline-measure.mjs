@@ -19,6 +19,9 @@ const cases = [
 	{ id: "desktop", width: 1280, height: 720, tier: "desktop" },
 	{ id: "portrait", width: 390, height: 844, tier: "balanced" },
 ];
+const profileViewport = process.env.ARTYX_HF_PROFILE_VIEW;
+assert(!profileViewport || cases.some(config => config.id === profileViewport), "Размер профиля: desktop или portrait");
+const configuredCases = profileViewport ? cases.filter(config => config.id === profileViewport) : cases;
 const shots = [
 	["surface", "0.000b"], ["waterline", "1.000b"], ["whale", "2.000b"], ["school", "3.000b"],
 	["depth", "4.000b"], ["wreck", "5.000b", "vessel"], ["hatch", "6.000b", "interior"],
@@ -645,5 +648,5 @@ async function launch(configs) {
 }
 
 await mkdir(output, { recursive: true });
-if (mode === "baseline") await launch(cases);
-else for (const config of cases) await launch([config]);
+if (mode === "baseline") await launch(configuredCases);
+else for (const config of configuredCases) await launch([config]);
