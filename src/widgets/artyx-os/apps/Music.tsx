@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Locale } from "../../../shared/portfolio";
 import type { Mix } from "../../ocean-experience/audio/Mix";
 import { musicTracks, type MusicSnapshot } from "../../ocean-experience/audio/expedition";
@@ -10,17 +10,20 @@ type Props = {
 	locale: Locale;
 	getMix: () => Mix;
 	service?: Mix;
+	preferences: { music: number; muted: boolean };
 	onMusicPreferences?: (patch: { music?: number; muted?: boolean }) => void;
 };
 const initial: MusicSnapshot = { track: 4, playing: false, position: 0, duration: 96, enabled: false, volume: 1, muted: false, desktop: true };
 const idleSubscribe = () => () => {};
-const readInitial = () => initial;
 const time = (value: number) => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
 
-export function Music({ locale, getMix, service, onMusicPreferences }: Props) {
+export function Music({ locale, getMix, service, preferences, onMusicPreferences }: Props) {
 	const [mix, setMix] = useState<Mix | undefined>(service);
 	const [error, setError] = useState("");
-	const snapshot = useSyncExternalStore(mix?.subscribeMusic ?? idleSubscribe, mix?.getMusicSnapshot ?? readInitial, readInitial);
+	const prepared = useMemo(() => ({ ...initial, volume: preferences.music, muted: preferences.muted }),
+		[preferences.music, preferences.muted]);
+	const readPrepared = useCallback(() => prepared, [prepared]);
+	const snapshot = useSyncExternalStore(mix?.subscribeMusic ?? idleSubscribe, mix?.getMusicSnapshot ?? readPrepared, readPrepared);
 	const track = musicTracks[snapshot.track];
 	useEffect(() => { if (service) setMix(service); }, [service]);
 	const text = locale === "ru" ? {
@@ -49,10 +52,14 @@ export function Music({ locale, getMix, service, onMusicPreferences }: Props) {
 		<p className="artyx-music-time">{time(snapshot.position)} / {time(snapshot.duration)}</p>
 		<label>{text.volume}<input type="range" min={0} max={1} step={.01} value={snapshot.volume} onChange={event => {
 			const music = Number(event.target.value);
+			mix?.setMusicVolume(music);
 			onMusicPreferences?.({ music });
-			void action(service => service.setMusicVolume(music));
 		}} /></label>
-		<button type="button" onClick={() => { const muted = !snapshot.muted; onMusicPreferences?.({ muted }); void action(service => service.setMusicMuted(muted)); }}>{snapshot.muted ? text.unmute : text.mute}</button>
+		<button type="button" onClick={() => {
+			const muted = !snapshot.muted;
+			mix?.setMusicMuted(muted);
+			onMusicPreferences?.({ muted });
+		}}>{snapshot.muted ? text.unmute : text.mute}</button>
 		<ul>{musicTracks.map((item, index) => <li key={item.id}><button type="button" aria-pressed={snapshot.track === index} onClick={() => { void action(service => service.selectMusic(index)); }}>{item.title}</button></li>)}</ul>
 		{error && <p role="alert">{error}</p>}
 	</div>;

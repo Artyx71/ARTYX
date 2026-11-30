@@ -23,7 +23,7 @@ for (const [layout, width, height] of [["wide", 1280, 720], ["portrait", 390, 84
 		const fov = expeditionCameraPose(second, width / height, eye, target);
 		probes.push({ layout, second, eye: eye.toArray(), target: target.toArray(), fov });
 	}
-	for (const second of [180, 195, 210, 218, 230]) {
+	for (const second of [180, 195, 205, 206.5, 210, 218, 230]) {
 		const fov = expeditionCameraPose(second, width / height, eye, target);
 		shots.push({ layout, width, height, second, eye: eye.toArray(), target: target.toArray(), fov });
 	}

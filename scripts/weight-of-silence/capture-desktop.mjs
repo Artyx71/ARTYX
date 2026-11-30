@@ -6,7 +6,7 @@ import { expeditionDuration, expeditionStart, expeditionViewportRate } from "../
 
 const target = process.env.ARTYX_CAPTURE_DIR ?? "review/WS-05/workspace";
 const origin = process.env.ARTYX_URL ?? "http://127.0.0.1:43822/";
-const moments = [0, 172, 181, 190, 199, 205, 210, 214, 218, 222, 226, 229.5, 230];
+const moments = [0, 172, 181, 190, 199, 205, 206.5, 210, 214, 218, 222, 226, 229.5, 230];
 const formats = [["desktop", 1280, 720], ["portrait", 390, 844]];
 const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const buildId = (await readFile(".next/BUILD_ID", "utf8")).trim();
@@ -28,7 +28,13 @@ try {
 		assert.ok(response?.ok() && (await response.text()).includes(buildId));
 		await page.locator('main:is([data-boot="ready"],[data-boot="failed"])').waitFor({ timeout: 150_000 });
 		assert.equal(await page.locator("main").getAttribute("data-boot"), "ready", errors.join("\n"));
-		await page.locator('canvas[data-pose="9.000e"]').waitFor();
+		await page.locator('canvas[data-pose="9.000e"]').waitFor().catch(async error => {
+			const entry = await page.locator("main").evaluate(main => ({
+				scrollY, hash: location.hash, pose: main.querySelector("canvas")?.dataset.pose,
+				rift: document.getElementById("rift")?.getBoundingClientRect().top,
+			}));
+			throw new Error(JSON.stringify(entry), { cause: error });
+		});
 		const shots = [];
 		for (const second of moments) {
 			const progress = expeditionStart + second * expeditionViewportRate;

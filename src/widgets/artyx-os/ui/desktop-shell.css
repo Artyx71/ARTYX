@@ -150,7 +150,7 @@
 	.artyx-window { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0; }
 	.artyx-window-titlebar { flex-basis: 38px; }
 	.artyx-window-resize { display: none; }
-	.artyx-dock { left: 8px; right: 8px; bottom: 7px; justify-content: space-around; gap: 1px; max-width: none; padding: 6px 4px 8px; border-radius: 13px; }
+	.artyx-dock { left: 8px; right: 8px; bottom: 7px; transform: none; justify-content: space-around; gap: 1px; max-width: none; padding: 6px 4px 8px; border-radius: 13px; }
 	.artyx-dock-item { width: min(9.4vw, 48px); }
 	.artyx-app-glyph { width: min(8.7vw, 42px); height: min(8.7vw, 42px); border-radius: 11px; font-size: 11px; }
 	.artyx-dock-label { display: none; }

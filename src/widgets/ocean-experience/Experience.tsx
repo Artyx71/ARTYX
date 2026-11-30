@@ -90,6 +90,7 @@ export default function Experience() {
 	const desktopModeRef = useRef<DesktopMode>("world");
 	const desktopPlane = useRef<HTMLDivElement>(null);
 	const desktopReturn = useRef(0);
+	const entryAnchor = useRef<string | null>(null);
 	const ascent = useRef<number | null>(null);
 	const ascentOrigin = useRef<AscentOrigin>("terminal");
 	const flight = useRef(0);
@@ -173,6 +174,7 @@ export default function Experience() {
 			setProfile(null);
 			first.current?.closest("main")?.removeAttribute("data-emerging");
 			const anchor = location.hash;
+			if (initial) entryAnchor.current = anchor;
 			setBridge(isBridge(anchor));
 			if (!anchor) return;
 			const id = anchor.slice(1);
@@ -183,7 +185,7 @@ export default function Experience() {
 				anchorFrame = requestAnimationFrame(() => {
 					if (location.hash !== anchor) return;
 					const section = document.getElementById(id);
-					if (align) section?.scrollIntoView();
+					if (align) section?.scrollIntoView({ behavior: "instant" });
 					if (anchor === "#hatch") section?.focus({ preventScroll: true });
 				});
 			});
@@ -221,6 +223,18 @@ export default function Experience() {
 			mix.current = null;
 		};
 	}, []);
+	useEffect(() => {
+		if (preparing || !entryAnchor.current) return;
+		const anchor = entryAnchor.current;
+		const align = requestAnimationFrame(() => {
+			entryAnchor.current = null;
+			if (desktopModeRef.current !== "world" || location.hash !== anchor) return;
+			const chapter = document.getElementById(anchor.slice(1));
+			chapter?.scrollIntoView({ behavior: "instant" });
+			if (anchor === "#hatch") chapter?.focus({ preventScroll: true });
+		});
+		return () => cancelAnimationFrame(align);
+	}, [preparing]);
 	useEffect(() => {
 		if (ascent.current !== null || desktopModeRef.current !== "world") return;
 		const depth = routeDepth(position, bridge);

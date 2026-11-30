@@ -51,7 +51,7 @@ export function ExpeditionDesktop({ mode, projection, reducedMotion, metrics, ge
 			case "research": return <ResearchLab locale={locale} active={active} reducedMotion={reducedMotion || preferences.motion === "reduced"}
 				onSource={source => onOpen("editor", source)} />;
 			case "resume": return <ResumeApp locale={locale} />;
-			case "music": return <Music locale={locale} getMix={getMix} service={service} onMusicPreferences={patch => {
+			case "music": return <Music locale={locale} getMix={getMix} service={service} preferences={preferences.audio} onMusicPreferences={patch => {
 				onPreferencesChange({ ...preferences, audio: { ...preferences.audio, ...patch } });
 			}} />;
 			case "contacts": return <ContactsApp locale={locale} />;
