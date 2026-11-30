@@ -15,11 +15,6 @@ float wreckNoise(vec2 p) {
     mix(wreckHash(cell+vec2(0,1)),wreckHash(cell+vec2(1,1)),f.x),f.y);
 }
 
-float wreckPitting(vec2 p) {
-  // Ослабляем микрорельеф на дистанции, когда ячейка мельче пикселя.
-  float coverage=1.-smoothstep(.48,1.1,length(fwidth(p)));
-  return mix(.5,wreckNoise(p),coverage);
-}
 `;
 
 export const wreckExteriorFinish = `
@@ -28,7 +23,8 @@ vec3 hull=uWorldToHull*vPortLight;
 vec2 steel=vec2(hull.x+.34*hull.z,hull.y+.20*hull.z);
 float paintIslands=wreckNoise(steel*vec2(.82,1.42)+8.4);
 float runoff=wreckNoise(steel*vec2(5.8,.61)+hull.z*.28);
-float pits=wreckPitting(steel*17.);
+// Шероховатость подложки уже прошла mip-фильтрацию вместе с основной картой.
+float pits=clamp(roughnessFactor*1.65-.32,.16,.87);
 float deepPlate=smoothstep(.74,3.04,-hull.y);
 float flank=smoothstep(1.85,2.81,abs(hull.z))*(1.-smoothstep(-.04,.4,hull.y));
 
@@ -75,7 +71,7 @@ export const wreckInteriorFinish = `
 vec3 cabin=uWorldToHull*vPortLight;
 vec2 cabinSteel=vec2(cabin.x+.56*cabin.z,cabin.y+.22*cabin.z);
 float islands=wreckNoise(cabinSteel*vec2(2.1,2.6)+12.9);
-float pits=wreckPitting(cabinSteel*19.);
+float pits=clamp(roughnessFactor*1.65-.32,.16,.87);
 float floorDamp=1.-smoothstep(.13,.68,cabin.y);
 float passage=smoothstep(.69,1.06,cabin.z);
 float frameDistance=abs(abs(cabin.x)-1.15);

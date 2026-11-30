@@ -186,7 +186,8 @@ void main(){
  float frozenBubbles=0., deposits=0.;
  if(immersion>0.){
    vec2 fabric=vec2(p.z+.63*p.x,p.y-.18*p.x+.26*p.z);
-   float inclusions=fbm(fabric*.64+vec2(3.1*folds,2.7*faults));
+   vec2 bubbles=fabric*.64+vec2(3.1*folds,2.7*faults);
+   float inclusions=.67*noise(bubbles)+.33*noise(bubbles*2.03+14.1);
    frozenBubbles=smoothstep(.42,.72,.68*inclusions+.32*authoredRoughness);
    // Осадок удерживается на пологих участках и в локальных карманах шероховатого льда.
    float ledge=smoothstep(.13,.68,wetNormal.y);

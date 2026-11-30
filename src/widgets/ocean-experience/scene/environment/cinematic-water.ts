@@ -67,6 +67,7 @@ float cinemaSunVisibility(vec3 point) {
 }
 
 float cinemaVolumeVisibility(vec3 shadow, float depth, float deep) {
+  if(cinemaLightState.w<.5) return 1.;
   if(deep>.5) return cinemaLightVisibility(shadow);
   // В верхней толще свет из разных участков поверхности даёт устойчивую полутень.
   // Смещения в карте света общие для соседних пикселей и не меняются с кадром.
@@ -133,7 +134,9 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
   }
   if(waterLength<=0.) return vec3(0.);
   float span=min(80.,waterLength);
-  float stride=max(span/cinemaLightState.y,12.);
+  // Дальний отсвет у судна меняется на десятках метров, мелкий рельеф освещается отдельно.
+  float steps=deep>.5 ? 3. : cinemaLightState.y;
+  float stride=max(span/steps,12.);
   vec3 delta=ray*stride;
   // Для камеры над водой первый отрезок начинается у пересечения с поверхностью.
   float entry=cameraPosition.y>0. ? metres-waterLength : 0.;
