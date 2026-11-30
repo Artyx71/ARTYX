@@ -1,0 +1,61 @@
+.artyx-terminal {
+	block-size: 100%;
+	overflow: auto;
+	padding: 21px 24px;
+	color: var(--artyx-text);
+	font: 13px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.artyx-terminal-opening {
+	margin: 0 0 14px;
+	font-size: 15px;
+	letter-spacing: .01em;
+}
+
+.artyx-terminal-opening > span,
+.artyx-terminal-prompt {
+	color: var(--artyx-accent);
+}
+
+.artyx-terminal-line {
+	margin-block: 0 7px;
+	overflow-wrap: anywhere;
+}
+
+.artyx-terminal-line pre {
+	margin: 2px 0 0;
+	font: inherit;
+	white-space: pre-wrap;
+}
+
+.artyx-terminal-error {
+	color: #ffbab5;
+}
+
+.artyx-terminal-input {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.artyx-terminal-input input {
+	flex: 1;
+	min-inline-size: 0;
+	border: 0;
+	border-radius: 2px;
+	padding: 0 2px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	caret-color: var(--artyx-accent);
+}
+
+.artyx-terminal-input input:focus-visible {
+	outline: 1px solid var(--artyx-line);
+}
+
+.artyx-terminal-completion {
+	margin-top: 6px;
+	color: var(--artyx-muted);
+	white-space: pre-wrap;
+}
