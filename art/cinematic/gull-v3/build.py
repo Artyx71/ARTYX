@@ -14,11 +14,21 @@ parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
 parser.add_argument("out", type=Path)
 parser.add_argument("--still-only", action="store_true")
+parser.add_argument("--coastal-donor", type=Path)
+parser.add_argument("--export-only", action="store_true")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 args.out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(args.source.resolve()))
 donor = dict((o.name, o) for o in bpy.context.scene.objects if o.type == "MESH")
+coastal = []
+if args.coastal_donor:
+    previous = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.gltf(filepath=str(args.coastal_donor.resolve()))
+    imported = set(bpy.context.scene.objects) - previous
+    coastal = sorted((o for o in imported if o.name.startswith("Curved overlapping primary feather")),
+                     key=lambda o: o.name)
+    assert len(coastal) == 10
 
 
 def smooth(lo, hi, n):
@@ -94,6 +104,13 @@ def source_geometry(obj):
 def airborne(point):
     x, y, z = point
     lower_head = smooth(.021, .130, x)*smooth(.195, .330, z)
+    if coastal:
+        # Лоб, горло и грудь сверены с боковыми фотографиями взрослой серебристой чайки.
+        neck = smooth(.035, .130, x)
+        belly = (1-smooth(.145,.214,z))*(1-smooth(.006,.075,x))
+        crown = smooth(.069,.130,x)*smooth(.284,.35,z)
+        return Vector((-2.73*x-.060*lower_head, -2.54*y,
+                       1.63*(z-.202)-.119*lower_head+.046*belly-.019*neck-.023*crown))
     return Vector((-3.0*x-.037*lower_head, -2.85*y,
                    1.99*(z-.202)-.153*lower_head-.025*smooth(.21,.31,z)))
 
@@ -117,7 +134,14 @@ for name, obj in donor.items():
             spot = lower and ((x-.189)/.009)**2 + ((z-.326)/.006)**2 < 1. and abs(y) > .004
             pigment = smooth(.150,.197,x)
             color.append((.46+.23*pigment,.285+.09*pigment,.041+.013*pigment,1) if not spot else (.49,.038,.022,1))
-        skin.part([airborne(v) for v in pos], faces, uvs, color,[{"HEAD":1}]*len(pos),bill)
+        points = [airborne(v) for v in pos]
+        if coastal:
+            # Короткая крючковатая вершина вместо длинного конического носа.
+            for point, src in zip(points, pos):
+                tip = smooth(.147,.198,src.x)
+                point.x += .028*tip
+                point.z -= .012*tip
+        skin.part(points, faces, uvs, color,[{"HEAD":1}]*len(pos),bill)
     elif stem.startswith(("Colored iris","Deep pupil","Glossy eyeball","Fitted closed bill edge","Small seated oval avian nostril")):
         if stem.startswith("Colored"):
             color = (.59,.395,.14,1)
@@ -129,11 +153,20 @@ for name, obj in donor.items():
     elif stem.startswith(("Articulated bird toe","Closed flexible interdigital","Closed tarsal","Gull bare leg","Curved tapered bird claw")):
         groomed = [Vector((.095+2.25*(.171-z)+.60*(x-.009), -2.42*y,
                            -.091-.20*(.171-z)-.64*(x-.009))) for x,y,z in pos]
+        if coastal:
+            for point in groomed:
+                point.x = .117 + .63*(point.x-.095)
+                point.y *= .52
+                point.z = -.064 + .48*(point.z+.091)
         leg = "LEG_L" if sum(v.y for v in groomed)>0 else "LEG_R"
         skin.part(groomed,faces,uvs,[(1,1,1,1)]*len(pos),[{leg:1}]*len(pos),feet)
     elif stem.startswith("Overlapping tail rectrix"):
         # Сохраняется геометрия самостоятельных рулевых из исходной модели.
         tail = [Vector((-x*3.1,-y*3.4,(z-.169)*1.36-.018)) for x,y,z in pos]
+        if coastal:
+            for point in tail:
+                point.x = .266 + .78*(point.x-.266)
+                point.y *= .84
         skin.part(tail,faces,uvs,[(.73,.76,.75,1)]*len(pos),[{"TAIL":1}]*len(pos),plumage)
 
 
@@ -151,6 +184,14 @@ SKETCH = [
     (.76,-.238,.235,.096,.020),(.85,-.174,.237,.087,.013),(.94,-.082,.218,.063,.008),
     (1.015,.025,.198,.052,.005),(1.060,.111,.169,.050,.002),
 ]
+if coastal:
+    # Силуэт планирования: вынесенное запястье, широкий локоть, сужение внешней кисти.
+    SKETCH = [
+        (.087,-.152,.244,.037,.071),(.18,-.145,.275,.055,.053),(.30,-.146,.285,.069,.042),
+        (.43,-.164,.275,.082,.033),(.54,-.199,.235,.091,.025),(.67,-.238,.181,.096,.021),
+        (.76,-.237,.139,.090,.016),(.85,-.179,.125,.078,.012),(.94,-.101,.130,.059,.008),
+        (1.015,-.026,.135,.043,.005),(1.060,.043,.127,.028,.002),
+    ]
 
 
 def airfoil(side, label):
@@ -168,6 +209,9 @@ def airfoil(side, label):
                 gray = .68-.18*smooth(.62,1.,span)-.073*u
             else:
                 gray = .30-.13*smooth(.61,.98,span)+.052*(1-u)
+            if coastal:
+                gray = .65 if belly else .245 + .070*(1-u)
+                gray += .021*math.sin(37*span + 8*u) * (.25+.75*u)
             dark = smooth(.792-.031*u,.935-.077*u,span)
             gray = gray*(1-dark)+.025*dark
             colors.append((gray*.95,gray*.993,gray*1.035,1))
@@ -205,6 +249,10 @@ def donor_feather(obj):
 
 remiges = [donor_feather(donor[f"Overlapping closed flight feather {i:02}"]) for i in range(15)]
 coverts = [donor_feather(donor[f"Layered wing covert 0 {i}"]) for i in range(7)]
+primary_remiges = [donor_feather(part) for part in coastal] if coastal else remiges[3:13]
+if coastal:
+    for obj in imported:
+        bpy.data.objects.remove(obj, do_unlink=True)
 
 
 def feather(template, a, b, width, thickness, color, effort, stamp):
@@ -213,7 +261,8 @@ def feather(template, a, b, width, thickness, color, effort, stamp):
     direction = (b-a).normalized()
     across = Vector((0,0,1)).cross(direction).normalized()
     up = direction.cross(across)
-    points = [a.lerp(b,float(t))+across*float(s)*width+up*float(height)*thickness
+    points = [a.lerp(b,float(t))+across*float(s)*width*(1-.24*smooth(.76,1.,t) if coastal and effort else 1)
+              +up*float(height)*thickness
               for t,s,height in xyz]
     colors = []
     for t,s,height in xyz:
@@ -222,11 +271,20 @@ def feather(template, a, b, width, thickness, color, effort, stamp):
             dark = smooth(.42,.66,t)
             tone = tone*(1-dark)+.036*dark
             fade = smooth(.86,.998,t)
-            mirror = stamp>0 and ((t-.82)/(stamp*.15))**2 + ((s+.04)/.29)**2 < 1
-            tone = max(tone,.62 if mirror else 0,.67*fade if stamp>0 else .19*fade)
+            if coastal:
+                mirror = smooth(.28,.85,1-((t-.77)/(.062+.07*stamp))**2-((s+.04)/.29)**2)
+                tone = max(tone,.80*stamp*mirror,(.13+.64*stamp)*fade)
+            else:
+                mirror = stamp>0 and ((t-.82)/(stamp*.15))**2 + ((s+.04)/.29)**2 < 1
+                tone = max(tone,.62 if mirror else 0,.67*fade if stamp>0 else .19*fade)
+        elif coastal and effort is None:
+            # Светлая кромка образуется самими второстепенными маховыми перьями.
+            tone += (.69-tone)*smooth(.81,1.,t)
         tone *= 1+.085*math.cos(79*t+11*s)*math.cos(9*t)
         colors.append((tone*.95,tone*.982,tone*1.032,1))
-    skin.part(points,polys,uv,colors,[wing_weights(abs(a.y), "L" if a.y>0 else "R")]*len(points),plumage)
+    wing = "L" if a.y>0 else "R"
+    weights = [wing_weights(abs(point.y)*.65+abs(a.y)*.35,wing) for point in points] if coastal else [wing_weights(abs(a.y),wing)]*len(points)
+    skin.part(points,polys,uv,colors,weights,plumage)
 
 
 def upper_surface(span, chord, side):
@@ -245,13 +303,21 @@ for sign, label in ((1,"L"),(-1,"R")):
         # Маховые входят под верхний ярус и перекрывают друг друга от корня до запястья.
         a = (-.094+.026*u,sign*(.16+.545*u),.079+.016*math.sin(math.pi*u))
         b = (.301-.026*u+.014*math.sin(i*1.27),sign*(.177+.567*u),.026+.012*math.sin(math.pi*u))
-        feather(remiges[i],a,b,.093-.018*u,.011,.34-.048*u,False,0)
+        if coastal:
+            a = tuple(upper_surface(.150+.514*u,.44,sign))
+            edge = upper_surface(.179+.52*u,1,sign)
+            b = (edge[0]+.014+.007*math.sin(1.81*i),edge[1],edge[2]-.008)
+        feather(remiges[i],a,b,.092-.014*u,.007 if coastal else .011,.35-.038*u,None if coastal else False,0)
     for i in range(10):
         u = i/9
         a = (-.131+.189*u,sign*(.668+.255*u),.080-.030*u)
         b = (.272+.051*math.sin(math.pi*u)-.102*u,sign*(.739+.448*u),.033-.077*u)
-        feather(remiges[i+3],a,b,.106-.045*u,.012,.30,True,.52 if i in (7,9) else 0)
-    for row in range(3):
+        if coastal:
+            a = tuple(upper_surface(.642+.312*u,.46-.23*u,sign))
+            b = (.196+.013*math.sin(math.pi*u)-.061*u,sign*(.725+.415*u),.028-.037*u)
+        feather(primary_remiges[i],a,b,.114-.048*u if coastal else .106-.045*u,.008 if coastal else .012,
+                .30,True,(.84 if coastal else .52) if i in (7,9) else 0)
+    for row in range(2 if coastal else 3):
         for i in range(18):
             u = i/17
             span = .141+.756*u + .008*math.sin(i*1.82+row*.71)
@@ -260,7 +326,11 @@ for sign, label in ((1,"L"),(-1,"R")):
             a.z+= .004+.001*row
             b.z+= .009+.002*math.sin(i*2.12)
             tone = (.34-.03*u+.021*math.sin(i*1.64+row))*(1-.55*smooth(.71,.9,span))
-            feather(coverts[(i+row)%len(coverts)],a,b,.051-.011*u,.008,tone,False,0)
+            if coastal:
+                a.z -= .007
+                b.z -= .007
+                tone = .291 + .015*math.sin(i*1.33+row) - .11*smooth(.77,.9,span)
+            feather(coverts[(i+row)%len(coverts)],a,b,.053-.009*u,.0024 if coastal else .008,tone,False,0)
 
 
 for obj in donor.values():
@@ -383,6 +453,8 @@ rig["reference"]="Larus argentatus, Innerscene CC0 anatomy adapted with new left
 rig["meters"]=True
 rig["forward"]="-X"
 gull["sourceSha256"]=hashlib.sha256(args.source.read_bytes()).hexdigest()
+if coastal:
+    gull["coastalSourceSha256"]=hashlib.sha256(args.coastal_donor.read_bytes()).hexdigest()
 bpy.ops.object.select_all(action="DESELECT")
 rig.select_set(True)
 gull.select_set(True)
@@ -397,6 +469,8 @@ if not args.still_only:
                              export_vertex_color="MATERIAL",export_extras=True,export_image_format="AUTO")
     for track in rig.animation_data.nla_tracks:
         track.mute=True
+    if args.export_only:
+        sys.exit(0)
 
 scene.world=bpy.data.worlds.new("Нейтральная студия")
 scene.world.use_nodes=True

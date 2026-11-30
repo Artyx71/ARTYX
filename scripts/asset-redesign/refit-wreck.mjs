@@ -1,0 +1,88 @@
+// Исключает заменённые детали из статических мешей с сохранением клипов и привязок.
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { Matrix4, Vector3 } from "three";
+
+const [modules, part, input, output] = process.argv.slice(2);
+assert(modules && ["exterior", "interior"].includes(part) && input && output,
+	"Нужны node_modules glTF Transform, тип отсека exterior/interior, исходный GLB и файл результата");
+const config = createRequire(resolve(modules, "@gltf-transform/cli/package.json"));
+const imported = name => import(pathToFileURL(config.resolve(name)));
+const { NodeIO } = await imported("@gltf-transform/core");
+const { ALL_EXTENSIONS } = await imported("@gltf-transform/extensions");
+const { MeshoptDecoder } = await imported("meshoptimizer");
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
+
+const old = await readFile(input);
+const jsonSize = old.readUInt32LE(12);
+const gltf = JSON.parse(old.toString("utf8", 20, 20 + jsonSize));
+const sections = [old.subarray(28 + jsonSize)];
+const decoded = await io.read(input);
+const nodeName = part === "exterior" ? "HF05 exterior static base" : "wreck-interior fittings";
+const node = decoded.getRoot().listNodes().find(item => item.getName() === nodeName);
+const mesh = gltf.meshes[gltf.nodes.find(item => item.name === node.getName()).mesh];
+const matrix = new Matrix4().fromArray(node.getWorldMatrix());
+const volume = part === "exterior" ? [
+	{ name: "radar", materials: ["Porcelain", "Gunmetal"], min: [-.31, 3.61, -.94], max: [2.02, 3.84, -.65] },
+	{ name: "drum", materials: ["Plate", "Gunmetal", "Rubber"], min: [3.64, .028, 2.15], max: [5.25, 1.43, 3.45] },
+] : [
+	{ name: "oilskin", materials: ["Oilskin", "Reflective tape", "Fender", "Rubber"], min: [-1.191, 1.343, .83], max: [-.879, 2.183, 1.49] },
+];
+const removed = Object.fromEntries(volume.map(({ name }) => [name, 0]));
+const emptyPrimitives = new Set();
+let offset = sections[0].length;
+node.getMesh().listPrimitives().forEach((primitive, index) => {
+	const candidates = volume.filter(({ materials }) => materials.includes(primitive.getMaterial().getName()));
+	if (!candidates.length) return;
+	const indices = primitive.getIndices().getArray();
+	const position = primitive.getAttribute("POSITION");
+	const vertex = new Vector3();
+	const mask = new Uint8Array(position.getCount());
+	const coordinates = [];
+	for (let id = 0; id < mask.length; id++) {
+		vertex.fromArray(position.getElement(id, coordinates)).applyMatrix4(matrix);
+		mask[id] = candidates.reduce((bits, { min, max }, bit) =>
+			vertex.x >= min[0] && vertex.x <= max[0] &&
+			vertex.y >= min[1] && vertex.y <= max[1] &&
+			vertex.z >= min[2] && vertex.z <= max[2] ? bits | (1 << bit) : bits, 0);
+	}
+	const remaining = [];
+	for (let i = 0; i < indices.length; i += 3) {
+		const [a, b, c] = [indices[i], indices[i + 1], indices[i + 2]];
+		const matched = mask[a] & mask[b] & mask[c];
+		if (matched) removed[candidates[Math.log2(matched)].name]++;
+		else remaining.push(a, b, c);
+	}
+	if (remaining.length === indices.length) return;
+	if (!remaining.length) {
+		emptyPrimitives.add(index);
+		return;
+	}
+	const data = indices.constructor.from(remaining);
+	const added = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+	const view = gltf.bufferViews.length;
+	gltf.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: added.length, target: 34963 });
+	const accessor = gltf.accessors[mesh.primitives[index].indices];
+	Object.assign(accessor, { bufferView: view, byteOffset: 0, count: data.length });
+	delete accessor.min;
+	delete accessor.max;
+	const padding = Buffer.alloc((4 - added.length % 4) % 4);
+	sections.push(added, padding);
+	offset += added.length + padding.length;
+});
+assert(Object.values(removed).every(count => count > 0), JSON.stringify(removed));
+mesh.primitives = mesh.primitives.filter((_, index) => !emptyPrimitives.has(index));
+gltf.buffers[0].byteLength = offset;
+const json = Buffer.from(JSON.stringify(gltf));
+const padded = Buffer.concat([json, Buffer.alloc((4 - json.length % 4) % 4, 32)]);
+const header = Buffer.from(old.subarray(0, 20));
+header.writeUInt32LE(28 + padded.length + offset, 8);
+header.writeUInt32LE(padded.length, 12);
+const chunk = Buffer.from(old.subarray(20 + jsonSize, 28 + jsonSize));
+chunk.writeUInt32LE(offset);
+await writeFile(output, Buffer.concat([header, padded, chunk, ...sections]));
+console.log(JSON.stringify({ removed, bytes: 28 + padded.length + offset }));

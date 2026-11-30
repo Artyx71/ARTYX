@@ -13,6 +13,7 @@ parser.add_argument("--candidate", type=Path)
 parser.add_argument("--candidate-label", default="Cinematic")
 parser.add_argument("--current", type=Path)
 parser.add_argument("--current-label", default="Current cinematic iteration")
+parser.add_argument("--shots", nargs="+", metavar="ID", help="Кадры для прямого сравнения при совпадающей камере")
 args = parser.parse_args()
 
 def manifest(directory):
@@ -21,22 +22,32 @@ def manifest(directory):
 
 baseline = manifest(args.baseline)
 shots = baseline["shots"]
-if args.candidate:
+if args.shots:
+    if not args.candidate:
+        parser.error("--shots требует --candidate")
+    ids = args.shots
+elif args.candidate:
     ids = ["whale", "ship-reveal"]
 else:
     ids = [shot["id"] for shot in shots]
-if args.current:
-    if not args.candidate:
-        parser.error("--current требует --candidate")
-    for directory in (args.current, args.candidate):
+if args.current and not args.candidate:
+    parser.error("--current требует --candidate")
+if args.current or args.shots:
+    for directory in filter(None, (args.current, args.candidate)):
         compared = manifest(directory)
         for field in ("viewport", "time"):
             if compared[field] != baseline[field]:
                 parser.error(f"Разные условия съёмки {field}: {directory}")
         for shot in ids:
-            a, b = [next(row for row in entry["shots"] if row["id"] == shot) for entry in (baseline, compared)]
+            a, b = [next((row for row in entry["shots"] if row["id"] == shot), None) for entry in (baseline, compared)]
+            if not a or not b:
+                parser.error(f"Нет кадра {shot}: {directory}")
             for field in ("eye", "quaternion", "fov", "pose", "buffer", "dpr"):
-                if len({str(row[instant][field]) for row in (a, b) for instant in ("before", "after")}) != 1:
+                values = [row[instant][field] for row in (a, b) for instant in ("before", "after")]
+                same = max(values) - min(values) <= .005 if field == "fov" else all(
+                    value == values[0] for value in values
+                )
+                if not same:
                     parser.error(f"Разная камера {shot}/{field}: {directory}")
 width, height, margin, label = (496, 279, 16, 26) if args.current else (
     (608, 342, 16, 26) if args.candidate else (400, 225, 12, 24)

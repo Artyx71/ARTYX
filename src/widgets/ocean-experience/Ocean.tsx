@@ -40,12 +40,12 @@ import { CoastalShelf } from "./scene/environment/CoastalShelf";
 import CabinCurrent from "./scene/environment/CabinCurrent";
 import { surfaceGust } from "./scene/water/wind";
 import Creatures from "./scene/creatures/Creatures";
-import Wreck, { wreckPipesPath } from "./scene/wreck/Wreck";
+import Wreck, { bridgeFittingsPath, wreckCorrosionPath, wreckMachineryPath, wreckPipesPath } from "./scene/wreck/Wreck";
 import { wreckKeelPose } from "./scene/wreck/preview";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
-const packedModels = [buoyModelPath, iceModelPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
+const packedModels = [buoyModelPath, iceModelPath, wreckMachineryPath, bridgeFittingsPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
 	.map(name=>assetPath("/models/"+name+".glb")),
 	...(cinematicPreview ? [wreckPipesPath, riftDetailsPath] : [])];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
@@ -53,6 +53,7 @@ const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.
 
 function fetchAssets(small:boolean) {
 	useLoader.preload(TextureLoader,terrainMaps);
+	useLoader.preload(TextureLoader,wreckCorrosionPath);
 	useLoader.preload(TextureLoader,skyTexture(small));
 	useLoader.preload(HDRLoader,lightMapPath);
 	for(const path of packedModels) useLoader.preload(MeshoptModelLoader,path);
@@ -60,6 +61,7 @@ function fetchAssets(small:boolean) {
 }
 function clearAssets(){
 	useLoader.clear(TextureLoader,terrainMaps);
+	useLoader.clear(TextureLoader,wreckCorrosionPath);
 	useLoader.clear(TextureLoader,skyTexture(true));
 	useLoader.clear(TextureLoader,skyTexture(false));
 	useLoader.clear(HDRLoader,lightMapPath);

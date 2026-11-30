@@ -21,6 +21,7 @@ export function icePreviewUniforms(mesh: Mesh): Record<string, IUniform> {
 export const studioIceFragment = `
 #ifdef ARTYX_STUDIO_ICE
 varying vec2 studioIceUV;
+varying vec4 studioIceProfile;
 uniform sampler2D studioIceColor;
 uniform sampler2D studioIceNormal;
 uniform sampler2D studioIceRoughness;

@@ -3,35 +3,10 @@ import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2, type Textu
 import { windGLSL } from "../water/wind";
 import { waves } from "../water/waves";
 import { atmosphere, useClockUniform } from "./optics";
+import seaIceOutlines from "./sea-ice-outlines.json";
 
-// Очертания адаптированы из опубликованных контуров льдины MOSAiC.
-// Niels Fuchs, DOI 10.5281/zenodo.14717210, CC BY 4.0.
-const contours = [
-	[
-		[0.648,0.527], [0.466,0.687], [0.236,0.772], [0.023,0.886], [-0.217,0.934], [-0.421,0.843],
-		[-0.589,0.669], [-0.729,0.467], [-0.86,0.269], [-0.89,0.026], [-0.895,-0.209], [-0.866,-0.448],
-		[-0.73,-0.646], [-0.543,-0.8], [-0.302,-0.766], [-0.071,-0.738], [0.167,-0.771], [0.408,-0.755],
-		[0.623,-0.653], [0.823,-0.513], [0.909,-0.287], [0.984,-0.053], [0.983,0.185], [0.841,0.375],
-	],
-	[
-		[-0.056,0.432], [-0.274,0.486], [-0.472,0.401], [-0.64,0.265], [-0.78,0.088], [-0.88,-0.106],
-		[-0.886,-0.33], [-0.807,-0.498], [-0.599,-0.431], [-0.511,-0.227], [-0.348,-0.092], [-0.199,0.024],
-		[-0.023,0.062], [0.194,0.093], [0.413,0.076], [0.584,-0.059], [0.726,-0.235], [0.89,-0.375],
-		[0.951,-0.311], [0.901,-0.112], [0.744,0.048], [0.551,0.161], [0.365,0.286], [0.154,0.351],
-	],
-	[
-		[0.752,-0.108], [0.587,0.031], [0.427,0.248], [0.261,0.281], [0.092,0.203], [-0.077,0.111],
-		[-0.243,0.223], [-0.413,0.217], [-0.583,0.161], [-0.752,0.081], [-0.916,-0.092], [-0.85,-0.527],
-		[-0.694,-0.427], [-0.526,-0.303], [-0.428,0.14], [-0.268,0.202], [-0.103,0.057], [0.067,0.143],
-		[0.236,0.217], [0.404,0.212], [0.557,-0.049], [0.693,-0.424], [0.856,-0.416], [0.921,-0.18],
-	],
-	[
-		[0.861,-0.029], [0.691,0.075], [0.53,0.259], [0.357,0.295], [0.181,0.267], [0.007,0.277],
-		[-0.165,0.362], [-0.342,0.359], [-0.518,0.336], [-0.691,0.241], [-0.86,0.126], [-0.988,-0.14],
-		[-0.823,-0.18], [-0.651,-0.122], [-0.498,-0.251], [-0.355,-0.509], [-0.19,-0.343], [-0.016,-0.295],
-		[0.157,-0.214], [0.328,-0.094], [0.5,0.006], [0.673,-0.041], [0.824,-0.246], [0.99,-0.139],
-	],
-] as const;
+// Шесть отдельных льдин выделены по снимку MEDEA, а толщина сечений задана для воды ARTYX.
+const { contours } = seaIceOutlines;
 
 const sections = [
 	[[0,.78],[.08,.89],[.32,.98],[.64,1],[.81,.97],[.91,.93],[1,.72]],
@@ -109,8 +84,9 @@ function brash() {
 		const kind = (i + Math.floor(angle*1.9)) % contours.length;
 		const base = vertex.length / 3;
 		const contour = contours[kind];
-		const section = sections[kind].map(([level, radius], band) => [level, radius * (.94 + .12*erosion[band])] as const);
-		const thickness = originalHeight * ([1.05, 1.59, .93, 1.65][kind]);
+		const sectionKind = kind % sections.length;
+		const section = sections[sectionKind].map(([level, radius], band) => [level, radius * (.94 + .12*erosion[band])] as const);
+		const thickness = originalHeight * [.82, 1.59, .72, 1.65, 1.18, .93][kind];
 		const points: IcePoint[] = [], faces: number[] = [];
 		const length = contour.length;
 		const widthScale = .94 + .12*shoulders[0][1];
@@ -126,7 +102,7 @@ function brash() {
 				// Сбои скола смещаются с глубиной, а верхняя грань имеет слабый уклон.
 				const u = shell * point.x + r * level * (.15*width - .105);
 				const v = shell * point.y - r *.14*level*width;
-				const crown = (erosion[along] + .25*shoulders[along][0] - .625) * (kind === 1 || kind === 3 ? .21 : .10);
+				const crown = (erosion[along] + .25*shoulders[along][0] - .625) * (sectionKind === 1 || sectionKind === 3 ? .21 : .10);
 				const y = thickness*(level + level*level*crown - .16*level*point.x/r);
 				points.push([u, y, v]);
 			}
@@ -147,7 +123,7 @@ function brash() {
 		for (const [u,y,v] of points) {
 			vertex.push(u*cosine-v*sine, y-waterLevel, u*sine+v*cosine);
 			anchors.push(x,z,phase);
-			profiles.push(kind/3);
+			profiles.push(kind/(contours.length-1));
 		}
 		for (const index of faces) triangles.push(base+index);
 	}

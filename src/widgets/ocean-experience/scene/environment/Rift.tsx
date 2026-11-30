@@ -9,7 +9,7 @@ import {
 import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
 import { jellyStroke } from "../creatures/jelly";
 import { FaunaLoader, MeshoptModelLoader } from "../assets/fauna-loader";
-import { cinematicAsset, cinematicPreview } from "../assets/cinematic-preview";
+import { cinematicPreview } from "../assets/cinematic-preview";
 import { useClockUniform } from "./optics";
 import { lightRock, RiftGlow } from "./RiftGlow";
 import { floorHeight } from "./layout";
@@ -17,7 +17,7 @@ import { floorHeight } from "./layout";
 type Clock = { value: number };
 type Props = { balanced:boolean; position: number; bridge: boolean; time: Clock };
 const rockFile = assetPath("/models/rift.glb");
-export const riftDetailsPath = cinematicAsset("rift-detail-v3.glb");
+export const riftDetailsPath = assetPath("/models/asset-redesign/rift-faces.glb");
 
 function basaltTint(material: MeshStandardMaterial) {
 	material.color.setRGB(.46, .52, .53);
@@ -109,7 +109,7 @@ function RiftStone({time}:{time:Clock}) {
 		basaltTint(material);
 		material.roughness=.80;
 		material.name="Скальная кромка"; lightRock(material,time);
-		const patches=[
+		const patches=cinematicPreview ? [] : [
 			[40.4,-117.22,4.0,-.36,1.16], [39.7,-116.23,-2.55,1.24,1.13],
 			[42.55,-119.15,.7,-1.14,.93], [43.35,-120.52,5.0,.72,.98],
 			[43.35,-122.0,-6.2,-.48,.79], [36.85,-112.82,-10.6,.45,1.14],
@@ -170,6 +170,11 @@ function RiftStone({time}:{time:Clock}) {
 				node.getMatrixAt(index, matrix);
 				const world = new Matrix4().multiplyMatrices(node.matrixWorld, matrix);
 				return {matrix,bounds:node.geometry.boundingBox!.clone().applyMatrix4(world)};
+			}).filter(({ matrix }) => {
+				if (!cinematicPreview || !node.name.includes("stratum")) return true;
+				const [, , , , , , , , , , , , x, y, z] = matrix.elements;
+				// Ближнюю линию пластов заменяет непрерывный скан. Дальние стены и осыпь остаются.
+				return x < 38.3 || x > 44.1 || y < -125.8 || y > -116 || z < -8.5 || z > 8.5;
 			});
 			node.frustumCulled = false;
 			node.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -195,7 +200,7 @@ function RiftStone({time}:{time:Clock}) {
 		if(crown.previous.equals(crown.viewport)) return;
 		crown.previous.copy(crown.viewport);
 		crown.frustum.setFromProjectionMatrix(crown.viewport);
-		for (const {mesh,placements} of [crown, ...rock.instances]) {
+		for (const {mesh,placements} of (cinematicPreview ? rock.instances : [crown, ...rock.instances])) {
 			mesh.count=0;
 			for (const {matrix,bounds} of placements) {
 				if (crown.frustum.intersectsBox(bounds)) mesh.setMatrixAt(mesh.count++,matrix);
@@ -205,7 +210,7 @@ function RiftStone({time}:{time:Clock}) {
 		}
 	});
 	useEffect(()=>()=>{crown.mesh.material.dispose();crown.mesh.dispose();},[crown]);
-	return <><primitive object={rock.cliffs} /><primitive object={crown.mesh} /></>;
+	return <><primitive object={rock.cliffs} />{!cinematicPreview && <primitive object={crown.mesh} />}</>;
 }
 
 function RiftScannedDetails({time}: {time: Clock}) {

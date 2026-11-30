@@ -112,6 +112,7 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldMod
 	const variants = [models, fieldModels].flatMap((model, tier) => authoredForms.map(({ name, motion, pores }) => {
 		const part = `${name}_${tier === 0 ? "lod0" : "field"}`;
 		const source = scans?.getObjectByName(part) ? scans : undefined;
+		const paragorgia = source && name === "coral_632";
 		const mesh = faunaPart(source ?? model, part);
 		const geometry = geometryInLocalSpace(mesh);
 		geometry.computeBoundingBox();
@@ -128,11 +129,12 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldMod
 				: MathUtils.smoothstep(y, name === "anemone" ? .34 : .04, maxY);
 			tissue[3 * i] = span;
 			tissue[3 * i + 1] = source ? 0 : pores;
-			tissue[3 * i + 2] = motion;
+			tissue[3 * i + 2] = paragorgia ? 1 : motion;
 		}
 		geometry.setAttribute("tissue", new Float32BufferAttribute(tissue, 3));
 		const material = colonyMaterial(clock, mesh.material);
 		if (source && name === "gorgonian") material.color.setRGB(.82, .62, .48);
+		if (paragorgia) material.color.setRGB(.63, .71, .74);
 		return { name, geometry, bounds, material };
 	}));
 	const placements = variants.map(() => [] as Placement[]);

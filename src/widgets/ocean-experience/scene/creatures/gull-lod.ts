@@ -2,10 +2,12 @@ import { AnimationClip, AnimationMixer, AnimationUtils, Group, MathUtils, Mesh, 
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { assetPath } from "../../../../shared/asset";
-import { cinematicAsset, cinematicPreview } from "../assets/cinematic-preview";
+import { cinematicPreview } from "../assets/cinematic-preview";
 import { animateGull } from "./gull-motion";
 
-export const gullLodPaths = [cinematicPreview ? cinematicAsset("gull-v3.glb") : assetPath("/models/fauna/gull-lod0.glb")];
+export const gullLodPaths = (cinematicPreview
+	? ["/models/asset-redesign/gull-flight.glb", "/models/asset-redesign/gull-field.glb"]
+	: ["/models/fauna/gull-lod0.glb"]).map(assetPath);
 
 function joint(group: Object3D, name: string) {
 	const object = group.getObjectByName(name);
@@ -75,12 +77,15 @@ function riggedGull(asset: GLTF) {
 	};
 }
 
-export function makeGulls(count: number, close: GLTF) {
+export function makeGulls(count: number, close: GLTF, field?: GLTF) {
 	return Array.from({ length: count }, (_, i) => {
-		const bird = cinematicPreview ? riggedGull(close) : jointedGull(close.scene);
+		const background = cinematicPreview && i > 0 && field;
+		const bird = cinematicPreview ? riggedGull(background || close) : jointedGull(close.scene);
 		bird.group.name = i === 0 ? "Herring gull" : "Distant gull";
-		bird.group.userData.lod = 0;
-		bird.group.traverse(part => { if (part instanceof Mesh) part.userData.lod = 0; });
+		if (cinematicPreview) bird.group.scale.setScalar(.74);
+		const lod = background ? 1 : 0;
+		bird.group.userData.lod = lod;
+		bird.group.traverse(part => { if (part instanceof Mesh) part.userData.lod = lod; });
 		return bird;
 	});
 }

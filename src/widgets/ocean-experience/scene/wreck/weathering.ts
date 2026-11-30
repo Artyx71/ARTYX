@@ -50,6 +50,13 @@ float portDrip=(1.-smoothstep(.08,.25,portOffset))*smoothstep(-1.08,-.26,portHei
 float attachments=bank*(.48*portRim+.38*portDrip);
 float joint=(max(seam,strake)*smoothstep(.38,.76,runoff)*.58+attachments)*flank;
 float oxide=smoothstep(.34,.73,.66*paintIslands+.22*runoff+.12*pits);
+#ifdef WRECK_BODY_FINISH
+  // Скан плоского листа задаёт форму отслоений. Глубина и стыки привязаны к корпусу.
+  vec2 scanUV=steel*vec2(.54,.76)+vec2(paintIslands-.5,runoff-.5)*.21;
+  vec4 scannedPatina=texture2D(uHullPatina,scanUV);
+  float scannedRust=smoothstep(.013,.11,scannedPatina.r-scannedPatina.b);
+  oxide=clamp(oxide*(.56+.84*scannedRust)+.22*scannedRust*flank,0.,1.);
+#endif
 float coating=min(.94,oxide*(.52+.32*deepPlate)+joint);
 float fittings=smoothstep(.27,.70,.64*paintIslands+.22*runoff+.14*pits);
 float exposed=mix(.46,.88,fittings);
@@ -59,6 +66,10 @@ coating=mix(coating,brightShaft,uWreckFinish.y);
 
 float silt=deepPlate*smoothstep(.43,.74,mix(paintIslands,runoff,.32));
 vec3 oxideColor=mix(vec3(.052,.023,.012),vec3(.255,.105,.044),pits);
+#ifdef WRECK_BODY_FINISH
+  oxideColor=mix(oxideColor,scannedPatina.rgb,.66*scannedRust);
+  pits=mix(pits,scannedPatina.a,.47);
+#endif
 vec3 coatingColor=mix(oxideColor,vec3(.105,.111,.083),silt);
 diffuseColor.rgb=mix(diffuseColor.rgb,coatingColor,coating);
 roughnessFactor=mix(roughnessFactor,mix(.68,.96,max(pits,silt)),coating);

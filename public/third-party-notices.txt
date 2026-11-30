@@ -9,24 +9,30 @@ generated with Meshy and subsequently edited in Blender by Grab3D.
 ARTYX adapted the rest pose, skin material, armature, skin weights,
 swimming clips and compressed glTF export.
 
-Iceberg / Ледник (models/cinematic/iceberg-v3.glb)
+Iceberg / Ледник (models/asset-redesign/iceberg.glb)
 Daniel F. Carlson, Urs Treier, Mikael Sejr, Lorenz Meire and Stiig Markager.
 3D mesh model and raw images of a drifting iceberg in Dickson Fjord (NE
 Greenland) on 21 August 2018 at 17:09 UTC: https://doi.org/10.5281/zenodo.4309942
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-ARTYX adapted the aerial heightfield for the upper surface and authored the
-submerged geometry and material maps separately.
+ARTYX resampled the aerial scan's height, radial cross sections and vertex colour.
 
-Borebreen 2025 (models/cinematic/iceberg-v3.glb, ice relief)
+Borebreen 2025 (models/asset-redesign/iceberg.glb, ice relief)
 Richard Hann, Wojciech Gajek, Danni Pearce and William Harcourt.
 https://doi.org/10.18710/ZAJLVT — CC0 1.0.
-ARTYX sampled part of the measured above-water front for local relief, combined
-it with the adapted Carlson aerial heightfield, and authored the submerged mass.
+ARTYX sampled part of the measured above-water front for local relief.
 
-Herring gull / Серебристая чайка (models/cinematic/gull-v3.glb)
-Innerscene Corp, Seagull: https://www.innerscene.com/tools/library/3d-parts/seagull-dc308258
-CC0 1.0. ARTYX adapted source details to Larus argentatus, rebuilt spread
-wings and tail, and added skinning, plumage materials and flight clips.
+Sermilik, Greenland 3D iceberg data, summer 2017 (models/asset-redesign/iceberg.glb)
+Kristin Schild, David Sutherland, Pedro Elosegui and Daniel Duncan, Arctic Data Center.
+https://doi.org/10.18739/A22V2CB5M — CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+ARTYX corrected horizontal drift from the GPS2 track, resampled and scaled Iceberg B's
+multibeam sections, and blended measured sections into the runtime iceberg.
+
+Herring gull / Серебристая чайка (models/asset-redesign/gull-flight.glb, gull-field.glb)
+Innerscene Corp, CC0 1.0:
+Seagull: https://www.innerscene.com/tools/library/3d-parts/seagull-dc308258
+Coastal gull: https://www.innerscene.com/tools/library/3d-parts/coastal-gull-26803928
+ARTYX combined both models, adapted the body and individual primary feathers
+to Larus argentatus, applied skinning and repacked the LODs.
 
 Atlantic herring and polar cod (models/cinematic/silver-fish*.glb and polar-cod-lod0.glb)
 World Fish GLB, rxr1 / CodePawl, fish-kit method by @nachat_dayo.
@@ -34,18 +40,28 @@ https://huggingface.co/datasets/rxr1/world-fish-glb
 CC0 1.0. ARTYX adapted axes, scale, roughness, normal maps and fin alpha,
 and prepared instanced swimming and shape variation.
 
-Drifting sea ice / Дрейфующий морской лёд (procedural mesh in ARTYX)
+Earlier drifting sea ice reference / Предыдущий источник контуров морского льда
 Niels Fuchs, MOSAiC summer floe contours: https://doi.org/10.5281/zenodo.14717210
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 ARTYX resampled and normalized selected upper contours and authored thickness,
 broken edges, cross sections, and wave-following flotation separately.
 
-Cold-water coral colonies (models/cinematic/colonies-v3.glb)
+Sea-Ice Floe Segmentation Products Derived from MEDEA Imagery for 1999 through
+2014 in the Canada Basin (drifting floe meshes in ARTYX)
+Alexis Anne Denton and Mary-Louise Timmermans.
+https://doi.org/10.5281/zenodo.6341621 — CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Segmentation algorithm: https://doi.org/10.5281/zenodo.6146144
+ARTYX traced and resampled six Beaufort Sea outlines from the 2014 tile and
+authored the solid cross sections and flotation separately.
+
+Cold-water coral colonies (models/asset-redesign/benthos-colonies.glb)
 Smithsonian National Museum of Natural History, Open Access, CC0 1.0.
 Lophelia pertusa / Desmophyllum pertusum, USNM 1071877:
 https://3d.si.edu/object/3d/lophelia-pertusa%3A212a8c08-42e9-4895-803b-2bfc54e82c22
 Primnoa resedaeformis, USNM 33580:
 https://3d.si.edu/object/3d/6fffe797-4ee4-42a0-9812-b30f0e7ea832
+Paragorgia arborea, USNM 1010787:
+https://3d.si.edu/object/3d/b5042d3e-47cf-43e5-9340-f209069606f3
 ARTYX resized and adapted colony forms, prepared close/field geometry and baked
 maps for browser delivery.
 
@@ -54,20 +70,20 @@ Kuutti Siitonen, Poly Haven, CC0 1.0: https://polyhaven.com/a/modular_pipes
 ARTYX selected the metal valves and tubes, resized them for the interior and
 placed them in the coordinates of the existing ship.
 
-Moon jelly / Лунная медуза (models/cinematic/jelly-v3.glb)
+Moon jelly / Лунная медуза (models/asset-redesign/jelly-orals.glb)
 Innerscene Corp, Moon Jelly, CC0 1.0:
 https://www.innerscene.com/tools/library/3d-parts/moon-jelly-4bb68f4c
-ARTYX adapted the rim and marginal tentacle geometry and retained its own
-animated bell, interior organs and runtime deformation.
+ARTYX adapted the rim, marginal tentacles and oral lobes, and retained its own
+animated bell and runtime deformation.
 
 ArcticDEM, Version 4.1 (distant coastline height samples)
 Claire Porter et al., Polar Geospatial Center: https://doi.org/10.7910/DVN/3VDC4W
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 DEMs provided by the Polar Geospatial Center under NSF-OPP awards 1043681,
-1559691, 1542736, 1810976, and 2129685. ARTYX cropped and resampled tile
-34_51_32m_v4.1 and compressed it into the existing decorative horizon.
+1559691, 1542736, 1810976, and 2129685. ARTYX cropped a continuous extent
+of 53.76 × 59.84 km, resampled its elevation and compressed it for the Arctic horizon.
 
-Mountainside (models/cinematic/rift-detail-v3.glb, rift ledges)
+Mountainside (models/cinematic/rift-detail-v3.glb, earlier rift ledges)
 Dario Barresi and Rico Cilliers, Poly Haven, CC0 1.0:
 https://polyhaven.com/a/mountainside
 ARTYX cropped and adapted rock fragments, reduced terrestrial vegetation
@@ -109,3 +125,28 @@ The following Poly Haven assets were used under CC0 1.0.
   https://polyhaven.com/a/coast_land_rocks_02
 - Rock Face 03 — Dario Barresi and Rico Cilliers
   https://polyhaven.com/a/rock_face_03
+
+Open Asset Redesign
+The following sources are CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+- Fishing Trawler v1 — tevy
+  https://tevy.dev/models/fishing-trawler
+  ARTYX selected, scaled and repacked the trawler's drum, propeller and radar.
+- Utility Box 02 — James Ray Cock, Poly Haven
+  https://polyhaven.com/a/utility_box_02
+  ARTYX resized the electrical box and adapted the finish for a ship passage.
+- Vintage Radio Transceiver — Mateusz Sadek, Poly Haven
+  https://polyhaven.com/a/vintage_radio_transceiver
+  ARTYX selected the main radio and accessories and adapted the geometry and finish.
+- Rock Face 01 — Dario Barresi, Poly Haven
+  https://polyhaven.com/a/rock_face_01
+- Rock Face 02 — Dario Barresi and Rico Cilliers, Poly Haven
+  https://polyhaven.com/a/rock_face_02
+  ARTYX fit the scanned surfaces around the walls of the submerged rift and
+  adapted the colour and texture resolution.
+- Rusty Metal Sheet — Amal Kumar, Poly Haven
+  https://polyhaven.com/a/rusty_metal_sheet
+  ARTYX resized and packed the scanned colour and roughness for hull corrosion.
+- Life Jacket — PierreB3D, Poly Haven
+  https://polyhaven.com/a/life_jacket
+  ARTYX fitted the jacket to a hook in the ship passage and resized its maps.

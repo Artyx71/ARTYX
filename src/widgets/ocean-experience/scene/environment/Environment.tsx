@@ -28,6 +28,7 @@ import { useClockUniform, atmosphere, worldVertex } from "./optics";
 import { cinematicOptics, cinematicVolumeUniforms, type CinematicWater } from "./cinematic-water";
 
 type Uniforms = { grain: { value: Texture }; time: { value: number }; reflectionVP: { value: Matrix4 }; cinematicWater: CinematicWater };
+const coastlineDefines = cinematicPreview ? { ARTYX_ARCTIC_COAST: 1 } : undefined;
 
 function useIceUniforms(uniforms: Uniforms) {
 	const clock=useClockUniform(uniforms.time);
@@ -76,10 +77,13 @@ const iceBaseVertex = worldVertex
 	.replace("varying vec3 world;", `varying vec3 icePoint; varying vec3 world;
 		#ifdef ARTYX_STUDIO_ICE
 		varying vec2 studioIceUV;
+		varying vec4 studioIceProfile;
+		attribute vec4 color;
 		#endif`)
 	.replace("world=(modelMatrix", `icePoint=position;
 		#ifdef ARTYX_STUDIO_ICE
 		studioIceUV=uv;
+		studioIceProfile=color;
 		#endif
 		world=(modelMatrix`)
 	.replace("smoothNormal=normalize(mat3(modelMatrix)*normal);", `
@@ -181,7 +185,7 @@ void main(){
  air*=.78+.22*smoothstep(tide-.11,tide+.88,p.y);
 
  #if defined(ARTYX_STUDIO_ICE) && !defined(MIRRORED_ICE)
- vec3 wetNormal=normalize(mix(mappedNormal,n,.16));
+ vec3 wetNormal=normalize(mix(normalize(smoothNormal),mappedNormal,.55));
  float wetExposure=.26+.74*dot(wetNormal,light);
  float frozenBubbles=0., deposits=0.;
  if(immersion>0.){
@@ -221,12 +225,15 @@ void main(){
  submerged+=deepLight*(vec3(.030,.21,.29)*fractureLight+vec3(.22,.58,.65)*opening*(.46+.61*fractureLight));
  #ifdef ARTYX_STUDIO_ICE
  vec3 mapTone=sqrt(max(vec3(0.),authoredIce));
- air=mix(air,mapTone*(.36+.56*clamp(exposure,0.,1.)),.57*(1.-shelf*.7));
+ vec3 observedAir=studioIceProfile.rgb*(.60+.38*clamp(exposure,0.,1.));
+ air=mix(air,observedAir,.58*(1.-shelf*.51)*smoothstep(-.14,1.4,p.y));
  #ifndef MIRRORED_ICE
- vec3 wetColour=mix(mapTone*vec3(.52,.77,.83),vec3(.36,.49,.53),frozenBubbles*.41);
+ vec3 wetColour=mix(mapTone*vec3(.41,.78,.85),vec3(.46,.64,.66),frozenBubbles*.54);
  wetColour=mix(wetColour,vec3(.27,.34,.33),deposits*.46);
- float wetLight=.28+.69*smoothstep(-.20,.97,wetExposure);
- vec3 wetScatter=vec3(.08,.24,.28)*(causticNet+.25*transmission+.09*frozenBubbles);
+ float wetLight=.37+.60*smoothstep(-.20,.97,wetExposure);
+ float rimVisibility=pow(1.-abs(dot(wetNormal,normalize(cameraPosition-p))),2.4);
+ float sheetLight=exp(-3.9*studioIceProfile.a)*(rimVisibility*.68+subsurface*.32);
+ vec3 wetScatter=vec3(.075,.27,.30)*(causticNet+.31*transmission+.12*frozenBubbles+.42*sheetLight);
  // Карта скола и макрорельеф дают пятна плотности вместо повторяющихся продольных прожилок.
  submerged=mix(submerged,wetColour*wetLight+wetScatter,.79);
  #endif
@@ -259,7 +266,8 @@ void main(){
    float thickness=mix(5.2,.32,edge*edge)*(.68+.52*layerNoise);
    #ifdef ARTYX_STUDIO_ICE
    float brokenRim=edge*edge*smoothstep(.12,.72,abs(faceNormal.y))*(.37+.63*clearLayer);
-   thickness=mix(4.7,.48,brokenRim)*(.67+.65*bubbleLayer);
+   float sectionThickness=mix(1.65,5.8,studioIceProfile.a);
+   thickness=mix(sectionThickness,.42,brokenRim)*(.67+.65*bubbleLayer);
    #endif
    vec3 transmittance=exp(-thickness*vec3(.64,.19,.095));
    float backLight=pow(max(0.,dot(toEye,-sunDirection)),2.);
@@ -685,6 +693,7 @@ export function Environment({ uniforms, balanced, reflection }: { uniforms: Unif
 				<mesh geometry={relief} position={[0,-.28,-19]}>
 				<shaderMaterial
 					ref={bindClock}
+					defines={coastlineDefines}
 					uniforms={opticalUniforms}
 					vertexShader={worldVertex}
 					fragmentShader={horizonFragment}

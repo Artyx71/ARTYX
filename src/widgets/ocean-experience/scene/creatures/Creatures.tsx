@@ -66,13 +66,14 @@ function buildAnimals(
 	whaleModel: GLTF,
 	fishModels: [T.Object3D, T.Object3D, T.Object3D],
 	gullModel: GLTF,
+	gullField: GLTF | undefined,
 	jellyModel: T.Object3D,
 	cinematicWater: CinematicWater,
 ) {
 	const swim = { value: 0 };
 	const root = new T.Group();
 	const whale = riggedWhale(whaleModel, cinematicWater);
-	const gulls = makeGulls(gullCount, gullModel);
+	const gulls = makeGulls(gullCount, gullModel, gullField);
 	const litJellies = jellyLodFactory(jellyModel, "shallow");
 	const dimJellies = jellyLodFactory(jellyModel, "water");
 	const jellies = jellyPos.map(([x, y, z, scale], i) => {
@@ -123,14 +124,14 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	const count = balanced ? 76 : 156;
 	const [closeWhale] = useLoader(FaunaLoader, whaleLodPaths);
 	const [herring, cod, fieldHerring] = useLoader(FaunaLoader, fishLodPaths);
-	const [closeGull] = useLoader(FaunaLoader, gullLodPaths);
+	const [closeGull, fieldGull] = useLoader(FaunaLoader, gullLodPaths);
 	const [closeJelly] = useLoader(FaunaLoader, jellyLodPaths);
 	const animals = useMemo(
 		() => buildAnimals(
 			count, closeWhale, [herring.scene, cod.scene, fieldHerring.scene],
-			closeGull, closeJelly.scene, cinematicWater,
+			closeGull, fieldGull, closeJelly.scene, cinematicWater,
 		),
-		[count, closeWhale, herring, cod, fieldHerring, closeGull, closeJelly, cinematicWater],
+		[count, closeWhale, herring, cod, fieldHerring, closeGull, fieldGull, closeJelly, cinematicWater],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),

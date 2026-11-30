@@ -7,16 +7,21 @@ import {
 	AdditiveBlending,
 	AnimationMixer,
 	CatmullRomCurve3,
+	Color,
 	Euler,
 	Group,
 	Matrix3,
 	Matrix4,
 	Mesh,
 	MeshStandardMaterial,
+	RepeatWrapping,
 	ShaderChunk,
+	SRGBColorSpace,
+	TextureLoader,
 	TubeGeometry,
 	Vector2,
 	Vector3,
+	type Texture,
 } from "three";
 import { underIceLight } from "../environment/underIce";
 import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
@@ -48,11 +53,14 @@ const exposedFittings = new Set(["Edges", "Brass", "Gunmetal", "Piping"]);
 const exteriorWeathering = new Set([...hullPlates, ...exposedFittings, "Chequer deck", "Nickel"]);
 const interiorWeathering = new Set(["Marine paint", "Console enamel", "Plate", "Chequer deck", ...exposedFittings, "Nickel"]);
 export const wreckPipesPath = cinematicAsset("ship-pipes-v3.glb");
+export const wreckMachineryPath = assetPath("/models/asset-redesign/ship-machinery.glb");
+export const bridgeFittingsPath = assetPath("/models/asset-redesign/bridge-fittings.glb");
+export const wreckCorrosionPath = assetPath("/textures/wreck/hull-corrosion.webp");
 const shipBasis = new Matrix3().setFromMatrix4(
 	new Matrix4().makeRotationFromEuler(new Euler(...SHIP_ROTATION)),
 ).transpose();
 
-function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater) {
+function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater, patina?: Texture) {
 	const painted = paintedSurfaces.has(material.name);
 	const weathered = (water ? exteriorWeathering : interiorWeathering).has(material.name);
 	const hullFill = Boolean(water) && hullPlates.has(material.name);
@@ -117,6 +125,10 @@ ${underIceLight}
 			shader.fragmentShader = wreckWeathering + shader.fragmentShader
 				.replace("#include <metalnessmap_fragment>", water ? wreckExteriorFinish : wreckInteriorFinish)
 				.replace("#include <normal_fragment_maps>", wreckWeatheringNormal);
+			if (hullFill && patina) {
+				shader.uniforms.uHullPatina = { value: patina };
+				shader.fragmentShader = "#define WRECK_BODY_FINISH\nuniform sampler2D uHullPatina;\n" + shader.fragmentShader;
+			}
 		}
 		if (water) {
 			shader.uniforms.cinematicWater = water;
@@ -138,7 +150,7 @@ ${underIceLight}
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};
-	material.customProgramCacheKey = () => `${key}/port-light-v5/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(hullFill)}`;
+	material.customProgramCacheKey = () => `${key}/port-light-v5/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(hullFill)}/${Number(Boolean(patina) && hullFill)}`;
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;
@@ -193,7 +205,7 @@ function HangingLead({
 	);
 }
 
-function Model({ file, time, water }: { file: string; time: ShipClock; water?: CinematicWater }) {
+function Model({ file, time, water, patina }: { file: string; time: ShipClock; water?: CinematicWater; patina?: Texture }) {
 	const { scene, animations } = useLoader(MeshoptModelLoader, file);
 	const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
 	useLayoutEffect(() => {
@@ -221,14 +233,14 @@ function Model({ file, time, water }: { file: string; time: ShipClock; water?: C
 					lit.add(material);
 			}
 		});
-		const restore = [...lit].map((material) => projectWaterLight(material, time, water));
+		const restore = [...lit].map((material) => projectWaterLight(material, time, water, patina));
 		gl.shadowMap.needsUpdate = true;
 		return () => {
 			delete gl.domElement.dataset[marker];
 			for (const reset of restore) reset();
 			gl.shadowMap.needsUpdate = true;
 		};
-	}, [scene, gl, time, file, water]);
+	}, [scene, gl, time, file, water, patina]);
 	return <primitive object={scene} />;
 }
 
@@ -240,6 +252,37 @@ function InteriorPipes() {
 		});
 	}, [scene]);
 	return <primitive object={scene} />;
+}
+
+function ShipFittings({ file, time, water }: { file: string; time: ShipClock; water?: CinematicWater }) {
+	const { scene } = useLoader(MeshoptModelLoader, file);
+	const { root, finishes } = useMemo(() => {
+		const root = scene.clone();
+		const finishes = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+		const adapt = (source: MeshStandardMaterial) => {
+			const existing = finishes.get(source);
+			if (existing) return existing;
+			const material = source.clone();
+			material.name = water ? "Piping" : "Console enamel";
+			material.color.multiply(water ? new Color(.75, .88, .88) : new Color(.64, .78, .76));
+			material.roughness = Math.max(material.roughness, .64);
+			finishes.set(source, material);
+			return material;
+		};
+		root.traverse(node => {
+			if (node instanceof Mesh && node.material instanceof MeshStandardMaterial) {
+				node.material = adapt(node.material);
+				node.castShadow = node.receiveShadow = true;
+			}
+		});
+		return { root, finishes };
+	}, [scene, water]);
+	useLayoutEffect(() => {
+		const restore = [...finishes.values()].map(material => projectWaterLight(material, time, water));
+		return () => restore.forEach(reset => reset());
+	}, [finishes, time, water]);
+	useEffect(() => () => finishes.forEach(material => material.dispose()), [finishes]);
+	return <primitive object={root} />;
 }
 
 function MooringLine({time,position}:{time:ShipClock;position:number}) {
@@ -272,6 +315,12 @@ function MooringLine({time,position}:{time:ShipClock;position:number}) {
 type Props = { warming: boolean; position: number; bridge: boolean; time: ShipClock; cinematicWater: CinematicWater };
 
 export default function Wreck({ position, bridge, time, warming, cinematicWater }: Props) {
+	const patina = useLoader(TextureLoader, wreckCorrosionPath);
+	useLayoutEffect(() => {
+		patina.wrapS = patina.wrapT = RepeatWrapping;
+		patina.colorSpace = SRGBColorSpace;
+		patina.needsUpdate = true;
+	}, [patina]);
 	const ship = useRef<Group>(null);
 	const screen = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Vector3()], []);
 	const projection = useRef({ position: -1, width: 0, height: 0 });
@@ -318,10 +367,14 @@ export default function Wreck({ position, bridge, time, warming, cinematicWater 
 			<group ref={ship} visible={visible} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
 				<group visible={bridge && position > 5.85}><WindowWater time={time} /></group>
 				<MooringLine time={time} position={warming ? -1 : position} />
-					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} water={cinematicWater} />
+					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} water={cinematicWater} patina={patina} />
+				<group visible={position > 3.9}>
+					<ShipFittings file={wreckMachineryPath} time={time} water={cinematicWater} />
+				</group>
 				<group visible={nearCabin || (bridge && position > 4.45)}>
 						<Model file={assetPath("/models/wreck-interior.glb")} time={time} />
 						{cinematicPreview && <InteriorPipes />}
+						<ShipFittings file={bridgeFittingsPath} time={time} />
 				</group>
 				<group visible={nearCabin}>
 						<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />

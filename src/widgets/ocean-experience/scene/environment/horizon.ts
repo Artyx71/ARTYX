@@ -51,7 +51,7 @@ export function horizonIce() {
 	return mesh;
 }
 
-// Две гряды открывают седловину за проливом и сходят к уровню моря в центре.
+// Один непрерывный участок модели высот образует ближние мысы и хребты за ними.
 export function coastline() {
 	const points: number[] = [], indices: number[] = [];
 	const elevations = arcticHorizon.elevationAboveReference;
@@ -59,13 +59,15 @@ export function coastline() {
 	const rows = cinematicPreview ? elevations.length - 1 : 10;
 	for (let row = 0; row <= rows; row++) {
 		for (let j = 0; j <= width; j++) {
-			const x = (j / width - .5) * 330, y = row / rows;
-			const z = -126 - y * 39 + 3.1 * Math.sin(.059 * x + y * 1.1);
+			const y = row / rows;
 			if (cinematicPreview) {
-				// Участок ArcticDEM сжат до габаритов существующего декоративного берега.
-				const edge = MathUtils.smoothstep(Math.min(j, width-j), 0, 7) * MathUtils.smoothstep(y, 0, .15);
-				points.push(x, -.6 + elevations[row][j] * edge * .0135, z);
+				const x = (j / width - .57) * 410;
+				const edge = MathUtils.smoothstep(Math.min(j, width - j), 0, 8)
+					* MathUtils.smoothstep(Math.min(row, rows - row), 0, 5);
+				points.push(x, -.65 + elevations[row][j] * edge * .023, -111 - y * 125);
 			} else {
+				const x = (j / width - .5) * 330;
+				const z = -126 - y * 39 + 3.1 * Math.sin(.059 * x + y * 1.1);
 				const tooth = .65 * Math.sin(.27*x + row*.31) + .31 * Math.sin(.73*x + row*.21);
 				const north = 11.7 * Math.exp(-(((x + 92) / 27) ** 2));
 				const sound = 5.4 * Math.exp(-(((x + 39) / 15) ** 2));
@@ -96,6 +98,15 @@ void main() {
 	// Дальний берег виден в воздухе. Гребень перекрывает его при погружении объектива.
 	if (cameraPosition.y < 1.4 && sightlineThroughSurface(normalize(world-cameraPosition),time) < .035) discard;
 	vec3 normal=normalize(smoothNormal);
+	#ifdef ARTYX_ARCTIC_COAST
+	// На склонах сохраняются выходы тёмной породы и снежные чаши между гребнями.
+	float snowCover=smoothstep(.36,.88,normal.y-.11*exp(-.12*max(0.,world.y)));
+	snowCover*=smoothstep(-.35,4.8,world.y);
+	float sunlight=.64+.36*max(0.,dot(normal,normalize(vec3(-.67,.44,.59))));
+	vec3 rock=vec3(.232,.296,.33);
+	vec3 snow=vec3(.60,.68,.72);
+	vec3 albedo=mix(rock,snow,snowCover)*sunlight;
+	#else
 	float lee=smoothstep(-.3,.84,normal.y);
 	float ridges=.5+.5*sin(world.x*.37-world.z*.45+sin(world.y*.93+world.z*.18));
 	float front=dot(world.xz,vec2(.027,-.024))+.22*sin(time*.057)+.011*time;
@@ -103,6 +114,7 @@ void main() {
 	vec3 salt=mix(vec3(.28,.42,.49),vec3(.58,.68,.70),ridges*.45+.3);
 	vec3 snow=mix(vec3(.49,.60,.64),vec3(.86,.89,.88),sunlight);
 	vec3 albedo=mix(salt,snow,lee)*(.84+.16*sunlight);
+	#endif
 	gl_FragColor=vec4(albedo,1.);
 	#include <fog_fragment>
 }

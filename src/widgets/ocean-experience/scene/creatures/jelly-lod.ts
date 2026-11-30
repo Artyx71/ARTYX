@@ -1,9 +1,9 @@
 import { Color, Mesh, MeshStandardMaterial, type Material, type Object3D } from "three";
 import { assetPath } from "../../../../shared/asset";
 import { pulseJelly } from "./jelly";
-import { cinematicAsset, cinematicPreview } from "../assets/cinematic-preview";
+import { cinematicPreview } from "../assets/cinematic-preview";
 
-export const jellyLodPaths = [cinematicPreview ? cinematicAsset("jelly-v3.glb") : assetPath("/models/fauna/medusa-lod0.glb")];
+export const jellyLodPaths = [assetPath(cinematicPreview ? "/models/asset-redesign/jelly-orals.glb" : "/models/fauna/medusa-lod0.glb")];
 
 type OpticalSetting = "shallow" | "water" | "rift";
 type Frame = {
@@ -12,14 +12,14 @@ type Frame = {
 	trailingTilt?: number;
 };
 
-function translucency(source: Material, shallow: boolean) {
+function translucency(source: Material, umbrella: boolean, shallow: boolean) {
 	const owned = source.clone();
 	owned.depthWrite = false;
 	owned.forceSinglePass = true;
 	owned.onBeforeCompile = source.onBeforeCompile;
 	owned.customProgramCacheKey = source.customProgramCacheKey;
-	if (shallow) {
-		owned.customProgramCacheKey = () => `${source.customProgramCacheKey()}:jelly-shallows`;
+	if (umbrella && (shallow || cinematicPreview)) {
+		owned.customProgramCacheKey = () => `${source.customProgramCacheKey()}:jelly-umbrella-${shallow}`;
 		owned.onBeforeCompile = (shader, renderer) => {
 			source.onBeforeCompile.call(owned, shader, renderer);
 			shader.fragmentShader = shader.fragmentShader.replace(
@@ -27,8 +27,9 @@ function translucency(source: Material, shallow: boolean) {
 				`
 				float jellyRim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.);
 				vec3 skylight = normalize(mat3(viewMatrix) * vec3(-.48, .77, -.41));
+				${cinematicPreview ? "diffuseColor.a *= .68 + .62 * jellyRim;" : ""}
 				outgoingLight += vec3(.15, .29, .35) * (.24 + .76 * max(0., dot(normal, skylight)))
-					* (.26 + jellyRim);
+					* (${cinematicPreview ? ".16" : ".26"} + jellyRim) * ${shallow ? "1." : ".23"};
 				#include <opaque_fragment>`,
 			);
 		};
@@ -55,7 +56,7 @@ export function jellyLodFactory(close: Object3D, setting: OpticalSetting) {
 		if (!(part instanceof Mesh)) return;
 		if (Array.isArray(part.material)) throw new Error(`У части медузы несколько материалов ${part.name}`);
 		const umbrella = part.name === "gelatinous_umbrella";
-		part.material = translucency(part.material, setting === "shallow" && umbrella);
+		part.material = translucency(part.material, umbrella, setting === "shallow");
 		materials.push(part.material);
 		part.renderOrder = umbrella ? 2 : part === oral || part === veil ? 1 : 0;
 	});
