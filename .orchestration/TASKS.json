@@ -2876,7 +2876,7 @@
         "HF-08-002"
       ],
       "role": "hf-performance-engineer",
-      "status": "review",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2918,7 +2918,8 @@
         "review/HF-09/late-sky/gate/independent-phase.md",
         "review/HF-09/late-sky/gate/intel-uhd-acceptance.json",
         "review/HF-09/late-sky/gate/profile-comparison.json",
-        "review/HF-09/cpu/school.json"
+        "review/HF-09/cpu/school.json",
+        ".orchestration/DECISIONS.md"
       ],
       "resultingCommit": "1ec0a2fa0c3bd2c47876cf258bbf2a0e4d1c0f43",
       "inputCommit": "2bf39ece8243bb6529bfc46a52c27812883fc560"
