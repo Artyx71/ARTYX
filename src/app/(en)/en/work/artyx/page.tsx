@@ -40,6 +40,7 @@ export default function ArtyxCase() {
 					Your browser does not support video. The expedition is described above.
 				</video>
 			</section>
+			<p><a href={assetPath("/third-party-notices.txt")}>Audio and material credits</a></p>
 		</PortfolioShell>
 	);
 }

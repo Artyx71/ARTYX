@@ -79,3 +79,19 @@ test("Длинные названия и контакты помещаются �
 		}
 	}
 });
+
+test("Языковые версии кейса ведут к атрибуции лицензированных записей", async ({ page }) => {
+	for (const [path, name] of [
+		["./work/artyx", "Источники и лицензии звука и материалов"],
+		["./en/work/artyx", "Audio and material credits"],
+	]) {
+		await page.goto(path);
+		const href = await page.getByRole("link", { name }).evaluate((link) => (link as HTMLAnchorElement).href);
+		const response = await page.request.get(href);
+		expect(response.ok()).toBe(true);
+		const notices = await response.text();
+		expect(notices).toContain("Edda E. Magnúsdóttir and Rangyn Lim");
+		expect(notices).toContain("https://doi.org/10.1371/journal.pone.0210057.s001");
+		expect(notices).toContain("https://creativecommons.org/licenses/by/4.0/");
+	}
+});
