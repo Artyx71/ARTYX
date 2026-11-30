@@ -4,21 +4,20 @@
   "release": "The Weight of Silence",
   "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-06",
-  "currentTask": "WS-06-001",
+  "currentPhase": "WS-07",
+  "currentTask": "WS-07-001",
   "acceptedPhases": [
     "WS-00",
     "WS-01",
     "WS-02",
     "WS-03",
     "WS-04",
-    "WS-05"
+    "WS-05",
+    "WS-06"
   ],
-  "lastAcceptedCommit": "be0f02b06e6299e8b3d7576dcb148980562aa6cc",
+  "lastAcceptedCommit": "811680f5292243ba9f4f967faac0f68a31e57e3e",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
-  "activeAgents": [
-    "hf-cinematic-director"
-  ],
+  "activeAgents": [],
   "blockers": [],
-  "nextAction": "В WS-06 подтвердить фокус при входе клавиатурой, изменения геометрии окон и восстановление VFS в браузере. Параллельно устранить замечание владельца о пересечении старого дна после 115 м."
+  "nextAction": "В WS-07 перепроверить повторное открытие адресного GitHub-проекта из Finder и принять шесть приложений портфолио, затем проверить системные приложения на интегрированной сборке."
 }

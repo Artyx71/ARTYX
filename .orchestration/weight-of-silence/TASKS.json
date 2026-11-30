@@ -138,7 +138,9 @@
         "review/WS-01/camera/numerical-report.json",
         "review/WS-01/camera/old-rift-clearance.json",
         "review/WS-01/set/clearance.json",
-        "review/WS-01/independent-review.md"
+        "review/WS-01/independent-review.md",
+        "review/WS-01/entry-floor/report.md",
+        "review/WS-01/entry-floor/independent.md"
       ],
       "resultingCommit": "358f22e61ead6ff264585a0c113202597d0714ac"
     },
@@ -290,7 +292,9 @@
         "review/WS-03/candidate-d906b99/build.log",
         "review/WS-03/candidate-d906b99/check.log",
         "review/WS-03/candidate-d906b99/e2e.log",
-        "review/WS-03/guardian/sculpt-r3/"
+        "review/WS-03/guardian/sculpt-r3/",
+        "review/WS-01/entry-floor/report.md",
+        "review/WS-01/entry-floor/independent.md"
       ],
       "resultingCommit": "d906b99ed6dcd8223161ad491f48d747d102b928"
     },
@@ -429,8 +433,8 @@
       "title": "Собрать ядро ARTYX OS",
       "role": "hf-frontend-engineer",
       "priority": 1,
-      "status": "in_progress",
-      "attempts": 2,
+      "status": "accepted",
+      "attempts": 3,
       "maxAttempts": 3,
       "required": true,
       "objective": "Реализовать собственную Abyss Glass оболочку, окна, VFS, app registry и versioned persistence.",
@@ -469,9 +473,14 @@
       "evidence": [
         "review/WS-06/shell/",
         "review/WS-07/desktop-qa/be0f02b/focus-probe.json",
-        "review/WS-07/desktop-qa/be0f02b/focus-events.json"
+        "review/WS-07/desktop-qa/be0f02b/focus-events.json",
+        "review/WS-06/independent-811680f.md",
+        "review/WS-07/desktop-qa/811680f/playwright.log",
+        "review/WS-07/desktop-qa/811680f/window-pointer-bounds.json",
+        "docs/weight-of-silence/OS_DESIGN.md",
+        "docs/weight-of-silence/VFS_SPEC.md"
       ],
-      "resultingCommit": null
+      "resultingCommit": "811680f5292243ba9f4f967faac0f68a31e57e3e"
     },
     {
       "id": "WS-07-001",
@@ -479,8 +488,8 @@
       "title": "Подключить приложения портфолио",
       "role": "hf-frontend-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 2,
       "maxAttempts": 3,
       "required": true,
       "objective": "Реализовать GitHub, Finder, Terminal, Code Editor, Resume и Contacts на действующем публичном контенте.",
@@ -515,7 +524,10 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
+      "evidence": [
+        "review/WS-07/independent-811680f.md",
+        "review/WS-07/desktop-qa/811680f/playwright.log"
+      ],
       "resultingCommit": null
     },
     {
