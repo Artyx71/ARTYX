@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-30T19:31:46.032894+00:00",
+  "head": "5a22ce74e628a93adf24e0261557a6095a7ad061",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "The Weight of Silence",
+    "status": "running",
+    "branch": "feat/the-weight-of-silence",
+    "currentPhase": "WS-02",
+    "currentTask": "WS-02-001",
+    "acceptedPhases": [
+      "WS-00",
+      "WS-01"
+    ],
+    "lastAcceptedCommit": "358f22e61ead6ff264585a0c113202597d0714ac",
+    "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
+    "activeAgents": [
+      "hf-asset-engineer",
+      "hf-audio-engineer"
+    ],
+    "blockers": [],
+    "nextAction": "Проверить открытые исходники и лицензии. Подготовить анатомические варианты и прослушать музыкальную последовательность."
+  },
+  "tasks": [
+    {
+      "id": "WS-00-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        "docs/weight-of-silence/BASELINE.md",
+        "docs/weight-of-silence/TEST_PLAN.md",
+        "docs/weight-of-silence/ACCEPTANCE.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md",
+        "review/WS-00/baseline/build.log",
+        "review/WS-00/baseline/check.log",
+        "review/WS-00/baseline/production-e2e.json",
+        "review/WS-00/preflight/static-e2e.log",
+        "review/WS-00/baseline/desktop/manifest.json",
+        "review/WS-00/baseline/portrait/manifest.json",
+        "review/WS-00/baseline/profile/summary.json",
+        "review/WS-00/baseline/profile/camera-comparison.json",
+        "review/WS-00/baseline/resources/desktop-baseline.json",
+        "review/WS-00/baseline/resources/portrait-baseline.json",
+        "review/WS-00/baseline/independent-review.md"
+      ],
+      "resultingCommit": "480a9916c1cc11293fb273be8a71793d850c222d"
+    },
+    {
+      "id": "WS-01-001",
+      "status": "accepted",
+      "attempts": 3,
+      "evidence": [
+        "docs/weight-of-silence/ART_BIBLE.md",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "review/WS-01/final-build.log",
+        "review/WS-01/final-check.log",
+        "review/WS-01/final-e2e.json",
+        "review/WS-01/final/desktop/manifest.json",
+        "review/WS-01/final/portrait/manifest.json",
+        "review/WS-01/final/desktop/contact-sheet.jpg",
+        "review/WS-01/final/portrait/contact-sheet.jpg",
+        "review/WS-01/final/handoff-rgb.json",
+        "review/WS-01/trace-playwright.log",
+        "review/WS-01/camera/numerical-report.json",
+        "review/WS-01/camera/old-rift-clearance.json",
+        "review/WS-01/set/clearance.json",
+        "review/WS-01/independent-review.md"
+      ],
+      "resultingCommit": "358f22e61ead6ff264585a0c113202597d0714ac"
+    },
+    {
+      "id": "WS-02-001",
+      "status": "in_progress",
+      "attempts": 1,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-11-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-12-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-13-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-14-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/weight-of-silence/DECISIONS.md",
+  "knownIssues": ".orchestration/weight-of-silence/BLOCKERS.md"
+}
