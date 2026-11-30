@@ -366,8 +366,8 @@
       "title": "Собрать Quiet Beyond и рабочее место",
       "role": "hf-asset-engineer",
       "priority": 1,
-      "status": "in_progress",
-      "attempts": 1,
+      "status": "accepted",
+      "attempts": 3,
       "maxAttempts": 3,
       "required": true,
       "objective": "Посадить рабочее место на каменный островок, поставить лампу, зеркальную воду и экран уже открытого ноутбука.",
@@ -409,9 +409,19 @@
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
       "evidence": [
-        "review/WS-05/integration/"
+        "review/WS-05/integration/",
+        "review/WS-05/independent-ddef10b.md",
+        "review/WS-05/independent-ef863bf.md",
+        "review/WS-05/independent-be0f02b.md",
+        "review/WS-05/candidate-be0f02b/desktop/manifest.json",
+        "review/WS-05/candidate-be0f02b/portrait/manifest.json",
+        "review/WS-05/candidate-be0f02b/build.log",
+        "review/WS-05/candidate-be0f02b/expedition-e2e.log",
+        "review/WS-05/island/plateau-r2/packed-contact.json",
+        "review/WS-05/workspace/notebook-scene/geometry-check.json",
+        "review/WS-05/workspace/notebook-scene/projection-report.json"
       ],
-      "resultingCommit": null
+      "resultingCommit": "be0f02b06e6299e8b3d7576dcb148980562aa6cc"
     },
     {
       "id": "WS-06-001",
@@ -419,8 +429,8 @@
       "title": "Собрать ядро ARTYX OS",
       "role": "hf-frontend-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 2,
       "maxAttempts": 3,
       "required": true,
       "objective": "Реализовать собственную Abyss Glass оболочку, окна, VFS, app registry и versioned persistence.",
@@ -456,7 +466,11 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
+      "evidence": [
+        "review/WS-06/shell/",
+        "review/WS-07/desktop-qa/be0f02b/focus-probe.json",
+        "review/WS-07/desktop-qa/be0f02b/focus-events.json"
+      ],
       "resultingCommit": null
     },
     {

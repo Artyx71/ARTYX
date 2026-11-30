@@ -4,18 +4,21 @@
   "release": "The Weight of Silence",
   "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-05",
-  "currentTask": "WS-05-001",
+  "currentPhase": "WS-06",
+  "currentTask": "WS-06-001",
   "acceptedPhases": [
     "WS-00",
     "WS-01",
     "WS-02",
     "WS-03",
-    "WS-04"
+    "WS-04",
+    "WS-05"
   ],
-  "lastAcceptedCommit": "fa32abe2d9e95db9705b0eb64a09a4f9a2197aa4",
+  "lastAcceptedCommit": "be0f02b06e6299e8b3d7576dcb148980562aa6cc",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
-  "activeAgents": [],
+  "activeAgents": [
+    "hf-cinematic-director"
+  ],
   "blockers": [],
-  "nextAction": "В WS-05 проверить посадку рабочего места, тетрадь, отражение и совпадение проекции живого рабочего стола с четырьмя углами ноутбука в V11–V12."
+  "nextAction": "В WS-06 подтвердить фокус при входе клавиатурой, изменения геометрии окон и восстановление VFS в браузере. Параллельно устранить замечание владельца о пересечении старого дна после 115 м."
 }
