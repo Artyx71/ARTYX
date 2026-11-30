@@ -20,12 +20,12 @@
   "lastAcceptedCommit": "b4c08d1b97bdd298e050b637987d254715b8974b",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
   "activeAgents": [
-    "/root/hf09_perf"
+    "/root/hf04_independent"
   ],
   "blockers": [
     "HF-B02",
     "HF-B05"
   ],
-  "nextAction": "Измерить отдельные проходы S4–S6, затем проверить исправление с полным LOD 0 в браузере.",
+  "nextAction": "Завершить фазовый прогон 1ec0a2f с поздней отрисовкой фона и независимую проверку. Физический мобильный замер остаётся HF-B02.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

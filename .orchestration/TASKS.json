@@ -2876,7 +2876,7 @@
         "HF-08-002"
       ],
       "role": "hf-performance-engineer",
-      "status": "in_progress",
+      "status": "review",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -2909,9 +2909,12 @@
       ],
       "stopCondition": "Нет воспроизводимого улучшения узкого места или деградация в целевой матрице.",
       "evidence": [
-        ".orchestration/reports/HF-09-INPUT.md"
+        ".orchestration/reports/HF-09-INPUT.md",
+        ".orchestration/reports/HF-09-DIAGNOSTICS.md",
+        "review/HF-09/gpu/SUMMARY.md",
+        "review/HF-09/late-sky/gate/manifest.txt"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "1ec0a2fa0c3bd2c47876cf258bbf2a0e4d1c0f43",
       "inputCommit": "2bf39ece8243bb6529bfc46a52c27812883fc560"
     },
     {
