@@ -71,7 +71,7 @@ for p in sorted(staging.glob('*-lod*.glb')):
     assert node.get('rotation',[0,0,0,1])==[0,0,0,1]
     assert node.get('scale',[1,1,1])==[1,1,1]
     if lod==0:
-        limits=(12800,16000) if name=='silver-fish' else (17600,22000)
+        limits=(23500,28000) if name=='silver-fish' else (29000,35000)
         assert limits[0]<=tris<=limits[1]
         assert len(j['textures'])==3 and len(j['images'])==3
         assert 'TANGENT' in attrs

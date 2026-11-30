@@ -85,7 +85,10 @@ def obj(name,b,parent):
  m.normals_split_custom_set_from_vertices(normals)
  uv=m.uv_layers.new(name='UVMap');color=m.color_attributes.new(name='Albedo',type='FLOAT_COLOR',domain='POINT');rough=m.color_attributes.new(name='Roughness',type='FLOAT_COLOR',domain='POINT')
  for i,(c,r) in enumerate(zip(b.col,b.rough)):color.data[i].color=(*c,1);rough.data[i].color=(r,r,r,1)
- for loop in m.loops:uv.data[loop.index].uv=b.uv[loop.vertex_index]
+ # Каждый остров остаётся в единичном UV-тайле при добавлении кроющих.
+ uv_height=max(1,math.ceil(b.slot/8)/8)
+ for loop in m.loops:
+  u,v=b.uv[loop.vertex_index];uv.data[loop.index].uv=(u,v/uv_height)
  o['features']=json.dumps(b.features);return o
 
 def wing_profile(b,rings,side,sides,cheap=False):
@@ -125,11 +128,11 @@ def build(lod):
    for p,r in [((.205,-.087,.073*side),(.065,.022,.020)),((.291,-.102,.077*side),(.088,.013,.016))]:b.sphere(p,r,(.56,.32,.27),12,5,.65)
    for toe in [-1,0,1]:b.sphere((.355,-.1-toe*.003,(.077+toe*.012)*side),(.042,.006,.007),(.52,.28,.24),10,4,.68)
    # Лопаточные перья закрывают переход груди к корням, сохраняя свободный плечевой сустав.
-   for i in range(7):
-    t=i/6;b.feather((-.058,.134-.044*t,(.035+.082*t)*side),(.274-.02*t,.077-.039*t,(.047+.085*t)*side),.039,8,8,kind='scapular',side=side)
+   for i in range(12):
+    t=i/11;b.feather((-.058,.134-.044*t,(.035+.082*t)*side),(.274-.02*t,.077-.039*t,(.047+.085*t)*side),.025,10,8,kind='scapular',side=side)
    # Малые перекрывающие перья закрывают бок груди и мягко переходят к плечу.
-   for i in range(8):
-    t=i/7;b.feather((-.208+.085*t,-.027+.020*t,(.083+.015*t)*side),(-.044+.092*t,-.055+.031*t,(.119+.011*t)*side),.018,8,6,kind='breast_covert',side=side)
+   for i in range(16):
+    t=i/15;b.feather((-.208+.085*t,-.027+.020*t,(.083+.015*t)*side),(-.044+.092*t,-.055+.031*t,(.119+.011*t)*side),.012,10,8,kind='breast_covert',side=side)
  parts.append(obj('gull_body_mesh',b,root))
  tail=empty('gull_tail',root,P['tail']);b=Builder()
  for i in range(-5,6):
@@ -145,15 +148,30 @@ def build(lod):
     t=j/2;inner.feather(bpoint(-.151-.010*t,.143,.395+.025*t),bpoint(-.225+.018*t,.172,.485+.032*t),.014,8,8,kind='alula',side=side)
    for j in range(10):
     t=j/9;inner.feather(bpoint(-.008-.125*t,.022+.079*t,.03+.465*t),bpoint(.302-.085*t,.006+.065*t,.105+.55*t),.073-.018*t,cfg['edge_rows'],cfg['edge_sides'],kind='secondary',side=side)
-   for row in range(2):
-    for j in range(13):
-     t=j/12;inner.feather(bpoint(-.061-.12*t,.090+.060*t+row*.012,.505*t),bpoint(.112+.09*(1-row)-.077*t,.092+.050*t+row*.010,.039+.54*t),.041+.009*(1-row),cfg['cover_rows'],cfg['cover_sides'],kind='covert',side=side,support=lambda x,z,row=row:wing_top(P['inner_profile'],x,z)+.001+row*.0013)
+   for row in range(3):
+    for j in range(18):
+     t=j/17;inner.feather(bpoint(-.061-.12*t,.090+.060*t+row*.012,.505*t),bpoint(.112+.09*(1-row)-.077*t,.092+.050*t+row*.010,.039+.54*t),.030+.006*(2-row),cfg['cover_rows'],cfg['cover_sides'],kind='covert',side=side,support=lambda x,z,row=row:wing_top(P['inner_profile'],x,z)+.001+row*.0013)
   for j in range(10):
    t=j/9;outer.feather(bpoint(.118-.17*t,.005+.022*t,.018+.17*t),bpoint(.399-.08*t-.065*math.sin(math.pi*t),-.026-.115*t,.205+.439*t-.032*smooth(.85,1,t)),.061-.030*t,cfg['primary_rows'] if detailed else 4,cfg['primary_sides'] if detailed else 4,t,'primary',side)
   if detailed:
-   for j in range(11):
-    t=j/10;outer.feather(bpoint(-.045+.055*t,.047-.018*t,.1*t),bpoint(.226+.057*t,.035-.055*t,.142+.26*t),.041-.010*t,cfg['cover_rows'],cfg['cover_sides'],t*.58,'hand_covert',side,support=lambda x,z:wing_top(P['outer_profile'],x,z)+.001)
-  parts.extend([obj('gull_wing_'+str(i)+'_mesh',inner,wing),obj('gull_hand_'+str(i)+'_mesh',outer,hand)])
+   for j in range(19):
+    t=j/18;outer.feather(bpoint(-.045+.055*t,.047-.018*t,.1*t),bpoint(.226+.057*t,.035-.055*t,.142+.26*t),.028-.006*t,cfg['cover_rows'],cfg['cover_sides'],t*.58,'hand_covert',side,support=lambda x,z:wing_top(P['outer_profile'],x,z)+.001)
+  if detailed:
+   # Локоть делит несущую поверхность на плечо и предплечье. Перья перекрывают линию сгиба.
+   elbow_pos=(-.095,.069,side*.265)
+   elbow=empty('gull_elbow_'+str(i),wing,elbow_pos)
+   hand.parent=elbow;hand.location=xyz(tuple(a-b for a,b in zip((-.128,.105,side*.51),elbow_pos)))
+   upper,forearm=Builder(),Builder()
+   for target,is_outer in [(upper,False),(forearm,True)]:
+    chosen=[face for face in inner.f if (sum(abs(inner.v[v][2]) for v in face)/len(face)>.265)==is_outer]
+    indices=sorted(set(v for face in chosen for v in face));mapping={v:j for j,v in enumerate(indices)}
+    target.v=[tuple(a-b for a,b in zip(inner.v[v],elbow_pos)) if is_outer else inner.v[v] for v in indices]
+    target.f=[tuple(mapping[v] for v in face) for face in chosen]
+    target.uv=[inner.uv[v] for v in indices];target.col=[inner.col[v] for v in indices];target.rough=[inner.rough[v] for v in indices]
+    target.features=inner.features if not is_outer else [];target.slot=inner.slot
+   parts.extend([obj('gull_wing_'+str(i)+'_mesh',upper,wing),obj('gull_elbow_'+str(i)+'_mesh',forearm,elbow),obj('gull_hand_'+str(i)+'_mesh',outer,hand)])
+  else:
+   parts.extend([obj('gull_wing_'+str(i)+'_mesh',inner,wing),obj('gull_hand_'+str(i)+'_mesh',outer,hand)])
  return root,parts
 
 def bake(parts):
@@ -195,7 +213,7 @@ def main():
   bpy.context.view_layer.update();rec=[];points=[]
   for o in parts:
    o.data.calc_loop_triangles();points.extend(unxyz(o.matrix_world@v.co) for v in o.data.vertices);rec.append({'name':o.name,'parent':o.parent.name,'vertices':len(o.data.vertices),'tris':len(o.data.loop_triangles),'features':json.loads(o['features'])})
-  if lod=='lod0':assert 40000<=sum(r['tris'] for r in rec)<=50000
+  if lod=='lod0':assert .8*P['target_triangles']<=sum(r['tris'] for r in rec)<=P['target_triangles']
   reports.append({'lod':lod,'meshes':rec,'tris':sum(r['tris']for r in rec),'bounds':[np.min(points,axis=0).tolist(),np.max(points,axis=0).tolist()]})
   bpy.ops.object.select_all(action='DESELECT');root.select_set(True)
   for o in root.children_recursive:o.select_set(True)
@@ -208,4 +226,10 @@ def main():
   o.hide_render=True
   if o.name!='Gull_LOD1':o.name=o.name.removesuffix('.001')+'__LOD1'
  bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(STAGE/'gull-remaster.blend'));OUT.joinpath('source-manifest.json').write_text(json.dumps(reports,indent=2)+'\n');print('BUDGET',[(r['lod'],r['tris'],r['bounds']) for r in reports])
-if __name__=='__main__':main()
+if __name__=='__main__':
+ if '--geometry-report' in sys.argv:
+  bpy.ops.wm.read_factory_settings(use_empty=True)
+  _,parts=build('lod0')
+  for part in parts:part.data.calc_loop_triangles()
+  print('GEOMETRY',sum(len(part.data.loop_triangles) for part in parts),[(part.name,len(part.data.loop_triangles)) for part in parts])
+ else:main()

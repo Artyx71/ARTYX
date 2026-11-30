@@ -53,20 +53,38 @@ def reef_coral(detailed, seed=31, *, enhanced=False):
             return (1 + 0.075 * sin(5 * angle + phase),
                     0.003 * size * sin(6 * angle + phase) if row in (3, 4, 5) else 0)
 
-        mesh.tube(rows, 13 if enhanced else 9 if detailed else 3, closed=False, axis=direction, contour=crown)
-        if not extended:
+        mesh.tube(rows, 18 if enhanced else 9 if detailed else 3, closed=False, axis=direction, contour=crown)
+        if not (extended or enhanced):
             return
         tangent = direction.cross(Vector((1, 0, 0))).normalized()
         second = direction.cross(tangent)
+        if enhanced:
+            # Известковые септы поднимаются от дна чашечки к складкам венчика.
+            for septum in range(12):
+                angle = septum * tau / 12 + phase / 6
+                side = cos(angle) * tangent + sin(angle) * second
+                points = [
+                    (0.092, 0.01, 0.003),
+                    (0.117, 0.037, 0.0035),
+                    (0.128, 0.052, 0.002),
+                    (0.132, 0.060, 0.0008),
+                ]
+                mesh.tube([section(origin + size*(h*direction+r*side), width*size, width*size*.63, "b8ab92")
+                           for h,r,width in points], 4, closed=False)
+        if not extended:
+            return
         for ray in range(6):
             angle = ray * tau / 6 + phase
             side = cos(angle) * tangent + sin(angle) * second
             start = origin + size * (0.122 * direction + 0.036 * side)
             elbow = origin + size * (0.174 * direction + 0.068 * side)
             end = origin + size * (0.162 * direction + (0.090 + 0.013 * sin(angle * 2)) * side)
+            first_vertex = len(mesh.points)
             mesh.tube((section(start, 0.0045 * size, 0.005 * size, "d3c7ae"),
                        section(elbow, 0.003 * size, 0.004 * size, "e1d8c1"),
                        section(end, 0.0007, 0.001, "e8ddc3")), 3, closed=False)
+            if enhanced:
+                mesh.polyp(first_vertex, start)
 
     def branch(origin, direction, length, radius, depth, side_angle):
         bend = Vector((cos(side_angle), 0.14, sin(side_angle)))
@@ -123,9 +141,9 @@ def sponge(detailed, vase, *, enhanced=False):
         height = (1.26 if vase else 0.91) * rng.uniform(0.76, 1.06) * (1 - 0.47 * index / count)
         setback = (0.26 if vase else 0.31) * (index > 0)
         max_width = 1.02 if vase else 0.69
-        outer_rings = (31 if vase else 17) if enhanced else (23 if vase else 14) if detailed else (6 if vase else 4)
-        inner_rings = (22 if vase else 11) if enhanced else (15 if vase else 9) if detailed else (4 if vase else 2)
-        sides = (54 if vase else 28) if enhanced else (42 if vase else 22) if detailed else (9 if vase else 5)
+        outer_rings = (44 if vase else 25) if enhanced else (23 if vase else 14) if detailed else (6 if vase else 4)
+        inner_rings = (27 if vase else 17) if enhanced else (15 if vase else 9) if detailed else (4 if vase else 2)
+        sides = (72 if vase else 36) if enhanced else (42 if vase else 22) if detailed else (9 if vase else 5)
 
         def point(t):
             bend = setback + (0.118 if vase else 0.074) * t * t
@@ -162,15 +180,16 @@ def sponge(detailed, vase, *, enhanced=False):
         mesh.tube(rows, sides, closed=False, axis=(0, 1, 0), contour=rim)
         if enhanced:
             # Боковые устья имеют низкую неровную кромку и тёмную внутреннюю стенку.
-            for opening in range(6 if vase else 3):
+            openings = 30 if vase else 15
+            for opening in range(openings):
                 angle = azimuth + opening * 2.39996 + .7
-                fraction = .27 + .46 * opening / (5 if vase else 2)
+                fraction = .20 + .66 * opening / (openings - 1)
                 radial = Vector((cos(angle), 0, -sin(angle)))
                 normal = Vector((cos(angle), .08, -sin(angle))).normalized()
                 contour, rise = rim(angle, fraction * (outer_rings - 1))
                 width = wall_radius(fraction) * contour
                 root = point(fraction) + Vector((radial.x * width, rise, radial.z * width * .91))
-                rim_size = radius * (.096 if vase else .13)
+                rim_size = radius * (.067 if vase else .096) * (.77 + .36*abs(sin(3.1*opening + azimuth)))
                 mesh.tube([section(root + normal * (rim_size * height_part), rim_size * aperture,
                                    rim_size * aperture * .76, tone)
                            for height_part, aperture, tone in ((-.28, 1.14, "aa9a80"), (.21, 1.03, "baaa8f"),
@@ -222,17 +241,26 @@ def gorgonian(detailed, _, *, enhanced=False):
                       contour=(lambda a, row: (1+.12*cos(4*a+phase+.24*row), 0)) if enhanced else None)
             if not detailed:
                 continue
-            for polyp in range(4):
-                u = 0.38 + polyp * 0.16
+            for polyp in range(5 if enhanced else 4):
+                u = 0.30 + polyp * .15 if enhanced else 0.38 + polyp * 0.16
                 center = shoot(u)
                 lift = Vector((hand * (0.40 + 0.04 * polyp), 0.74, (-1) ** polyp * 0.36)).normalized()
                 if enhanced:
                     mesh.tube((section(center, .0037, .0047, "9e755e"),
                                section(center + lift * .015, .0046, .0055, "b68c72"),
-                               section(center + lift * .029, .0063, .0060, "dab093"),
+                               section(center + lift * .031, .0068, .0066, "dab093"),
+                               section(center + lift * .026, .0044, .0042, "be9778"),
                                section(center + lift * .024, .0016, .0021, "805649")),
                               9, closed=False, axis=lift,
                               contour=lambda a, row: (1 + .14 * sin(8*a+phase), .0024 * sin(8*a+phase) if row==2 else 0))
+                    for lobe in range(4 if polyp % 2 == 0 else 0):
+                        spread = Vector((cos(lobe*pi/2 + phase), 0, sin(lobe*pi/2 + phase)))
+                        base = center + lift*.028 + spread*.0048
+                        first_vertex = len(mesh.points)
+                        mesh.tube((section(base, .0017, .0019, "c6a484"),
+                                   section(base + lift*.004 + spread*.003, .0013, .0015, "dcb297"),
+                                   section(base + lift*.006 + spread*.005, .0005, .0006, "ebc5a9")), 3, closed=False)
+                        mesh.polyp(first_vertex, base)
                 else:
                     mesh.tube((section(center, .0037, .0048, "a68069"),
                                section(center + lift * .017, .0043, .0056, "c59a7f"),
@@ -259,7 +287,7 @@ def anemone(detailed, _, *, enhanced=False):
         crown = tuple(crown[i] for i in (0, 2, 4, 6, 9))
     mesh.tube(crown, 40 if enhanced else 26 if detailed else 9, closed=False, axis=(0, 1, 0),
               contour=lambda a, row: (1 + .083 * sin(7 * a + row * .43), .004 * sin(5 * a + row * .18)))
-    count = 72 if detailed else 18
+    count = 96 if enhanced else 72 if detailed else 18
     for i in range(count):
         fraction = i / count
         azimuth = i * 2.39996 + rng.uniform(-0.06, 0.06)
@@ -268,7 +296,7 @@ def anemone(detailed, _, *, enhanced=False):
         height = (0.103 + 0.102 * tier) * rng.uniform(0.77, 1.14)
         reach = (0.09 - 0.043 * tier) * rng.uniform(0.9, 1.28)
         sections = []
-        rows = 9 if enhanced else 7 if detailed else 3
+        rows = 12 if enhanced else 7 if detailed else 3
         for row in range(rows):
             t = row / (rows-1)
             r = start_radius + reach * (0.54 * t + 0.46 * sin(0.5 * pi * t))
@@ -280,7 +308,7 @@ def anemone(detailed, _, *, enhanced=False):
                 a += .09 * sin(pi*t)*sin(i*4.2+t*6)
             tone = "ac8878" if t < 0.29 else ("c9aa93" if t < 0.75 else "dfc0a7")
             sections.append(section((0.014 + r * cos(a), y, 0.012 + r * sin(a)), width, width * 0.95, tone))
-        mesh.tube(sections, 7 if enhanced else 5 if detailed else 3, closed=False,
+        mesh.tube(sections, 8 if enhanced else 5 if detailed else 3, closed=False,
                   contour=(lambda a,row: (1+.105*sin(a*3+.44*row+i*.25), 0)) if enhanced else None)
     if enhanced:
         # Радиальные тяжи мягкой ткани окружают отверстие орального диска.
@@ -310,7 +338,7 @@ def brittle_star(detailed, _, *, enhanced=False):
         azimuth = arm * tau / 5 + rng.uniform(-0.1, 0.1)
         phase = rng.uniform(0, tau)
         length = rng.uniform(0.34, 0.41)
-        rows = 27 if detailed else 9
+        rows = 31 if enhanced else 27 if detailed else 9
         body = []
         for row in range(rows):
             t = row / (rows - 1)
@@ -335,10 +363,16 @@ def brittle_star(detailed, _, *, enhanced=False):
                 tip = section(point + offset*1.8+Vector((0,.004,0)), .00045, .0006, "d2a084")
                 if enhanced:
                     joint = section(point + offset*1.19+Vector((0,.004,0)), width*.19, width*.22, "bc825f")
-                    mesh.tube((root, joint, tip), 5, closed=False)
+                    mesh.tube((root, joint, tip), 7, closed=False)
+                    spine = -1 if row % 4 == 0 else 1
+                    base = point + offset*.73 + Vector((cos(angle), .12, sin(angle)))*(spine*.005)
+                    mesh.tube((section(base, width*.17, width*.21, "ac7859"),
+                               section(base + offset*.5 + Vector((0,.004,0)), width*.13, width*.14, "c5916b"),
+                               section(base + offset*(.85+.13*spine) + Vector((0,.012,0)), .00045, .0006, "d2a084")),
+                              5, closed=False)
                 else:
                     mesh.tube((root, tip), 4, closed=False)
-        mesh.tube(body, 7 if detailed else 4, closed=False)
+        mesh.tube(body, 9 if enhanced else 7 if detailed else 4, closed=False)
         ray = Vector((cos(azimuth), 0, sin(azimuth)))
         if detailed:
             shield = (section(ray * 0.019 + Vector((0, 0.057, 0)), 0.005, 0.003, "bc8e70"),

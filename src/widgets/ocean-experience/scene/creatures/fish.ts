@@ -313,18 +313,38 @@ export function fishMaterial(swim: { value: number }, cod = false, options?: Fis
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.uSwim = swim;
 		const instanceIndex = options?.stableIndex ? "faunaIndex" : "float(gl_InstanceID)";
+		const cadence = cod ? "6.15" : "9.65";
+		const bendStart = cod ? "-.21" : ".012";
+		const amplitude = cod ? ".127" : ".098";
 		shader.vertexShader =
 			"uniform float uSwim; attribute float scaleMask; varying vec3 vFishSkin; varying float vScaleMask;\n" +
 			(options?.stableIndex ? "attribute float faunaIndex;\n" : "") +
 			shader.vertexShader.replace(
-				"#include <begin_vertex>",
-				`#include <begin_vertex>
-				vFishSkin=position; vScaleMask=scaleMask;
+				"#include <beginnormal_vertex>",
+				`#include <beginnormal_vertex>
+				// Боковая волна идёт от оси корпуса к стеблю и только затем к хвостовому плавнику.
 				float phase=fract(sin(${instanceIndex}*45.71+1.3)*1918.41)*6.2832;
-				float s=smoothstep(-.19,.61,position.x);
-				transformed.z += s*.113*sin(uSwim*(5.9+.5*sin(phase))+phase-3.4*position.x);
-				transformed.x -= .023*s*(1.-cos(1.5*position.x))*abs(sin(uSwim*5.9+phase));`,
-			);
+				float effort=.82+.18*sin(.67*uSwim+phase);
+				float stroke=uSwim*(${cadence}+.53*cos(phase))+phase;
+				float wave=stroke-position.x*4.6;
+				float reach=.616-(${bendStart});
+				float t=clamp((position.x-(${bendStart}))/reach,0.,1.);
+				float taper=${amplitude}*effort*pow(t,.8);
+				float envelope=t*taper;
+				float waveSin=sin(wave);
+				float slope=1.8*taper*waveSin/reach-4.6*envelope*cos(wave);
+				float c=inversesqrt(1.+slope*slope), s=slope*c;
+				mat2 tailTurn=mat2(c,s,-s,c);
+				objectNormal.xz=tailTurn*objectNormal.xz;
+				#ifdef USE_TANGENT
+					objectTangent.xz=tailTurn*objectTangent.xz;
+				#endif`,
+			).replace("#include <begin_vertex>", `#include <begin_vertex>
+				vFishSkin=position; vScaleMask=scaleMask;
+				// Угол локального сечения сохраняет толщину тела, хвост слегка укорачивает проекцию оси.
+				transformed.xz+=tailTurn*vec2(0.,position.z)-vec2(0.,position.z);
+				transformed.z+=envelope*waveSin;
+				transformed.x-=t*.016*waveSin*waveSin;`);
 		if (options?.authored) return;
 		shader.fragmentShader =
 			"varying vec3 vFishSkin; varying float vScaleMask;\n" +
@@ -365,7 +385,7 @@ export function fishMaterial(swim: { value: number }, cod = false, options?: Fis
 				);
 	};
 	material.customProgramCacheKey = () =>
-		options?.authored ? "authored-fish-motion" :
+		options?.authored ? `authored-fish-motion-${cod ? "cod" : "herring"}` :
 			`${cod ? "cod" : "herring"}-scales${options?.stableIndex ? "-index" : ""}`;
 	return material;
 }

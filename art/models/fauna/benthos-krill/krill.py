@@ -5,6 +5,7 @@ from surface import Surface, section
 
 def detailed_krill(*, enhanced=False):
     mesh = Surface()
+    paddles = []
     # Рострум, щит и шесть отдельных брюшных пластин образуют общий несущий профиль.
     carapace = (
         ((-0.514, 0.130, 0), 0.009, 0.009, "896354"),
@@ -48,6 +49,7 @@ def detailed_krill(*, enhanced=False):
             continue
         for side in (-1, 1):
             start = (midpoint[0] - 0.015, midpoint[1] - radius * 0.78, side * radius * 0.36)
+            first_vertex = len(mesh.points)
             elbow = (start[0]+.025,start[1]-.044,side*.053)
             end = (start[0]+.052,start[1]-.071+.007*index,side*.076)
             swimming = (section(start, .009, .008, "a28074"),
@@ -55,7 +57,24 @@ def detailed_krill(*, enhanced=False):
             if enhanced:
                 arch = (elbow[0]+.013, elbow[1]-.013, elbow[2]+side*.008)
                 swimming = (*swimming[:2], section(arch, .0062, .0129, "d3b29f"), swimming[2])
-            mesh.tube(swimming, 5 if enhanced else 4, closed=False)
+            mesh.tube(swimming, 8 if enhanced else 4, closed=False)
+            if enhanced:
+                # Две плавательные ветви и бахрома щетинок расширяют рабочий гребок.
+                for branch in (-1, 1):
+                    joint = (elbow[0]+.012, elbow[1]-.007, elbow[2]+branch*side*.009)
+                    tip = (end[0]+.016, end[1]+branch*.005, end[2]+branch*side*.015)
+                    mesh.tube((section(elbow,.007,.008,"bc967f"),
+                               section(joint,.0055,.009,"d1b19d"),
+                               section(tip,.0011,.0024,"d9ba9e")), 7, closed=False)
+                    for bristle in range(7):
+                        t=(bristle+.6)/8
+                        base = tuple(a+(b-a)*t for a,b in zip(joint,tip))
+                        mid = (base[0]+.006, base[1]-.008, base[2]+branch*side*.005)
+                        finish = (mid[0]+.007,mid[1]-.009,mid[2]+branch*side*.003)
+                        mesh.tube((section(base,.0009,.001,"c6a595"),
+                                   section(mid,.00065,.0007,"d6b79e"),
+                                   section(finish,.0002,.00023,"dbc2a6")), 3, closed=False)
+                paddles.append((first_vertex, len(mesh.points), (start[0], start[1], index+1)))
 
     for side in (-1, 1):
         # Выступающий глаз, членистая антенна и пять ножек кормовой корзины.
@@ -111,7 +130,13 @@ def detailed_krill(*, enhanced=False):
             section((0.560, 0.014, 0), 0.001, 0.002, "c6b3a0"),
         ), 7 if enhanced else 5, closed=False,
     )
-    return mesh.object("krill_lod0", 0.41)
+    obj = mesh.object("krill_lod0", 0.41)
+    if enhanced:
+        joints = obj.data.attributes.new("_pleopod", "FLOAT_VECTOR", "POINT")
+        for lo, hi, control in paddles:
+            for vertex in range(lo, hi):
+                joints.data[vertex].vector = control
+    return obj
 
 
 def distant_krill():

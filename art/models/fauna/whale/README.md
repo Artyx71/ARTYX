@@ -1,3 +1,27 @@
+# Горбач · FAUNA-V2
+
+Текущий LOD 0 содержит 317 256 треугольников после выборочной детализации. Геометрические складки локализованы у основания грудных плавников, у окончания горловых складок и хвостового стебля. Обновлены сечения плавников, физическая кромка и формы бугорков. LOD 1 и LOD 2 сохраняют прежние значения.
+
+В `.blend` и GLB сохранён семикостный позвоночник с весами поверхности корпуса. Runtime привязывает SkinnedMesh к той же цепи, прикрепляет спинной плавник и хвост к осевым костям. Фаза сгиба запаздывает к хвосту, а амплитуда уменьшается на свободном ходу. Крен и асимметрия грудных плавников следуют кривизне существующего мирового маршрута. Исходные часы прохода и звуковые события сохраняются.
+
+При Meshopt-квантизации восстановление координат skinned-меша учитывает inverse bind matrices. Контракт проверяется реальным FaunaLoader, нормализованными весами, семью костями и конечностью деформированных точек в четырёх позах. Нейтральные Blender-кадры и позы восстановлены из матриц действующего runtime. Доказательства находятся в `review/FAUNA-V2/whale/`.
+
+```sh
+whale_output=review/FAUNA-V2/whale
+whale_modules=/home/artyx/.npm/_npx/d659fe5fabadba55/node_modules
+whale_blender=/home/artyx/.local/share/artyx-tools/blender-4.5.3-linux-x64/blender
+"$whale_blender" -b -t 2 --python-exit-code 1 -P art/models/fauna/whale/build_whale.py -- --staging "$whale_output/staging" --output "$whale_output"
+node art/models/fauna/whale/encode_detail.mjs "$whale_modules" "$whale_output"
+node art/models/fauna/whale/verify_detail.mjs "$whale_modules" "$whale_output"
+node --experimental-strip-types art/models/fauna/whale/verify_motion.mjs "$whale_output"
+"$whale_blender" -b -t 2 --python-exit-code 1 -P art/models/fauna/whale/render_motion.py
+ARTYX_GLTF_MODULES="$whale_modules" ARTYX_WHALE_EVIDENCE="$PWD/$whale_output" node --experimental-strip-types art/models/fauna/whale/sample_clearance.mjs lod0
+```
+
+Первые before-кадры требуют сохранённый plain-экспорт принятого LOD 0 на 273 056 треугольников в `before/humpback-lod0-plain.glb`. Все кадры сняты без тумана, денойзера и постобработки, с одинаковой камерой и нейтральным светом. В renderer можно передать `--after-only` для пересъёмки новой геометрии.
+
+Исследование частоты гребков и движения опубликовано у [Gough et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8317509/), а роль грудных плавников и крена при манёвре описана у [Nemeth et al.](https://pubmed.ncbi.nlm.nih.gov/40827721/). Художественный цикл ARTYX использует эти наблюдения при сохранении постановочного темпа около 0,194 Гц.
+
 # Горбач · HF-04
 
 ## Дополнительная детализация по требованию владельца

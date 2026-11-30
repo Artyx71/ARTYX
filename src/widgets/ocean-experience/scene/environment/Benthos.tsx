@@ -42,14 +42,36 @@ function colonyMaterial(clock: Clock, source: MeshStandardMaterial) {
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.currentTime = clock;
 		shader.vertexShader =
-			"uniform float currentTime; attribute vec2 tissue; varying vec3 shellPoint; varying float poreDensity;\n" +
+			"uniform float currentTime; attribute vec3 tissue; attribute vec3 _polyp; varying vec3 shellPoint; varying float poreDensity;\n" +
 			shader.vertexShader.replace(
 				"#include <begin_vertex>",
 				`#include <begin_vertex>
 			shellPoint=position; poreDensity=tissue.y;
-			float phase=currentTime*.79+dot(instanceMatrix[3].xz,vec2(.41,.33))+position.y*3.7;
-			transformed.x+=tissue.x*(.048*sin(phase)+.014*sin(phase*2.6+position.z*8.));
-			transformed.z+=tissue.x*.032*cos(phase*.83+position.x*5.);`,
+			float offset=dot(instanceMatrix[3].xz,vec2(.41,.33));
+			float phase=currentTime*.79+offset;
+			if (tissue.z > 2.5) {
+				// У офиуры боковые лучи гребут парами, край луча изгибается с задержкой.
+				float span=length(position.xz);
+				vec2 ray=position.xz/max(.001,span);
+				float stroke=sin(phase*1.63-span*9.);
+				float side=ray.y;
+				transformed.xz+=tissue.x*vec2(.026*stroke*side*side,-.032*stroke*side);
+				transformed.y+=tissue.x*.015*smoothstep(-.3,.9,-stroke)*abs(side);
+				transformed.x+=.028*sin(phase*.36);
+			} else if (tissue.z > 1.5) {
+				// Актиния стягивает щупальца вокруг рта, удерживая основание на субстрате.
+				float close=smoothstep(.58,.99,sin(phase*.38));
+				transformed.xz-=.35*close*tissue.x*(position.xz-vec2(.014,.012));
+				transformed.y-=.065*close*tissue.x;
+				transformed.x+=.035*tissue.x*sin(phase+position.y*5.);
+			} else if (tissue.z > .5) {
+				float bend=phase-position.y*2.2;
+				transformed.xz+=tissue.x*vec2(.064*sin(bend),.032*cos(bend+.6));
+			}
+			if (_polyp.y > .001) {
+				float pulse=smoothstep(.48,1.,sin(phase*.91+dot(_polyp,vec3(7.1,4.1,8.3))));
+				transformed-=.53*pulse*(position-_polyp);
+			}`,
 			);
 		shader.fragmentShader =
 			"varying vec3 shellPoint; varying float poreDensity;\n" +
@@ -73,41 +95,45 @@ function colonyMaterial(clock: Clock, source: MeshStandardMaterial) {
 }
 
 const authoredForms = [
-	{ name: "coral_31", flex: .24, pores: .28 },
-	{ name: "coral_632", flex: .24, pores: .28 },
-	{ name: "gorgonian", flex: .43, pores: .25 },
-	{ name: "vase_sponge", flex: 0, pores: 1 },
-	{ name: "finger_sponge", flex: 0, pores: 1 },
-	{ name: "anemone", flex: 1, pores: .13 },
-	{ name: "brittle_star", flex: .11, pores: .11 },
+	{ name: "coral_31", motion: 0, pores: .28 },
+	{ name: "coral_632", motion: 0, pores: .28 },
+	{ name: "gorgonian", motion: 1, pores: .25 },
+	{ name: "vase_sponge", motion: 0, pores: 1 },
+	{ name: "finger_sponge", motion: 0, pores: 1 },
+	{ name: "anemone", motion: 2, pores: .13 },
+	{ name: "brittle_star", motion: 3, pores: .11 },
 ];
 
 
-function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
+function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldModels: Object3D) {
 	models.updateMatrixWorld(true);
-	const variants = authoredForms.map(({ name, flex, pores }) => {
-		const mesh = faunaPart(models, `${name}_lod0`);
+	fieldModels.updateMatrixWorld(true);
+	const variants = [models, fieldModels].flatMap((model, tier) => authoredForms.map(({ name, motion, pores }) => {
+		const mesh = faunaPart(model, `${name}_${tier === 0 ? "lod0" : "field"}`);
 		const geometry = geometryInLocalSpace(mesh);
 		geometry.computeBoundingBox();
 		const bounds = geometry.boundingBox!.clone().expandByScalar(.10);
 		const maxY = geometry.boundingBox!.max.y;
 		const positions = geometry.getAttribute("position");
-		const tissue = new Float32Array(positions.count * 2);
+		const tissue = new Float32Array(positions.count * 3);
+		if (!geometry.hasAttribute("_polyp"))
+			geometry.setAttribute("_polyp", new Float32BufferAttribute(new Float32Array(positions.count * 3), 3));
 		for (let i = 0; i < positions.count; i++) {
 			const y = positions.getY(i);
 			const span = name === "brittle_star"
 				? MathUtils.smoothstep(Math.hypot(positions.getX(i), positions.getZ(i)), .07, .43)
 				: MathUtils.smoothstep(y, name === "anemone" ? .34 : .04, maxY);
-			tissue[2 * i] = flex * span;
-			tissue[2 * i + 1] = pores;
+			tissue[3 * i] = span;
+			tissue[3 * i + 1] = pores;
+			tissue[3 * i + 2] = motion;
 		}
-		geometry.setAttribute("tissue", new Float32BufferAttribute(tissue, 2));
+		geometry.setAttribute("tissue", new Float32BufferAttribute(tissue, 3));
 		return { name, geometry, bounds, material: colonyMaterial(clock, mesh.material) };
-	});
+	}));
 	const placements = variants.map(() => [] as Placement[]);
 
 	const rng = random(9873);
-	for (const [cx, cz, size] of gardens) {
+	for (const [gardenIndex, [cx, cz, size]] of gardens.entries()) {
 		const count = balanced ? 9 : 15;
 		const rotation = rng() * tau;
 		for (let i = 0; i < count; i++) {
@@ -120,7 +146,7 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
 					? i === 0
 						? Math.abs(Math.round(cx)) % 3
 						: i - 1
-					: Math.floor(rng() * variants.length);
+					: Math.floor(rng() * authoredForms.length);
 			const object = new Object3D();
 			const scale = size * (i === 0 ? 1.49 : 0.44 + rng() * 0.86);
 			object.position.set(x, floorHeight(x, z) - 0.055 + (index === 6 ? 0.075 : 0), z);
@@ -131,9 +157,12 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
 				scale * (0.85 + 0.27 * rng()),
 			);
 			object.updateMatrix();
-			const variant = variants[index];
+			// Выбор фиксирован для каждого растения и сохраняется на всём маршруте.
+			const hero = i === 0 || (gardenIndex < 3 && i < 5);
+			const variantIndex = index + (hero ? 0 : authoredForms.length);
+			const variant = variants[variantIndex];
 			const bounds = variant.bounds.clone().applyMatrix4(object.matrix);
-			placements[index].push({
+			placements[variantIndex].push({
 				matrix: object.matrix, bounds, center: bounds.getCenter(new Vector3()), localBounds: variant.bounds,
 				triangles: (variant.geometry.index?.count ?? 0) / 3,
 			});
@@ -143,8 +172,9 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
 	group.name = "Cold-water coral gardens";
 	const batches = variants.map(({ name, geometry, material }, i) => {
 		const mesh = new InstancedMesh(geometry, material, placements[i].length);
-		mesh.name = `${name} LOD 0`;
+		mesh.name = `${name} fixed-${i < authoredForms.length ? "hero" : "field"}`;
 		mesh.userData.lod = 0;
+		mesh.userData.detailRole = i < authoredForms.length ? "hero" : "field";
 		mesh.instanceMatrix.setUsage(DynamicDrawUsage);
 		mesh.frustumCulled = false;
 		mesh.receiveShadow = true;
@@ -214,8 +244,8 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D) {
 }
 
 export default function Benthos({ balanced, time, position }: { balanced: boolean; time: Clock; position: number }) {
-	const [close] = useLoader(FaunaLoader, seabedFaunaLodPaths);
-	const field = useMemo(() => colonyField(balanced, time, close.scene), [balanced, time, close]);
+	const [close, compact] = useLoader(FaunaLoader, seabedFaunaLodPaths);
+	const field = useMemo(() => colonyField(balanced, time, close.scene, compact.scene), [balanced, time, close, compact]);
 	useEffect(() => () => field.dispose(), [field]);
 	const visible = position > 2.55;
 	useFrame(({ camera, gl, scene }) => {

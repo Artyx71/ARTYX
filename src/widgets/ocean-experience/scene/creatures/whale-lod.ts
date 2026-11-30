@@ -1,6 +1,7 @@
-import { type Material, Mesh, MeshStandardMaterial, type Object3D } from "three";
+import { type Material, Matrix4, Mesh, MeshStandardMaterial, type Object3D, SkinnedMesh } from "three";
 import { geometryInLocalSpace } from "../assets/fauna-loader";
-import { type makeWhale, setWhaleBodyMorphs, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
+import { type makeWhale, setWhaleFlukeMorph, whaleSkin } from "./anatomy";
+import { bindWhaleSpine } from "./whale-motion";
 
 export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object3D, clock: { value: number }) {
 	whale.group.updateMatrixWorld(true);
@@ -23,7 +24,15 @@ export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object
 		target.geometry.dispose();
 		for (const material of Array.isArray(target.material) ? target.material : [target.material]) replaced.add(material);
 		const geometry = geometryInLocalSpace(source, target);
-		if (target === whale.hull) setWhaleBodyMorphs(geometry);
+		if (source instanceof SkinnedMesh) {
+			// Квантизация skinned GLB хранит восстановление метров в inverse bind matrices.
+			const rest = new Matrix4().copy(source.bindMatrixInverse)
+				.multiply(source.skeleton.bones[0].matrixWorld)
+				.multiply(source.skeleton.boneInverses[0])
+				.multiply(source.bindMatrix);
+			const local = new Matrix4().copy(target.matrixWorld).invert().multiply(source.matrixWorld);
+			geometry.applyMatrix4(local.clone().multiply(rest).multiply(local.invert()));
+		}
 		if (whale.lobes.includes(target)) setWhaleFlukeMorph(geometry);
 		geometry.computeBoundingSphere();
 		const material = materials.get(source.material) ?? whaleSkin(clock, source.material);
@@ -34,9 +43,11 @@ export function bindWhaleLod0(whale: ReturnType<typeof makeWhale>, model: Object
 	}
 	for (const material of replaced) material.dispose();
 	for (const crease of whale.mouthCreases) crease.visible = false;
+	const disposeSpine = bindWhaleSpine(whale);
 	whale.group.userData.lod = 0;
 	return {
 		dispose() {
+			disposeSpine();
 			for (const [, target] of targets)
 				target.geometry.dispose();
 			for (const crease of whale.mouthCreases) {

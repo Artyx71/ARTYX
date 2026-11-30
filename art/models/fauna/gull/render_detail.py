@@ -5,6 +5,9 @@ ART=pathlib.Path(__file__).resolve().parent;ROOT=ART.parents[3]
 OUT=pathlib.Path(sys.argv[sys.argv.index('--evidence')+1]);OUT.mkdir(parents=True,exist_ok=True)
 BEFORE=pathlib.Path(sys.argv[sys.argv.index('--before')+1]);AFTER=pathlib.Path(sys.argv[sys.argv.index('--after')+1])
 records=[]
+MOTION=json.loads(pathlib.Path(sys.argv[sys.argv.index('--motion-poses')+1]).read_text()) if '--motion-poses' in sys.argv else None
+PHASES=sys.argv[sys.argv.index('--phases')+1].split(',') if '--phases' in sys.argv else ['up','down']
+VIEWS=sys.argv[sys.argv.index('--views')+1].split(',') if '--views' in sys.argv else ['three-quarter','under-sky','wing-detail']
 
 def xyz(p):return (p[0],-p[2],p[1])
 def quat(rx,ry,rz):
@@ -25,10 +28,13 @@ for tag,path in [('before',BEFORE),('after',AFTER)]:
  for name,p,power,size in [('Ключ',(-3,5,4),330,5),('Заполнение',(3,2,-3),220,4)]:
   data=bpy.data.lights.new(name,'AREA');data.energy=power;data.shape='DISK';data.size=size;o=bpy.data.objects.new(name,data);scene.collection.objects.link(o);o.location=xyz(p);o.rotation_euler=(-o.location).to_track_quat('-Z','Y').to_euler()
  data=bpy.data.cameras.new('Камера');cam=bpy.data.objects.new('Камера',data);scene.collection.objects.link(cam);scene.camera=cam;data.type='ORTHO'
- for phase in ['up','down']:
-  pose(objects,phase)
+ for phase in PHASES:
+  if MOTION:
+   for name,angles in MOTION[tag][phase].items():
+    o=objects[name];o.rotation_mode='QUATERNION';o.rotation_quaternion=quat(*angles)
+  else:pose(objects,phase)
   for view,(p,target,scale)in views.items():
-   if view not in ['three-quarter','under-sky','wing-detail']:continue
+   if view not in VIEWS:continue
    if '--detail-only' in sys.argv and view!='wing-detail':continue
    if phase!='glide'and view in ['head','distance']:continue
    if '--draft'in sys.argv and view=='distance':continue
@@ -42,5 +48,5 @@ for tag,path in [('before',BEFORE),('after',AFTER)]:
    cam.data.ortho_scale=scale;cam.rotation_euler=(focus-cam.location).to_track_quat('-Z','Y').to_euler();scene.render.filepath=str(OUT/f'{"draft-"if "--draft"in sys.argv else ""}{tag}-{phase}-{view}.png')
    if tag!='before' or not pathlib.Path(scene.render.filepath).exists():bpy.ops.render.render(write_still=True)
 
-OUT.joinpath('studio-settings.json').write_text(json.dumps({'samples':24,'threads':2,'device':'CPU','fog':False,'compositor':False,'denoise':False,'viewTransform':'Standard','resolution':[1000,700],'phases':['up','down'],'views':{k:v for k,v in views.items() if k in ['three-quarter','under-sky','wing-detail']}},indent=2))
+OUT.joinpath('studio-settings.json').write_text(json.dumps({'samples':24,'threads':2,'device':'CPU','fog':False,'compositor':False,'denoise':False,'viewTransform':'Standard','resolution':[1000,700],'phases':PHASES,'views':{k:v for k,v in views.items() if k in VIEWS}},indent=2))
 OUT.joinpath('render.exit').write_text('0\n')

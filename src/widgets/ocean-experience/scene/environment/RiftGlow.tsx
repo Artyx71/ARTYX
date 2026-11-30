@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from "react";
 import { useLoader } from "@react-three/fiber";
 import {
-	AdditiveBlending, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4,
+	AdditiveBlending, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry,
 	MeshStandardMaterial, type Object3D, UniformsLib, UniformsUtils,
 } from "three";
 
 import { useClockUniform } from "./optics";
 import { FaunaLoader, faunaPart, geometryInLocalSpace, seabedFaunaLodPaths } from "../assets/fauna-loader";
+import { krillMotion } from "./krill-motion";
 
 type Clock = {value:number};
 
@@ -57,11 +58,6 @@ function krillGeometry(root: Object3D) {
 	root.updateMatrixWorld(true);
 	const source = faunaPart(root, "krill_lod0");
 	const local = geometryInLocalSpace(source);
-	// В разломе течение направлено вдоль Z, размеры экземпляра заданы для прежнего ракурса.
-	const scale = .323;
-	const transform = new Matrix4().makeRotationY(Math.PI / 2).multiply(new Matrix4().makeScale(scale, scale, scale));
-	transform.setPosition(0, 0, -.089);
-	local.applyMatrix4(transform);
 	const geometry = new InstancedBufferGeometry();
 	geometry.setIndex(local.index);
 	for (const [name, attribute] of Object.entries(local.attributes))
@@ -116,7 +112,8 @@ export function RiftGlow({time}:{time:Clock}) {
 		<mesh name="Rift Antarctic krill LOD 0" geometry={school} frustumCulled={false}>
 			<shaderMaterial ref={bindClock} side={DoubleSide} vertexColors fog uniforms={uniforms}
 				vertexShader={`#include <fog_pars_vertex>
-					uniform float time; attribute vec4 shoal; varying vec3 scales; ${flow}
+					uniform float time; attribute vec4 shoal; attribute vec3 _pleopod; varying vec3 scales;
+					${flow} ${krillMotion}
 					void main(){
 						float phase=6.283*step(.64,shoal.w)*.47+shoal.x*1.03+time*.092+.27*sin(time*.047+shoal.y);
 						float z=-8.3+8.6*sin(phase)+(shoal.y-.5)*3.3;
@@ -126,10 +123,10 @@ export function RiftGlow({time}:{time:Clock}) {
 						float dz=8.6*cos(phase),dx=sway*dz-1.35*sin(phase);
 						vec3 forward=normalize(vec3(dx,.15*cos(phase+shoal.z)*dz,dz));
 						vec3 across=normalize(cross(vec3(0,1,0),forward));vec3 up=cross(forward,across);
-						vec3 fish=position*(.72+shoal.z*.68);
-						fish.x+=.056*smoothstep(.0,.24,-position.z)*sin(time*(7.+2.*shoal.w)+shoal.y*73.+position.z*15.);
+						vec3 local=krillPose(position,_pleopod,time*(31.+5.*shoal.w)+shoal.y*73.);
+						vec3 fish=(.323*vec3(local.z,local.y,-local.x)+vec3(0.,0.,-.089))*(.72+shoal.z*.68);
 						vec3 p=vec3(x,y,z)+across*fish.x+up*fish.y+forward*fish.z;
-						vec3 n=normalize(mat3(across,up,forward)*normal);
+						vec3 n=normalize(mat3(across,up,forward)*vec3(normal.z,normal.y,-normal.x));
 						float reflected=pow(max(0.,dot(n,normalize(normalize(cameraPosition-p)+vec3(-.77,.36,-.12)))),10.);
 						float band=exp(-.48*pow(x-glowX(z,time),2.)-.5*pow(y-glowY(z,time),2.));
 						scales=color.rgb*(.22+.43*band)+vec3(.24,.68,.50)*(band*reflected);

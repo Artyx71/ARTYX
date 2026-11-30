@@ -12,6 +12,8 @@ from mathutils import Vector
 p=argparse.ArgumentParser();p.add_argument('--out',required=True);p.add_argument('--evidence',required=True)
 a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 root=Path(__file__).resolve().parent;out=Path(a.out).resolve();evidence=Path(a.evidence).resolve()
+sys.path.insert(0, str(root))
+from pulse import pulse_scale, pulse_weights
 out.mkdir(parents=True,exist_ok=True);evidence.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene;scene.unit_settings.system='METRIC'
@@ -134,23 +136,26 @@ def profile_sample(index):
 
 def shell(lod):
     obj=Mesh('gelatinous_umbrella','mesoglea','shell',2)
-    around=144 if lod==0 else 20
-    profile=[profile_sample(i/3) for i in range(61)] if lod==0 else [PROFILE[i] for i in [0,2,4,6,8,9,10,11,12,14,16,18,20]]
+    around=192 if lod==0 else 20
+    profile=[profile_sample(i/4) for i in range(81)] if lod==0 else [PROFILE[i] for i in [0,2,4,6,8,9,10,11,12,14,16,18,20]]
     core,rim=rgb('#bda9a4'),rgb('#d5e9dc')
     for j,(r,y) in enumerate(profile):
         for k in range(around+1):
             a=k/around*TAU;hem=1-smooth(-.12,.29,y);arc=8*a+.12*math.sin(4*a)
             fringe=hem*(.029*math.cos(arc)+.018*math.cos(2*arc+.4))
             ridge=.012*math.cos(arc)*r+.009*math.sin(3*a+.2)*r
+            height=y
             if lod==0:
                 # Радиальная мускулатура и шестнадцать краевых лопастей формируют объём мезоглеи.
                 skirt=smooth(.58,.92,r)*(1-smooth(.29,.47,y))
                 muscle=.014*math.cos(16*a+.3*math.sin(4*a))*math.sin(math.pi*min(1,r))**2
-                y+=muscle+.011*skirt*math.cos(32*a+.42)
+                inner=(1-smooth(.24,.41,y))*smooth(.69,.99,r)
+                folds=.0045*inner*math.cos(64*a+3*r+.3*math.sin(16*a))
+                height+=muscle+.011*skirt*math.cos(32*a+.42)+folds
                 ridge+=.006*skirt*math.cos(16*a+.16*math.sin(8*a))
             c=mix(core,rim,.47+.31*hem+.16*r*math.cos(arc)**8)
             c=mix(c,rgb('#c1d3d5'),.055*(.5+.5*math.cos(4*a)))
-            obj.vertex((r*math.cos(a)*(1+ridge),y+fringe,r*math.sin(a)*(1+ridge)),c,(k/around,j/(len(profile)-1)))
+            obj.vertex((r*math.cos(a)*(1+ridge),height+fringe,r*math.sin(a)*(1+ridge)),c,(k/around,j/(len(profile)-1)))
             if j and k:
                 n=j*(around+1)+k;obj.quad(n-around-2,n-around-1,n,n-1)
     for j,flip in [(0,True),(len(profile)-1,False)]:
@@ -181,7 +186,7 @@ def canalpoint(r,a):
 def canals(lod):
     obj=Mesh('radial_canals','mesoglea','canals',1);paths=[]
     for i in range(16):
-        a=i/16*TAU;radial_steps=24 if lod==0 else 4
+        a=i/16*TAU;radial_steps=32 if lod==0 else 4
         paths.append([canalpoint(.18+j/radial_steps*.75,a) for j in range(radial_steps+1)])
         if i%2==0:
             for branch in [-1,1]:
@@ -189,12 +194,13 @@ def canals(lod):
                 paths.append([canalpoint(.57+j/steps*.36,a+branch*j/steps*.11) for j in range(steps+1)])
                 if lod==0:
                     # Вторичные ветви сходятся с краевым кольцом, сохраняя просветы между каналами.
-                    paths.append([canalpoint(.77+j/8*.16,a+branch*(.061+.075*j/8)) for j in range(9)])
+                    paths.append([canalpoint(.77+j/10*.16,a+branch*(.061+.075*j/10)) for j in range(11)])
+                    paths.append([canalpoint(.68+j/12*.24,a+branch*(.035-.067*j/12)) for j in range(13)])
     segments=128 if lod==0 else 20;ring=[canalpoint(.93,j/segments*TAU) for j in range(segments+1)];paths.append(ring)
     for i,path in enumerate(paths):
         if lod==0:
-            radius=.0032 if i==len(paths)-1 else .0019 if len(path)==9 else .0027
-            obj.tube(path,[radius]*len(path),5,rgb('#d5d9bd'),closed=i<len(paths)-1)
+            radius=.0032 if i==len(paths)-1 else .0018 if len(path)<=13 else .0027
+            obj.tube(path,[radius]*len(path),6,rgb('#d5d9bd'),closed=i<len(paths)-1)
         else:
             for a,b in zip(path[:-1],path[1:]):
                 k=obj.vertex(a,rgb('#d5d9bd'));obj.vertex(b,rgb('#d5d9bd'));obj.edges.append((k,k+1))
@@ -203,7 +209,7 @@ def canals(lod):
 
 def organs(lod):
     obj=Mesh('reproductive_organs','mesoglea','organs',1)
-    along,around=(64,12) if lod==0 else (7,3)
+    along,around=(72,14) if lod==0 else (7,3)
     for i in range(4):
         a=i*math.pi/2;points=[];radii=[]
         for j in range(along+1):
@@ -222,7 +228,7 @@ def organs(lod):
 
 
 def oral(lod):
-    obj=Mesh('oral_arms','trailing_tissues','oral',1);along,across=(64,10) if lod==0 else (7,2)
+    obj=Mesh('oral_arms','trailing_tissues','oral',1);along,across=(80,14) if lod==0 else (7,2)
     for i in range(4):
         a=i*TAU/4;start=len(obj.v)
         for side in [-1,1]:
@@ -239,6 +245,7 @@ def oral(lod):
                         ruffle+=.012*math.sin(73*t+5*k+i)*abs(k)**4*math.sin(math.pi*t)
                         r+=.06*width*math.sin(3*math.pi*k+11*t+i)*(1-k*k)
                         thickness*=1.5*(1+.25*math.cos(3*math.pi*k+11*t+i))
+                        ruffle+=.006*math.sin(93*t-13*k+i)*math.sin(math.pi*t)*(1-k*k)
                     point=(r*math.cos(angle)+curl+side*thickness*math.sin(angle),-.04-(1.65+.27*math.sin(3*i))*t+ruffle+.055*(1-k*k)*math.sin(math.pi*t),r*math.sin(angle)+.06*math.sin(t*8+i)-side*thickness*math.cos(angle))
                     c=mix(rgb('#c2a897'),rgb('#d5e9dc'),.31+.49*abs(k)**2)
                     obj.vertex(point,c,(u/across,t))
@@ -258,15 +265,16 @@ def oral(lod):
 
 def tentacles(lod):
     obj=Mesh('marginal_tentacles','trailing_tissues','tentacles',1)
-    indices=list(range(84)) if lod==0 else sorted(set(list(range(0,84,7))+[1,20,41]))
-    along,around=(24,6) if lod==0 else (4,3)
+    count=96 if lod==0 else 84
+    indices=list(range(count)) if lod==0 else sorted(set(list(range(0,count,7))+[1,20,41]))
+    along,around=(30,6) if lod==0 else (4,3)
     for i in indices:
-        a=i*TAU/84+.01*math.sin(i*3.7);q=math.sin(i*37.7);long=i%7==0;length=1.7+.54*q if long else .36+.32*(1+q)
+        a=i*TAU/count+.01*math.sin(i*3.7);q=math.sin(i*37.7);long=i%(8 if lod==0 else 7)==0;length=1.7+.54*q if long else .36+.32*(1+q)
         points=[];radii=[]
         for j in range(along+1):
             t=j/along;r=.954+t*(.082*math.sin(i+4*t)-.13*t)
             points.append((r*math.cos(a)+t*(.13*math.sin(i+7*t)+.25*t),-.105-length*t+.029*math.cos(16*a),r*math.sin(a)+t*(.12*math.cos(i*.61+5*t)-.073*t)))
-            collar=(.13*max(0,math.cos(24*math.pi*t+i))**4 if lod==0 else 0)
+            collar=(.23*max(0,math.cos(28*math.pi*t+i))**4 if lod==0 else 0)
             radii.append((.009 if long else .0057)*(1-.84*t)*(1+.08*math.sin(18*math.pi*t+i)+collar))
         obj.tube(points,radii,around,rgb('#bcafa0'),closed=True)
     obj.clamp(part('marginal_tentacles')['bounds']);obj.v=[(x*.997,y*.999,z*.997) for x,y,z in obj.v];obj.clean();return obj
@@ -302,11 +310,14 @@ def clip(path):
         accessor={'bufferView':index,'componentType':5126,'count':len(raw),'type':kind}
         if kind=='SCALAR':accessor['min']=[float(raw.min())];accessor['max']=[float(raw.max())]
         j['accessors'].append(accessor);return len(j['accessors'])-1
-    times=np.linspace(0,TAU/.9,49);inputs=array(times,'SCALAR');bell=[];strips=[];weights=[]
-    for t in times:
-        a=t*.9;stroke=.68*math.sin(a)+.32*math.sin(2*a-.68);width=1+.096*stroke
-        bell.append((width,1-.134*stroke,width));strips.append((width,1-.024*stroke,width));weights.extend([math.cos(a-.55),math.sin(a-.55)])
-    outputs=[array(bell,'VEC3'),array(strips,'VEC3'),array(weights,'SCALAR'),array(weights,'SCALAR')]
+    times=np.linspace(0,TAU/.9,49);inputs=array(times,'SCALAR')
+    parts=[('mesoglea','scale'),('trailing_tissues','scale'),('oral_arms','weights'),('marginal_tentacles','weights')]
+    outputs=[]
+    for part,kind in parts:
+        if kind=='scale':
+            outputs.append(array([pulse_scale(part,t*.9) for t in times],'VEC3'))
+        else:
+            outputs.append(array([weight for t in times for weight in pulse_weights(part,t*.9)],'SCALAR'))
     j['animations']=[{'name':'pulse','samplers':[{'input':inputs,'output':o,'interpolation':'LINEAR'} for o in outputs],'channels':[{'sampler':i,'target':{'node':nodes[name],'path':kind}} for i,(name,kind) in enumerate([('mesoglea','scale'),('trailing_tissues','scale'),('oral_arms','weights'),('marginal_tentacles','weights')])]}]
     j['buffers'][0]['byteLength']=len(binary)
     while len(binary)%4:binary.append(0)
@@ -326,7 +337,7 @@ for label,lod in [('before',-1),('lod0',0),('lod1',1),('lod2',2)]:
         parent=bell if mesh.group=='mesoglea' else strips
         obj=mesh.object(parent,baseline_materials if lod==-1 else materials,mesh.name in ['oral_arms','marginal_tentacles']);collection.append(obj);tris+=len(mesh.f);lines+=len(mesh.edges)
         parts.append({'name':mesh.name,'group':mesh.group,'triangles':len(mesh.f),'lines':len(mesh.edges),'vertices':len(mesh.v),'material':mesh.material,'renderOrder':mesh.order,'morphOrder':['wave_cos','wave_sin'] if mesh.name in ['oral_arms','marginal_tentacles'] else [],'bounds':bounds(mesh.v),'localPosition':[0,0,0],'localRotation':[0,0,0,1],'localScale':[1,1,1]})
-    if lod==0:assert 56000<=tris<=70000,tris
+    if lod==0:assert 100000<=tris<=116000,tris
     if lod==1:assert tris==9248,tris
     if lod==2:assert tris<=1500,tris
     # Имена glTF должны быть одинаковы во всех LOD, исходный Blender имеет четыре коллекции.

@@ -1,7 +1,7 @@
 {
-  "version": "HF-04-double-detail-attempt-1",
+  "version": "FAUNA-V2-anatomy-rig-attempt-1",
   "seed": 404005,
-  "input_sha": "5d2e31f5a7ba545b5ac3d2f469b6fc3743df57c0",
+  "input_sha": "33fc5ca524de2e35c324aef64bbed7ac90040241",
   "reference_glb": "review/HF-04/benthos-krill/archive-final/humpback.glb",
   "profile": [
     [
@@ -84,13 +84,13 @@
     ]
   ],
   "lod0": {
-    "body_rows": 270,
-    "body_sides": 288,
-    "fin_rows": 136,
+    "body_rows": 310,
+    "body_sides": 304,
+    "fin_rows": 152,
     "fin_sides": 56,
-    "tail_rows": 136,
+    "tail_rows": 144,
     "tail_sides": 48,
-    "detail_segments": 28,
+    "detail_segments": 32,
     "detail_rings": 16
   },
   "lod2": {
@@ -133,6 +133,10 @@
     "pleat_lip_m": 0.014,
     "jaw_pad_m": 0.021,
     "shoulder_m": 0.026,
-    "peduncle_ridge_m": 0.013
-  }
+    "peduncle_ridge_m": 0.013,
+    "shoulder_wrinkle_m": 0.0022,
+    "throat_cross_fold_m": 0.0045,
+    "peduncle_skin_fold_m": 0.0024
+  },
+  "target_triangles": 380000
 }

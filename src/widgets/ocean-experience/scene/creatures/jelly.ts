@@ -316,17 +316,28 @@ export function makeJelly(detailed = true, shallowSkylight = false) {
 	return { group, bell, strips, oral, veil };
 }
 
+export function jellyStroke(phase: number) {
+	const cycle = phase / (2 * Math.PI);
+	const t = cycle - Math.floor(cycle);
+	// Короткий силовой ход, медленное наполнение купола и пауза между толчками.
+	return T.MathUtils.smootherstep(t, 0, .23) * (1 - T.MathUtils.smootherstep(t, .23, .70));
+}
+
 export function pulseJelly(jelly: {
 	bell: T.Object3D; strips: T.Object3D; oral: T.Mesh; veil: T.Mesh;
 }, a: number) {
-	const stroke = 0.68 * Math.sin(a) + 0.32 * Math.sin(2 * a - 0.68);
-	const width = 1 + 0.096 * stroke;
-	jelly.bell.scale.set(width, 1 - 0.134 * stroke, width);
-	jelly.strips.scale.set(width, 1 - 0.024 * stroke, width);
-	for (const part of [jelly.oral, jelly.veil]) {
-		if (part.morphTargetInfluences) {
-			part.morphTargetInfluences[0] = Math.cos(a - 0.55);
-			part.morphTargetInfluences[1] = Math.sin(a - 0.55);
-		}
+	const stroke = jellyStroke(a);
+	const width = 1 - .108 * stroke;
+	jelly.bell.scale.set(width, 1 + .132 * stroke, width);
+	jelly.strips.scale.set(width, 1 + .027 * jellyStroke(a - .43), width);
+	const oral = jelly.oral.morphTargetInfluences;
+	const veil = jelly.veil.morphTargetInfluences;
+	if (oral) {
+		oral[0] = Math.cos(a - .48);
+		oral[1] = Math.sin(a - .48);
+	}
+	if (veil) {
+		veil[0] = Math.cos(a - 1.02);
+		veil[1] = Math.sin(a - 1.02);
 	}
 }

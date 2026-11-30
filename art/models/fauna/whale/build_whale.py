@@ -54,6 +54,12 @@ def skin_point(x,a,pleat_strength=1,detailed=False):
   # Две широкие сухожильные гряды продолжаются к хвостовому стеблю, с плавным затуханием.
   tail_ridge=anatomy['peduncle_ridge_m']*math.exp(-((x-5.55)/1.04)**2)*math.cos(4*a)
   y+=s*tail_ridge;z+=c*tail_ridge*.35
+  # Мелкие поперечные складки в зоне сгиба и за корнем плавника имеют собственный объём.
+  shoulder_folds=anatomy.get('shoulder_wrinkle_m',0)*math.exp(-((x+2.28)/.38)**2)*math.exp(-((s+.43)/.20)**2)*math.sin(39*x+7*math.sin(a*3)+2*math.sin(x*5))
+  throat_cross=anatomy.get('throat_cross_fold_m',0)*throat*math.exp(-((x+1.05)/1.0)**2)*math.sin(32*x+2*math.sin(5*a))
+  peduncle_folds=anatomy.get('peduncle_skin_fold_m',0)*math.exp(-((x-5.7)/.8)**2)*math.sin(31*x+2*math.sin(3*a))
+  relief=shoulder_folds+throat_cross+peduncle_folds
+  y+=s*relief;z+=c*relief
  return (x,y,z)
 def pigment(p,kind='body',a=0,t=0):
  x,y,z=p;n=.5+.25*math.sin(x*2.7+z*4.1)*math.cos(y*7.3-x*.8)+.12*math.sin(x*12.1+z*9)
@@ -146,6 +152,28 @@ def empty(name,parent=None,pivot=(0,0,0)):
 def tail_wave(x,phase):
  u=max(0,(x+1.95)/8.31);return 1.29*u**1.65*math.sin(phase-1.38*u)
 
+def spine_rig(root,hull):
+ # Кости и веса сохранены в .blend и GLB; Three.js восстанавливает ту же цепь при привязке.
+ stations=[-1.95,-.3,1.35,3,4.65,6.36,7.28]
+ armature=bpy.data.armatures.new('Humpback_axial_skeleton')
+ rig=bpy.data.objects.new('Humpback_axial_rig',armature)
+ bpy.context.scene.collection.objects.link(rig);rig.parent=root
+ bpy.context.view_layer.objects.active=rig;rig.select_set(True)
+ bpy.ops.object.mode_set(mode='EDIT');previous=None
+ for index,x in enumerate(stations):
+  bone=armature.edit_bones.new('humpback_spine_'+str(index))
+  bone.head=xyz((x,0,0));bone.tail=xyz((stations[index+1] if index+1<len(stations) else x+.5,0,0))
+  bone.parent=previous;previous=bone
+ bpy.ops.object.mode_set(mode='OBJECT')
+ groups=[hull.vertex_groups.new(name='humpback_spine_'+str(index)) for index in range(len(stations))]
+ for vertex in hull.data.vertices:
+  x=vertex.co.x;index=0
+  while index<len(stations)-2 and x>stations[index+1]:index+=1
+  blend=max(0,min(1,(x-stations[index])/(stations[index+1]-stations[index])))
+  groups[index].add([vertex.index],1-blend,'REPLACE');groups[index+1].add([vertex.index],blend,'REPLACE')
+ modifier=hull.modifiers.new('Axial_deformation','ARMATURE');modifier.object=rig
+ return rig
+
 def build(lod):
  cfg=P[lod];root=empty('Humpback_'+lod.upper());objects=[]
  detailed=lod=='lod0'
@@ -159,6 +187,7 @@ def build(lod):
   return skin(x,a,strength)
  b.grid(cfg['body_rows'],cfg['body_sides'],body_fn,lambda t,a:(t,a/TAU),lambda p,t,a:pigment(p,'body',a),False)
  obj=new_mesh('humpback_body',b,root,keys=[('WaveSin',lambda p:(p[0],p[1]+tail_wave(p[0],math.pi/2),p[2])),('WaveCos',lambda p:(p[0],p[1]+tail_wave(p[0],0),p[2]))]);objects.append(obj)
+ if detailed:spine_rig(root,obj)
  for index,side in enumerate([-1,1]):
   fin=empty('pectoral_'+str(index),root,P['anchors']['pectoral_'+str(index)]);b=Builder()
   def fin_fn(t,a):

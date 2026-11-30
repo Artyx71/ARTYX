@@ -7,6 +7,9 @@ import sys
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pulse import pulse_scale, pulse_weights
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--before', required=True)
 parser.add_argument('--after', required=True)
@@ -81,17 +84,13 @@ for label, source in [('before', args.before), ('after', args.after)]:
     camera.data.clip_end = 50
     scene.camera = camera
     for phase in [.9, 5.3]:
-        stroke = .68 * math.sin(phase) + .32 * math.sin(2 * phase - .68)
-        width = 1 + .096 * stroke
-        weights = [math.cos(phase - .55), math.sin(phase - .55)]
         for obj in root.children_recursive:
             part = obj.get('part')
-            if part == 'mesoglea':
-                obj.scale = (width, width, 1 - .134 * stroke)
-            elif part == 'trailing_tissues':
-                obj.scale = (width, width, 1 - .024 * stroke)
+            if part in ['mesoglea','trailing_tissues']:
+                x,y,z = pulse_scale(part, phase)
+                obj.scale = (x,z,y)
             elif part in ['oral_arms', 'marginal_tentacles']:
-                for key, weight in zip(['wave_cos', 'wave_sin'], weights):
+                for key, weight in zip(['wave_cos', 'wave_sin'], pulse_weights(part, phase)):
                     obj.data.shape_keys.key_blocks[key].value = weight
         for view, (position, target, scale) in views.items():
             camera.location = position

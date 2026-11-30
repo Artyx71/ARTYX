@@ -167,8 +167,8 @@ class Fish:
 
     def fin(self, name, basea, baseb, outer, rays, across=None):
         start=len(self.faces)
-        across = across or rays*3
-        span = (0., .11, .24, .40, .58, .75, .90, 1.) if self.cod else (0., .12, .27, .45, .64, .84, 1.)
+        across = across or rays*4
+        span = (0., .09, .22, .38, .54, .68, .79, .89, .96, 1.)
         radial=len(span)-1
         av,bv=Vector(basea),Vector(baseb)
         for side in [-1,1]:
@@ -187,10 +187,12 @@ class Fish:
                 for q,s in enumerate(span):
                     ray=root_ray*(1-.55*smooth(.48,.9,s))+.50*fork*smooth(.47,.9,s)
                     web=math.sin(math.pi*s)
+                    # Раздвоенные лучи приподнимают мембрану и стягивают открытый край.
+                    terminal=smooth(.72,1.,s)*math.sin(TAU*t*rays*2+.38)
                     thickness=.00018+.0026*(1-s)**2+.0035*ray*web
                     camber=web*math.sin(math.pi*t)*(.008+.004*math.cos(TAU*t))
                     camber+=.0028*web*math.sin(TAU*t*rays+.8*s)
-                    v=r.lerp(tip,s)+normal*(camber+side*thickness)
+                    v=r.lerp(tip,s)+normal*(camber+.0013*terminal+side*thickness)
                     c=tuple(k*(.87+.14*s-.19*ray) for k in self.tissue)
                     self.vertex(v,c,(.84+.13*t,.5+.45*s))
                     if j and q:
@@ -351,6 +353,35 @@ class Fish:
             points.append((x,y))
         self.ribbon('lateral_sensory_ridge',points,.0014 if self.cod else .0007,rgb('#c9d0bc') if self.cod else rgb('#819b9c'),.0016)
 
+    def scale_shingles(self):
+        # У рыб чешуйки утоплены передней частью. У свободного заднего края есть настоящий рельеф.
+        start = len(self.faces)
+        rows, columns = (18, 38) if self.cod else (15, 33)
+        for side in (-1, 1):
+            for row in range(rows):
+                for col in range(columns):
+                    x0 = -.278 + .586 * (col + .5 * (row % 2)) / columns
+                    band = -.86 + 1.72 * (row + .5) / rows
+                    origin = len(self.v)
+                    profile = ((.54,0.),(0.,0.),(.26,-.86),(.74,-.81),
+                               (1.,0.),(.74,.81),(.26,.86))
+                    for t, u in profile:
+                        x = x0 + (t - .48) * .72 / columns
+                        _, cy, ry, _ = self.section(x)
+                        flank_height = band + u * .73 / rows
+                        y = cy + ry * flank_height
+                        relief = (.0003 + .0012 * t) * (1 - .44 * u*u)
+                        z = side * (self.surface(x, y) + relief)
+                        theta = math.acos(flank_height) / TAU
+                        if side < 0: theta = 1 - theta
+                        color = mix(self.flank, self.pale, smooth(-.05,.9,-flank_height))
+                        color = mix(color, self.back, smooth(.22,.88,flank_height))
+                        self.vertex((x,y,z), color, (.01+.77*(x+.56)/1.164,.01+.98*theta), 2 if self.cod else 1)
+                    for edge in range(6):
+                        face = (origin, origin+1+edge, origin+1+(edge+1)%6)
+                        self.faces.append(face if side == 1 else face[::-1])
+        self.record('overlapping_scale_free_edges', start)
+
     def object(self,lod):
         mesh=bpy.data.meshes.new(self.name+'_lod'+str(lod))
         mesh.from_pydata([(x,-z,y) for x,y,z in self.v],[],self.faces)
@@ -455,7 +486,7 @@ packed_maps={}
 for name in ['silver-fish','polar-cod']:
     source=json.loads((root/'inputs'/(name+'-lod1.json')).read_text())
     high=Fish(name,source)
-    high.body();high.fins();high.eyes();high.operculum();high.detail();high.jaw_anatomy()
+    high.body();high.fins();high.eyes();high.operculum();high.detail();high.jaw_anatomy();high.scale_shingles()
     points=np.array(high.v)
     lo,hi=points.min(axis=0),points.max(axis=0)
     targetlo,targethi=np.array(source['bounds']['min']),np.array(source['bounds']['max'])
@@ -495,7 +526,7 @@ for name in ['silver-fish','polar-cod']:
             obj.data.materials.append(cheap)
         export(obj,out/(name+'-lod'+str(lod)+'.glb'))
         tris=len(obj.data.polygons)
-        limit=(17600,22000) if high.cod else (12800,16000)
+        limit=(29000,35000) if high.cod else (23500,28000)
         if lod==0: assert limit[0]<=tris<=limit[1], (name,tris,limit)
         if lod==1:assert tris<=(3000 if high.cod else 2000)
         if lod==2:assert tris<=(600 if high.cod else 400)

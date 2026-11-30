@@ -12,7 +12,7 @@ parser.add_argument('--output', type=Path, default=ROOT / 'public/models/iceberg
 parser.add_argument('--blend', type=Path, help='Необязательный редактируемый исходник внутри разрешённого каталога.')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else
                          ([] if 'bpy' in sys.modules else sys.argv[1:]))
-COLUMNS = 160
+COLUMNS = 256
 PROFILE = [
     (-41, .015), (-37, .31), (-31, .66), (-24, .72), (-18, .9),
     (-11, .98), (-5, 1.05), (-1.8, 1.045), (0, .985), (1.6, 1.0),
@@ -87,7 +87,7 @@ heights = set(h for h, _ in PROFILE)
 h = -41
 while h < PROFILE[-1][0]:
     heights.add(round(h, 3))
-    h += .92 if h < -2 else .53
+    h += .225 if h < -2 else .185
 heights = sorted(heights)
 vertices = []
 faces = []
@@ -104,7 +104,7 @@ for col in range(1, COLUMNS - 1):
     top = (len(heights)-1) * COLUMNS
     faces.extend(((top, top+col+1, top+col), (0, col, col+1)))
 
-# Сохраняем исходную оболочку и число вершин: новые детали только вынимают лёд.
+# Оболочка заново дискретизируется по аналитическому профилю для физических канавок и пластов.
 # Координаты Y и пояс ±1.5 м не меняются, поэтому ватерлиния и высоты уступов
 # совпадают с исходной постановкой. Дальний предел выемки — меньше метра.
 original_bounds = [(min(v[i] for v in vertices), max(v[i] for v in vertices)) for i in range(3)]
@@ -145,7 +145,16 @@ def carve(point, a, h):
         seam = math.exp(-(angle / .055) ** 2)
         facet = max(0., 1. - abs(angle - .065) / .16)
         fractures += depth * window * (.72 * seam + .28 * facet)
-    amount = min(.85, strata + fractures) * water_guard * edge_guard * end_guard
+    # Узкие разветвлённые дренажные каналы и сбитые края пластов получают физическую глубину.
+    drainage = 0.
+    for center, slope, phase in [(.64, .018, 0.), (1.53, -.025, 1.3), (2.83, .021, 2.6), (4.18, -.017, .7), (5.31, .023, 1.9)]:
+        path = center + slope * h + .022 * math.sin(h * .7 + phase)
+        delta = math.atan2(math.sin(a-path), math.cos(a-path))
+        channel = math.exp(-(delta/.016)**2)
+        branches = math.exp(-((delta-.035*math.sin(.42*h+phase))/.011)**2)
+        drainage += (.11*channel+.07*branches) * (.4+.6*smooth01((h+28.)/25.))
+    broken_lamina = .055 * max(0., math.sin(2.8*h+9*a+.4*math.sin(13*a)))**7
+    amount = min(.98, strata + fractures + drainage + broken_lamina) * water_guard * edge_guard * end_guard
     # Для исходной эллиптической оболочки сужение XZ сохраняет открытый проход.
     radius = max(math.hypot(x, z), 1.)
     return (x * (1. - amount / radius), y, z * (1. - amount / radius))
@@ -201,7 +210,8 @@ def pack(rows, dtype):
     return struct.pack('<%s%s' % (len(values), dtype), *values)
 
 
-pos, norm, idx = pack(vertices, 'f'), pack(normals, 'f'), pack(faces, 'H')
+index_dtype = 'I' if len(vertices) > 65535 else 'H'
+pos, norm, idx = pack(vertices, 'f'), pack(normals, 'f'), pack(faces, index_dtype)
 mesh = pos + norm + idx
 description = {
     'asset': {'version': '2.0', 'generator': 'ARTYX iceberg'},
@@ -218,7 +228,7 @@ description = {
         {'bufferView':0,'componentType':5126,'count':len(vertices),'type':'VEC3',
          'min':list(map(min,zip(*vertices))),'max':list(map(max,zip(*vertices)))},
         {'bufferView':1,'componentType':5126,'count':len(normals),'type':'VEC3'},
-        {'bufferView':2,'componentType':5123,'count':3*len(faces),'type':'SCALAR'}
+        {'bufferView':2,'componentType':5125 if index_dtype == 'I' else 5123,'count':3*len(faces),'type':'SCALAR'}
     ]
 }
 desc = json.dumps(description, separators=(',',':')).encode()

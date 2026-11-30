@@ -4,7 +4,7 @@ import {
 	AdditiveBlending, Color, Group, MathUtils, MeshStandardMaterial, Sprite, SpriteMaterial, Vector3,
 	CanvasTexture, SRGBColorSpace, type Mesh,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { assetPath } from "../../../../shared/asset";
 import { lampPulse } from "./light";
 import { buoyAnchor, sampleBuoyWave } from "./pose";
@@ -29,7 +29,7 @@ function haloTexture() {
 }
 
 export function Buoy({time,turn}:{time:{value:number};turn:{readonly current:number}}) {
-	const {scene}=useLoader(GLTFLoader,buoyModelPath);
+	const {scene}=useLoader(MeshoptModelLoader,buoyModelPath);
 	const buoy=useRef<Group>(null);
 	const glow=useRef<Sprite>(null);
 	const wave=useMemo(()=>new Vector3(),[]);

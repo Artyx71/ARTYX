@@ -19,6 +19,10 @@ class Surface:
         self.faces = []
         self.colors = []
         self.uvs = []
+        self.polyps = []
+
+    def polyp(self, start, origin):
+        self.polyps.append((start, len(self.points), tuple(origin)))
 
     def vertex(self, point, tone, uv):
         x, y, z = point
@@ -73,6 +77,12 @@ class Surface:
             uv_layer.data[loop.index].uv = self.uvs[loop.vertex_index]
         for face in mesh.polygons:
             face.use_smooth = len(face.vertices) <= 4
+
+        if self.polyps:
+            pivots = mesh.attributes.new("_polyp", "FLOAT_VECTOR", "POINT")
+            for start, end, origin in self.polyps:
+                for index in range(start, end):
+                    pivots.data[index].vector = origin
 
         material = bpy.data.materials.new(name)
         material.use_nodes = True

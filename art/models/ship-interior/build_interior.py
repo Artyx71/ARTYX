@@ -227,7 +227,22 @@ def bolt(p,normal=(0,0,1),size=.012):
     key=('interior bolt',LOD)
     if key not in instance_families:
         b=MeshBuilder('HF05 reusable interior fastener','Nickel')
-        b.torus((0,0,0),(0,0,1),1,.19,(20,8,6)[LOD],(6,4,3)[LOD])
+        if LOD==0:
+            # Зубчатая стопорная шайба повторяет окружность крепления прибора.
+            rings=[]
+            for i in range(28):
+                a=i*math.tau/28
+                r=1.03+.10*math.cos(7*a)
+                profile=((.72,-.13),(.81,-.18),(r-.08,-.18),(r,-.10),
+                         (r,.09),(r-.08,.16),(.81,.16),(.72,.09))
+                rings.append([(radius*math.cos(a),radius*math.sin(a),height) for radius,height in profile])
+            for i, ring in enumerate(rings):
+                successor=rings[(i+1)%len(rings)]
+                for j in range(8):
+                    k=(j+1)%8
+                    b.face((ring[j],ring[k],successor[k],successor[j]), True)
+        else:
+            b.torus((0,0,0),(0,0,1),1,.19,(20,8,6)[LOD],(6,4,3)[LOD])
         b.rod((0,0,-.55),(0,0,.10),.62,(12,8,4)[LOD])
         b.rod((0,0,.10),(0,0,.25),.68,6,.80)
         b.rod((0,0,.25),(0,0,.75),.80,6)
@@ -332,6 +347,18 @@ for x in (-3.4,-2.83,-2.43,-1.8,-1.1,-.4,.25,.9,1.48,2.31,2.75):
         y=2.56+j*.075
         center,axis=at_coordinate([(-3.75,y,-2.85),(-2.91,y-.06,-2.88),(-1.93,y-.07,-2.89),(-1.35,y,-2.9),(.56,y-.04,-2.89),(2.83,y+.03,-2.87)],x,0)
         brass.torus(center,axis,.027,.008,(48,14,8)[LOD],(10,4,3)[LOD])
+        if LOD==0:
+            # Конический разгрузочный хвост разъёма охватывает кабель настоящей спиралью.
+            u=axis.cross(Vector((0,1,0))).normalized()
+            v=axis.cross(u)
+            turns, samples=5, 90
+            points=[]
+            for rib in range(samples+1):
+                t=rib/samples
+                a=turns*math.tau*t
+                radius=.026-.008*t
+                points.append(center+axis*(.014+.072*t)+radius*(u*math.cos(a)+v*math.sin(a)))
+            nickel.path(points,.0021,7)
         frames.rod((x,center.y,-2.925),(x,center.y,center.z-.024),.009)
     frames.box((x,2.665,-2.925),(.065,.36,.055),.008)
     for y in (2.50,2.83):bolt((x,y,-2.888),(0,0,1),.011)
@@ -347,6 +374,9 @@ for x,y in ((2.27,1.53),(2.12,1.04)):
     for dx in (-.078,.078):bolt((x+dx,y,-2.58),(0,0,1),.009)
 for y,r in ((.23,.202),(.85,.216),(1.18,.213)):
     nickel.torus((1.35,y,-1.52),(0,1,0),r,.009,(96,36,16)[LOD],(12,6,4)[LOD])
+    if LOD == 0:
+        for collar in (-.014,.014):
+            brass.torus((1.35,y+collar,-1.52),(0,1,0),r-.006,.005,96,10)
 for j in range(8):
     a=j*math.tau/8
     bolt((1.35+.245*math.cos(a),.166,-1.52+.245*math.sin(a)),(0,1,0),.012)

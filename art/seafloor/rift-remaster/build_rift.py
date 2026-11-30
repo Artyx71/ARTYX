@@ -98,8 +98,8 @@ def fractured_block(builder, center, radii, seed, kind='slab'):
     rng = random.Random(seed)
     cx, cy, cz = center
     rx, h, rz = radii
-    n = (32, 18, 10)[LOD] if kind == 'slab' else (24, 14, 8)[LOD]
-    layers = (12, 7, 4)[LOD] if kind == 'slab' else (8, 5, 3)[LOD]
+    n = (48, 18, 10)[LOD] if kind == 'slab' else (16, 14, 8)[LOD]
+    layers = (18, 7, 4)[LOD] if kind == 'slab' else (6, 5, 3)[LOD]
     angle = rng.uniform(-0.16, 0.16)
     phase = rng.uniform(0, math.tau)
     outline = []
@@ -110,12 +110,18 @@ def fractured_block(builder, center, radii, seed, kind='slab'):
         dx = math.copysign(abs(math.cos(a)) ** (2 / power), math.cos(a))
         dz = math.copysign(abs(math.sin(a)) ** (2 / power), math.sin(a))
         chip = 1 - 0.09 * max(0, math.sin(a * 5 + phase)) ** 10 - 0.045 * math.sin(3 * a + phase)
+        if LOD == 0:
+            # Узкие отдельные выбоины вдоль ребра формируют сколотый внешний контур.
+            chip -= .026 * max(0, math.cos(11 * a + phase)) ** 8
         outline.append((rx * dx * chip, rz * dz * chip))
     rings = []
     for k in range(layers):
         t = k / (layers - 1)
         # Наклон и отступ слоёв образуют нависание; щели остаются открытыми между соседними блоками.
         shelf = 1 - 0.1 * math.sin(t * math.pi) - 0.055 * math.cos(t * math.pi * 6 + phase)
+        if LOD == 0:
+            # Три вложенных пласта образуют ступенчатый физический профиль стенки.
+            shelf -= sum(.028 * math.exp(-((t - seam) / .041) ** 2) for seam in (.235, .47, .705))
         if kind == 'rubble':
             shelf *= 0.64 + 0.36 * math.sin(math.pi * t) ** 0.45
         row = []
@@ -124,6 +130,9 @@ def fractured_block(builder, center, radii, seed, kind='slab'):
             x = dx * shelf + 0.12 * h * (t - 0.4)
             z = dz * shelf
             y = cy - h * (1 - t) + 0.032 * dx + 0.055 * dz + local
+            if LOD == 0:
+                # Обломанные ламели сужаются к трещине и не закрывают промежутки между блоками.
+                y -= .026 * min(h, 2.5) * math.sin(math.pi * t) * max(0, math.cos(j * math.tau * 7 / n + phase)) ** 6
             row.append(builder.vertex((cx + x * math.cos(angle) - z * math.sin(angle), y, cz + z * math.cos(angle) + x * math.sin(angle))))
         if rings:
             for j in range(n):
@@ -131,7 +140,7 @@ def fractured_block(builder, center, radii, seed, kind='slab'):
         rings.append(row)
     builder.face(rings[0][::-1])
     outer = rings[-1]
-    cap_rings = (5, 3, 1)[LOD] if kind == 'slab' else (4, 2, 1)[LOD]
+    cap_rings = (8, 3, 1)[LOD] if kind == 'slab' else (3, 2, 1)[LOD]
     for k in range(cap_rings):
         t = 1 - (k + 1) / (cap_rings + 1)
         row = []
@@ -140,6 +149,10 @@ def fractured_block(builder, center, radii, seed, kind='slab'):
             x, z = (dx * t, dz * t)
             fissure = math.exp(-((x + 0.16 * z - 0.11 * rx) / max(0.035, rx * 0.06)) ** 2)
             y = cy + 0.032 * x + 0.055 * z + 0.08 * math.sin(3 * j * math.tau / n + phase) * (1 - t) - min(0.25, h * 0.17) * fissure
+            if LOD == 0:
+                # Ответвления щели и сбитые кромки кровли читаются в скользящем свете.
+                split = math.exp(-((z - .24 * x + .19 * rz) / max(.025, rz * .035)) ** 2)
+                y -= min(.11, h * .07) * split * math.sin(math.pi * t)
             row.append(builder.vertex((cx + x * math.cos(angle) - z * math.sin(angle), y, cz + z * math.cos(angle) + x * math.sin(angle))))
         for j in range(n):
             builder.face((outer[j], outer[(j + 1) % n], row[(j + 1) % n], row[j]))

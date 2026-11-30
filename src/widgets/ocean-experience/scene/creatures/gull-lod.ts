@@ -19,8 +19,9 @@ export function makeGulls(count: number, close: Object3D) {
 			if (part instanceof Mesh) part.userData.lod = 0;
 		});
 		const wings = [joint(group, "gull_wing_0"), joint(group, "gull_wing_1")];
-		const hands = [joint(wings[0], "gull_hand_0"), joint(wings[1], "gull_hand_1")];
+		const elbows = [joint(wings[0], "gull_elbow_0"), joint(wings[1], "gull_elbow_1")];
+		const hands = [joint(elbows[0], "gull_hand_0"), joint(elbows[1], "gull_hand_1")];
 		const tail = joint(group, "gull_tail");
-		return { group, wings, hands, tail };
+		return { group, wings, elbows, hands, tail };
 	});
 }

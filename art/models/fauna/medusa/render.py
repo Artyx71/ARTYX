@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 import bpy
 from mathutils import Vector
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pulse import pulse_scale, pulse_weights
 p=argparse.ArgumentParser();p.add_argument('--source',required=True);p.add_argument('--evidence',required=True);p.add_argument('--draft',action='store_true');p.add_argument('--resume-unchanged',action='store_true')
 a=p.parse_args(sys.argv[sys.argv.index('--')+1:]);out=Path(a.evidence).resolve();out.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(Path(a.source).resolve()))
@@ -36,14 +38,13 @@ for label,root in roots.items():
     material=bpy.data.materials.new('CPU_Line_Material_'+label);material.use_nodes=True;bsdf=material.node_tree.nodes.get('Principled BSDF');bsdf.inputs['Base Color'].default_value=(.665,.694,.509,1);bsdf.inputs['Roughness'].default_value=.32;bsdf.inputs['Alpha'].default_value=line.data.materials[0].diffuse_color[3];curve.materials.append(material);helpers[label]=helper
 
 def pose(root,phase):
-    stroke=.68*math.sin(phase)+.32*math.sin(2*phase-.68);width=1+.096*stroke;weights=[math.cos(phase-.55),math.sin(phase-.55)]
     for obj in root.children_recursive:
         part=obj.get('part')
-        if part=='mesoglea':obj.scale=(width,width,1-.134*stroke)
-        if part=='trailing_tissues':obj.scale=(width,width,1-.024*stroke)
+        if part in ['mesoglea','trailing_tissues']:
+            x,y,z=pulse_scale(part,phase);obj.scale=(x,z,y)
         if part in ['oral_arms','marginal_tentacles']:
-            for key,weight in zip(['wave_cos','wave_sin'],weights):obj.data.shape_keys.key_blocks[key].value=weight
-    return {'phase':phase,'bellScale':[width,1-.134*stroke,width],'stripsScale':[width,1-.024*stroke,width],'weights':weights}
+            for key,weight in zip(['wave_cos','wave_sin'],pulse_weights(part,phase)):obj.data.shape_keys.key_blocks[key].value=weight
+    return {'phase':phase,'bellScale':pulse_scale('mesoglea',phase),'stripsScale':pulse_scale('trailing_tissues',phase),'weights':{name:pulse_weights(name,phase) for name in ['oral_arms','marginal_tentacles']}}
 
 records=[]
 labels=['lod0'] if a.draft else ['before','lod0','lod1','lod2']

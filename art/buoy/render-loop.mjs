@@ -11,6 +11,7 @@ import { openBrowser } from "../../scripts/browser.mjs";
 const root = fileURLToPath(new URL("../../",import.meta.url));
 const tmp = await mkdtemp(join(tmpdir(),"artyx-buoy-loop-"));
 const stills = process.env.BUOY_CAPTURE_STILLS_DIR;
+const modelRoot = process.env.BUOY_CAPTURE_MODEL_DIR ? resolve(process.env.BUOY_CAPTURE_MODEL_DIR) : join(root,"public/models");
 const output = stills ? resolve(stills) : resolve(root,"public/intro");
 const port = Number(process.env.BUOY_CAPTURE_PORT || 4193);
 const origin = "http://127.0.0.1:"+port;
@@ -37,7 +38,7 @@ try {
 			if(url.pathname==="/"){res.setHeader("content-type","text/html; charset=utf-8");res.end(html);return;}
 			if(url.pathname==="/loop.js"){res.setHeader("content-type","text/javascript");res.end(await readFile(join(tmp,"loop.js")));return;}
 			if(!/^\/(models|textures)\/[\w.-]+$/.test(url.pathname)){res.writeHead(404).end();return;}
-			res.end(await readFile(join(root,"public",url.pathname)));
+			res.end(await readFile(url.pathname.startsWith("/models/") ? join(modelRoot,url.pathname.slice(8)) : join(root,"public",url.pathname)));
 		}catch{res.writeHead(404).end();}
 	});
 	await new Promise((done,fail)=>{server.on("error",fail);server.listen(port,"127.0.0.1",done);});

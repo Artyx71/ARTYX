@@ -16,7 +16,6 @@ import {
 	PerspectiveCamera,
 	Vector3,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { prepareAudio } from "./audio/assets";
 import { FaunaLoader, MeshoptModelLoader, fishLodPaths, seabedFaunaLodPaths, whaleLodPaths } from "./scene/assets/fauna-loader";
@@ -42,8 +41,8 @@ import Wreck from "./scene/wreck/Wreck";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
-const models = [assetPath("/models/iceberg.glb"), buoyModelPath];
-const packedModels = ["coastal-shelf","wreck-exterior","wreck-interior","rift"].map(name=>assetPath("/models/"+name+".glb"));
+const packedModels = [buoyModelPath, ...["iceberg","coastal-shelf","wreck-exterior","wreck-interior","rift"]
+	.map(name=>assetPath("/models/"+name+".glb"))];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
 const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.webp" : "/textures/polar-sky.webp");
 
@@ -51,7 +50,6 @@ function fetchAssets(small:boolean) {
 	useLoader.preload(TextureLoader,terrainMaps);
 	useLoader.preload(TextureLoader,skyTexture(small));
 	useLoader.preload(HDRLoader,lightMapPath);
-	for(const path of models) useLoader.preload(GLTFLoader,path);
 	for(const path of packedModels) useLoader.preload(MeshoptModelLoader,path);
 	for (const paths of faunaModels) useLoader.preload(FaunaLoader, paths);
 }
@@ -60,7 +58,6 @@ function clearAssets(){
 	useLoader.clear(TextureLoader,skyTexture(true));
 	useLoader.clear(TextureLoader,skyTexture(false));
 	useLoader.clear(HDRLoader,lightMapPath);
-	for(const path of models) useLoader.clear(GLTFLoader,path);
 	for(const path of packedModels) useLoader.clear(MeshoptModelLoader,path);
 	for (const paths of faunaModels) useLoader.clear(FaunaLoader, paths);
 }
@@ -347,7 +344,7 @@ export default function Ocean(props: Props) {
 				camera={{ near: 0.045, far: 510, position: [0, 2, 18], fov: 48 }}
 				dpr={balanced ? [1,1.5] : [1,2]}
 				onCreated={({gl})=>{
-					useLoader.preload(GLTFLoader,buoyModelPath);
+					useLoader.preload(MeshoptModelLoader,buoyModelPath);
 					useLoader.preload(HDRLoader,lightMapPath);
 					useLoader.preload(TextureLoader,skyTexture(balanced || gl.capabilities.maxTextureSize<8192));
 					gl.debug.onShaderError=()=>failure();

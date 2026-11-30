@@ -198,7 +198,25 @@ builders={name:MeshBuilder('HF05 '+name,material) for name,material in [
 
 # Крепёж имеет общую геометрию. Форма головки, фаска, шайба и резьбовой хвост отдельны.
 bolt_builder=MeshBuilder('HF05 fastener shared','Nickel')
-bolt_builder.torus((0,0,.004),(0,0,1),.036,.007,(18,8,6)[LOD],(6,3,3)[LOD])
+if LOD == 0:
+    # Разрезная стопорная шайба. Кромку держат насечки, а торцы разнесены по высоте.
+    washer = []
+    for i in range(25):
+        fraction = i / 24
+        azimuth = .14 + fraction * (math.tau - .28)
+        tooth = math.sin(6 * azimuth) ** 4
+        height = .004 + .008 * (fraction - .5)
+        profile = ((.028,-.003),(.030,-.006),(.039,-.006),(.041+.004*tooth,-.003),
+                   (.041+.004*tooth,.003),(.038,.006),(.030,.006),(.028,.003))
+        washer.append([(radius*math.cos(azimuth), radius*math.sin(azimuth), height+z) for radius,z in profile])
+    for ring, next_ring in zip(washer, washer[1:]):
+        for j in range(8):
+            k = (j + 1) % 8
+            bolt_builder.face((ring[j], ring[k], next_ring[k], next_ring[j]))
+    bolt_builder.face(washer[0][::-1])
+    bolt_builder.face(washer[-1])
+else:
+    bolt_builder.torus((0,0,.004),(0,0,1),.036,.007,(18,8,6)[LOD],(6,3,3)[LOD])
 bolt_builder.rod((0,0,-.010),(0,0,.017),.025,(12,6,4)[LOD])
 bolt_builder.rod((0,0,.015),(0,0,.019),.027,6,.031)
 bolt_builder.rod((0,0,.019),(0,0,.040),.031,6)
@@ -280,7 +298,7 @@ for side in (-1,1):
         for j in range(rows):
             t0=.02+.94*j/rows
             t1=.02+.94*(j+1)/rows
-            nx,ny=(8,6) if LOD==0 else (5,4) if LOD==1 else (2,2)
+            nx,ny=(12,8) if LOD==0 else (5,4) if LOD==1 else (2,2)
             grid=[]
             for v in range(ny+1):
                 q=v/ny
@@ -292,6 +310,8 @@ for side in (-1,1):
                     p=skin(x,t,side)
                     displacement=.014+.018*math.sin(math.pi*s)*math.sin(math.pi*q)*(1+.36*math.sin(i*3.1+j))
                     displacement+=.004*math.sin(s*math.pi*2+i)*math.sin(q*math.pi)
+                    if LOD==0:
+                        displacement+=.005*math.sin(math.pi*s)*math.sin(math.pi*q)*math.sin(5*math.pi*s+3*q+i)
                     p.z+=side*displacement
                     ring.append(p)
                 grid.append(ring)
@@ -308,6 +328,15 @@ for side in (-1,1):
                     a=p0.lerp(p1,k/steps); b=p0.lerp(p1,(k+.86)/steps)
                     a.z+=side*.029; b.z+=side*.029
                     builders['weld beads'].rod(a,b,.012,(8,6,4)[LOD],.009)
+            if LOD==0:
+                # Продольный шов с локальными наплывами лежит в стыке поясов обшивки.
+                steps = 10
+                for k in range(steps):
+                    a = skin(x0 + (x1-x0)*k/steps,t0,side)
+                    b = skin(x0 + (x1-x0)*(k+.91)/steps,t0,side)
+                    a.z += side * .020
+                    b.z += side * .020
+                    builders['weld beads'].rod(a,b,.011,10,.008)
 
 # Леерные стойки получают башмаки, косынки и болты. Центральный проход остаётся свободным.
 for side in (-1,1):

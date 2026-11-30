@@ -1,6 +1,6 @@
 """Буй с френелевским фонарём. Запуск через blender -b -P art/buoy/build.py из корня."""
 from pathlib import Path
-from math import sin, cos, pi, radians
+from math import sin, cos, pi, radians, exp, tau
 from tempfile import TemporaryDirectory
 import sys
 import argparse
@@ -10,6 +10,7 @@ from collections import defaultdict
 root=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser(description='Воспроизводимый экспорт буя без изменения публичного файла при --output.')
 parser.add_argument('--output',type=Path,default=root/'public/models/amber-buoy.glb')
+parser.add_argument('--blend',type=Path,help='Редактируемый high-poly исходник.')
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 args.output.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT')
@@ -35,9 +36,25 @@ def emit(name,mesh,material):
     o=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(o)
     o.data.materials.append(material);return o
 def ringBody(name,profile,material,sides=80):
+    hull_detail = name == 'Pressure hull'
+    if hull_detail:
+        # Прессованные листы несут неглубокие вмятины и пояса коррозионных выемок.
+        detailed=[]
+        for (z0,r0),(z1,r1) in zip(profile,profile[1:]):
+            for step in range(7):
+                t=step/7;detailed.append((z0+(z1-z0)*t,r0+(r1-r0)*t))
+        profile=detailed+[profile[-1]];sides=256
     verts=[];faces=[]
     for z,r in profile:
-        verts.extend((r*cos(2*pi*i/sides),r*sin(2*pi*i/sides),z) for i in range(sides))
+        for i in range(sides):
+            angle=2*pi*i/sides
+            relief=0.
+            if hull_detail:
+                wet_guard=1-exp(-(z/.13)**2)
+                dent=.006*exp(-((z-.44)/.17)**2)*(max(0,cos(7*angle+.9))**4)
+                pitting=.0025*(.5+.5*sin(29*angle+31*z))**5*(.5+.5*cos(17*angle-43*z))**4
+                relief=wet_guard*(dent+pitting)
+            verts.append(((r-relief)*cos(angle),(r-relief)*sin(angle),z))
     for j in range(len(profile)-1):
         for i in range(sides):faces.append((j*sides+i,j*sides+(i+1)%sides,(j+1)*sides+(i+1)%sides,(j+1)*sides+i))
     mesh=bpy.data.meshes.new(name); mesh.from_pydata(verts,[],faces);mesh.update()
@@ -58,8 +75,9 @@ def tube(name,points,r,mat,loop=False,res=0):
     o=bpy.data.objects.new(name,curve);bpy.context.collection.objects.link(o);o.data.materials.append(mat)
     return o
 def rim(z,rad,thick,mat):
-    sides=64 if rad>.5 else 40
-    return tube('Round joint',[(rad*cos(a*2*pi/sides),rad*sin(a*2*pi/sides),z) for a in range(sides)],thick,mat,True)
+    sides=(512 if rad>.5 else 320) if mat==weld else (64 if rad>.5 else 40)
+    # Колеблющаяся поверхность сварного валика образует отдельные чешуйки наплавки.
+    return tube('Round joint',[(rad*cos(a*2*pi/sides),rad*sin(a*2*pi/sides),z+(.0016*sin(a*2*pi*rad/.014) if mat==weld else 0)) for a in range(sides)],thick,mat,True,res=1 if mat==weld else 0)
 def cylinder(name,pos,r,depth,mat,sides=12):
     bpy.ops.mesh.primitive_cylinder_add(vertices=sides,radius=r,depth=depth,location=pos)
     o=bpy.context.object;o.name=name;o.data.materials.append(mat)
@@ -91,7 +109,14 @@ with TemporaryDirectory() as tmp:
     for z,r in [(-.12,1.115),(.17,1.115),(.72,.805),(.796,.62)]:rim(z,r,.012,weld)
     for angle in range(0,360,40):
         a=radians(angle)
-        tube('Weld seam',[(r*cos(a),r*sin(a),z) for z,r in [(.17,1.12),(.25,1.098),(.55,.961),(.74,.782)]],.0045,weld)
+        path=[]
+        seam_profile=[(.17,1.12),(.25,1.098),(.55,.961),(.74,.782)]
+        for j,((z0,r0),(z1,r1)) in enumerate(zip(seam_profile,seam_profile[1:])):
+            for k in range(24):
+                t=k/24;z=z0+(z1-z0)*t;r=r0+(r1-r0)*t
+                angle=a+.0012*sin(2*pi*(k+j*24)/3)
+                path.append((r*cos(angle),r*sin(angle),z))
+        tube('Weld seam',path,.0045,weld,res=1)
     ringBody('Service hatch',[(.835,.5),(.86,.53),(.88,.53),(.895,.48),(.896,.007)],weld)
     ringBody('Lantern pedestal',[(.88,.36),(.93,.39),(.99,.33),(1.03,.27),(1.28,.245),(1.30,.31),(1.34,.31),(1.355,.23)],paint,48)
     for z,r in [(1.035,.27),(1.282,.25),(1.342,.275)]:rim(z,r,.012,bronze)
@@ -119,6 +144,24 @@ with TemporaryDirectory() as tmp:
             t=i/88;phase=2*pi*strand/3+42*t
             pts.append((.87+1.5*t,.19+.55*t+.024*cos(phase),.70-2.12*t+.83*t*t+.025*sin(phase)))
         tube('Spliced pennant',pts,.022,rope)
+    # Волокна швартова повторяют вращение каждой из трёх прядей и остаются в её прежнем габарите.
+    for strand in range(3):
+        for fiber in range(8):
+            points=[]
+            for sample in range(161):
+                t=sample/160;phase=2*pi*strand/3+42*t;twist=phase+fiber*2*pi/8+94*t
+                points.append((.87+1.5*t+.014*cos(twist),.19+.55*t+.024*cos(phase)+.014*sin(twist),.70-2.12*t+.83*t*t+.025*sin(phase)))
+            tube('Hemp filament',points,.0034,rope,res=1)
+    # Грани гаек, сквозные шайбы и выступающая резьба имеют собственную толщину.
+    for i in range(12):
+        a=i*pi/6;x,y=.455*cos(a),.455*sin(a)
+        ringBody('Nut bevel',[(.905,.021),(.909,.027),(.912,.027),(.914,.022)],steel,6).location=(x,y,0)
+        cylinder('Exposed bolt stem',(x,y,.920),.013,.014,steel,16)
+        points=[]
+        for k in range(97):
+            t=k/96;angle=6*pi*t
+            points.append((x+.014*cos(angle),y+.014*sin(angle),.913+.013*t))
+        tube('Metric thread',points,.0014,steel,res=1)
     # Под головками крепежа видны тонкие опорные шайбы, не меняющие силуэт корпуса.
     for i in range(12):
         a=i*pi/6
@@ -157,4 +200,8 @@ with TemporaryDirectory() as tmp:
     for obj in bpy.context.scene.objects:
         if obj.type=='MESH' and obj.data.materials[0]!=paint:
             for uv in list(obj.data.uv_layers):obj.data.uv_layers.remove(uv)
+    if args.blend:
+        args.blend.parent.mkdir(parents=True,exist_ok=True)
+        bpy.ops.file.pack_all();bpy.context.preferences.filepaths.save_version=0
+        bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()),compress=True)
     bpy.ops.export_scene.gltf(filepath=str(args.output.resolve()),export_format='GLB',export_animations=False,export_yup=True)

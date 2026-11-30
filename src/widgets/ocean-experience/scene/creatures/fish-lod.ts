@@ -2,13 +2,13 @@ import { DynamicDrawUsage, type Frustum, InstancedBufferAttribute, InstancedMesh
 import { geometryInLocalSpace } from "../assets/fauna-loader";
 import { fishMaterial } from "./fish";
 
-export function makeFishBatch(model: Object3D, swim: { value: number }, cod: boolean, capacity: number) {
+export function makeFishBatch(model: Object3D, swim: { value: number }, cod: boolean, capacity: number, lod = 0) {
 	const parts: Mesh[] = [];
 	model.updateMatrixWorld(true);
 	model.traverse((part) => { if (part instanceof Mesh) parts.push(part); });
 	const [source] = parts;
 	if (!source || parts.length !== 1 || !(source.material instanceof MeshStandardMaterial))
-		throw new Error("LOD 0 рыбы должен содержать один меш и один материал");
+		throw new Error("Модель рыбы должна содержать один меш и один материал");
 	const geometry = geometryInLocalSpace(source);
 	geometry.computeBoundingSphere();
 	const baseBounds = geometry.boundingSphere!;
@@ -21,8 +21,8 @@ export function makeFishBatch(model: Object3D, swim: { value: number }, cod: boo
 
 	const material = fishMaterial(swim, cod, { authored: source.material, stableIndex: true });
 	const mesh = new InstancedMesh(geometry, material, capacity);
-	mesh.name = cod ? "Polar cod LOD 0" : "Atlantic herring LOD 0";
-	mesh.userData.lod = 0;
+	mesh.name = `${cod ? "Polar cod" : "Atlantic herring"} LOD ${lod}`;
+	mesh.userData.lod = lod;
 	mesh.instanceMatrix.setUsage(DynamicDrawUsage);
 	mesh.count = 0;
 	mesh.frustumCulled = false;

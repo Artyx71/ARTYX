@@ -2,10 +2,12 @@ import { assetPath } from "../../../../shared/asset";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import {
-	AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedMesh, MathUtils, Mesh, Object3D,
+	AdditiveBlending, BufferGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Frustum,
+	InstancedMesh, MathUtils, Matrix4, Mesh, Object3D,
 	MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils, type Material, type Texture,
 } from "three";
 import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
+import { jellyStroke } from "../creatures/jelly";
 import { FaunaLoader, MeshoptModelLoader } from "../assets/fauna-loader";
 import { useClockUniform } from "./optics";
 import { lightRock, RiftGlow } from "./RiftGlow";
@@ -48,7 +50,7 @@ function RiftBlooms({time,active}: {time: Clock; active:boolean}) {
 			if (active) {
 				jelly.group.position.set(
 					x + .32 * Math.sin(t*(.105+i*.009)+i) - .33*approach,
-					y + .35 * Math.sin(t*(.137+i*.008)+i*1.6) + .08*Math.sin(phase-.45) + 1.12*approach,
+					y + .35 * Math.sin(t*(.137+i*.008)+i*1.6) + .10*jellyStroke(phase-.34) + 1.12*approach,
 					z + .61 * Math.sin(t*.076 + 5*i) + 1.07*approach,
 				);
 				jelly.group.rotation.set(-.29+.09*Math.cos(t*.14+i), .83+i*.92+t*.019, -.26+.09*Math.sin(t*.20+i));
@@ -81,19 +83,26 @@ function RiftStone({time}:{time:Clock}) {
 			[43.35,-122.0,-6.2,-.48,.79], [36.85,-112.82,-10.6,.45,1.14],
 		];
 		const mesh=new InstancedMesh(source.geometry,material,patches.length);
+		mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+		mesh.frustumCulled=false;
+		source.geometry.computeBoundingBox();
 		const transform=new Object3D();
-		patches.forEach(([x,y,z,angle,size],i)=>{
+		const placements=patches.map(([x,y,z,angle,size],i)=>{
 			transform.position.set(x,y,z);transform.rotation.set(.08*Math.sin(i),angle,-.085);
 			transform.scale.set(size,size*.72,size);transform.updateMatrix();
-			mesh.setMatrixAt(i,transform.matrix.multiply(source.matrixWorld));
+			const matrix=transform.matrix.clone().multiply(source.matrixWorld);
+			return {matrix,bounds:source.geometry.boundingBox!.clone().applyMatrix4(matrix)};
 		});
-		mesh.name="Rift lip scree";mesh.computeBoundingSphere();return mesh;
+		mesh.name="Rift lip scree";
+		mesh.count=0;
+		return {mesh, placements, viewport:new Matrix4(), previous:new Matrix4(), frustum:new Frustum()};
 	},[scan,time]);
 	const rock = useMemo(() => {
 		const cliffs = gltf.scene.clone(true);
 		cliffs.name = "Rift cliffs";
 		const materials = new Map<Material, MeshStandardMaterial>();
 		const colorMaps = new Map<Texture, Texture>();
+		const instances: {mesh: InstancedMesh; placements: typeof crown.placements}[] = [];
 		const anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), 8);
 		const shade = (source: Material) => {
 			const cached = materials.get(source);
@@ -123,12 +132,24 @@ function RiftStone({time}:{time:Clock}) {
 			materials.set(source, material);
 			return material;
 		};
+		cliffs.updateMatrixWorld(true);
 		cliffs.traverse(node => {
 			if (!(node instanceof Mesh)) return;
 			node.material = Array.isArray(node.material) ? node.material.map(shade) : shade(node.material);
+			if (!(node instanceof InstancedMesh)) return;
+			node.geometry.computeBoundingBox();
+			const placements = Array.from({length:node.count}, (_, index) => {
+				const matrix = new Matrix4();
+				node.getMatrixAt(index, matrix);
+				const world = new Matrix4().multiplyMatrices(node.matrixWorld, matrix);
+				return {matrix,bounds:node.geometry.boundingBox!.clone().applyMatrix4(world)};
+			});
+			node.frustumCulled = false;
+			node.instanceMatrix.setUsage(DynamicDrawUsage);
+			instances.push({mesh:node,placements});
 		});
 		if (!materials.size) throw Error("В модели разлома отсутствуют скальные уступы");
-		return { cliffs, materials, colorMaps };
+		return { cliffs, materials, colorMaps, instances };
 	}, [gltf.scene, gl, time]);
 	useLayoutEffect(()=>{
 		gl.domElement.dataset.riftReady="true";
@@ -141,8 +162,23 @@ function RiftStone({time}:{time:Clock}) {
 			if (node instanceof InstancedMesh) node.dispose();
 		});
 	}, [rock]);
-	useEffect(()=>()=>{crown.material.dispose();crown.dispose();},[crown]);
-	return <><primitive object={rock.cliffs} /><primitive object={crown} /></>;
+	useFrame(({camera})=>{
+		camera.updateMatrixWorld();
+		crown.viewport.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+		if(crown.previous.equals(crown.viewport)) return;
+		crown.previous.copy(crown.viewport);
+		crown.frustum.setFromProjectionMatrix(crown.viewport);
+		for (const {mesh,placements} of [crown, ...rock.instances]) {
+			mesh.count=0;
+			for (const {matrix,bounds} of placements) {
+				if (crown.frustum.intersectsBox(bounds)) mesh.setMatrixAt(mesh.count++,matrix);
+			}
+			mesh.visible=mesh.count>0;
+			mesh.instanceMatrix.needsUpdate=mesh.visible;
+		}
+	});
+	useEffect(()=>()=>{crown.mesh.material.dispose();crown.mesh.dispose();},[crown]);
+	return <><primitive object={rock.cliffs} /><primitive object={crown.mesh} /></>;
 }
 
 function RiftCurrent({time,balanced}: {time: Clock; balanced:boolean}) {

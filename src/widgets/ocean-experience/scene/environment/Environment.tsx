@@ -18,7 +18,7 @@ import {
 	type Texture,
 	Group,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptModelLoader, geometryInLocalSpace } from "../assets/fauna-loader";
 import { underIceLight } from "./underIce";
 import { coastline, horizonIce, horizonFragment } from "./horizon";
 import { waves } from "../water/waves";
@@ -310,14 +310,19 @@ function siltGeometry(balanced: boolean) {
 
 function farRelief(floor: boolean) {
 	const geo = new BufferGeometry(),
-		vertices = [],
-		indices = [];
-	const nx = 128,
-		nz = floor ? 45 : 8;
+		vertices: number[] = [],
+		indices: number[] = [];
+	const nx = floor ? 160 : 128,
+		nz = floor ? 80 : 8;
 	for (let i = 0; i <= nz; i++)
 		for (let j = 0; j <= nx; j++) {
-			const x = (j / nx - 0.5) * 300,
-				z = floor ? 45 - (i / nz) * 160 : -100 - i * 5;
+			// Короткий шаг сосредоточен у судна и бровки, дальние края остаются редкими.
+			const x = floor
+				? j < 20 ? -150 + j * 5.6 : j <= 128 ? -38 + j - 20 : 70 + (j - 128) * 2.5
+				: (j / nx - 0.5) * 300;
+			const z = floor
+				? i < 12 ? 45 - i * (17 / 12) : i <= 64 ? 28 - (i - 12) * (80 / 52) : -52 - (i - 64) * (63 / 16)
+				: -100 - i * 5;
 			const crag = Math.abs(
 				Math.sin(x * 0.041 + z * 0.031) * Math.cos(x * 0.058 - z * 0.099),
 			);
@@ -357,6 +362,7 @@ function farRelief(floor: boolean) {
 				i < clusters.length ? .82 + rand() * .49 : 0.1 + rand() ** 3 * (grouped ? 1.26 : 0.83);
 			const y = floorHeight(x, z) - 0.12;
 			const base = vertices.length / 3;
+			const detailed = i < clusters.length || scale > .48;
 			const phase = rand() * 6.28;
 			const tall = 0.24 + 0.39 * rand();
 			const skew = rand() - 0.5;
@@ -373,7 +379,7 @@ function farRelief(floor: boolean) {
 								(tier ? tall * (0.49 + rand() * 0.46 + 0.13 * Math.sin(a)) : -0.12),
 						z + flatten * r * Math.sin(a),
 					);
-					if (tier) {
+					if (tier && !detailed) {
 						const cur = base + j,
 							next = base + ((j + 1) % sides);
 						indices.push(cur, cur + sides, next + sides, cur, next + sides, next);
@@ -382,6 +388,26 @@ function farRelief(floor: boolean) {
 			}
 			const crown = vertices.length / 3;
 			vertices.push(x + skew * scale * 0.42, y + scale * tall * 1.13, z + scale * 0.11);
+			if (detailed) {
+				// Только крупные камни получают два сколотых пояса, лежащих внутри прежнего габарита.
+				let previous = base;
+				for (const [height, inset] of [[.32, .91], [.64, .98], [1, 1]]) {
+					const row = height === 1 ? base + sides : vertices.length / 3;
+					if (height < 1) for (let j = 0; j < sides; j++) {
+						const lower = (base + j) * 3, upper = (base + sides + j) * 3;
+						vertices.push(
+							x + (vertices[lower] + height * (vertices[upper] - vertices[lower]) - x) * inset,
+							vertices[lower + 1] + height * (vertices[upper + 1] - vertices[lower + 1]),
+							z + (vertices[lower + 2] + height * (vertices[upper + 2] - vertices[lower + 2]) - z) * inset,
+						);
+					}
+					for (let j = 0; j < sides; j++) {
+						const next = (j + 1) % sides;
+						indices.push(previous + j, row + j, row + next, previous + j, row + next, previous + next);
+					}
+					previous = row;
+				}
+			}
 			for (let j = 0; j < sides; j++)
 				indices.push(crown, base + sides + ((j + 1) % sides), base + sides + j);
 		}
@@ -397,8 +423,13 @@ function farRelief(floor: boolean) {
 
 export function Environment({ uniforms, balanced, reflection }: { uniforms: Uniforms; balanced: boolean; reflection: WebGLRenderTarget }) {
 	const bindClock = useClockUniform(uniforms.time);
-	const asset = useLoader(GLTFLoader, assetPath("/models/iceberg.glb"));
-	const ice = (asset.scene.children[0] as Mesh).geometry;
+	const asset = useLoader(MeshoptModelLoader, assetPath("/models/iceberg.glb"));
+	const ice = useMemo(() => {
+		asset.scene.updateMatrixWorld(true);
+		// Ледяной шейдер использует мировые метры после декодирования квантованной сетки.
+		return geometryInLocalSpace(asset.scene.children[0] as Mesh);
+	}, [asset]);
+	useEffect(() => () => ice.dispose(), [ice]);
 	// Отражаем только надводный лёд. Неподвижная камера повторно использует уже отрисованный вид.
 	const mirror = useMemo(() => {
 		const scene = new Scene();

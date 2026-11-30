@@ -182,7 +182,7 @@ for (const lod of selectedLods.length ? selectedLods : ['lod0', 'lod1', 'lod2'])
     assert(coreNormalMax < 1.3);
     const actual = geometry(doc);
     if (lod === 'lod0')
-        assert(actual.triangles >= 480000 && actual.triangles <= 600000);
+        assert(actual.triangles > 542449 && actual.triangles <= 900000);
     reports.push({
         lod, sha256: digest(bytes), triangles: actual.triangles, worldBounds: {
             min: actual.min, max: actual.max

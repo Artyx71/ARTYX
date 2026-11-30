@@ -25,6 +25,16 @@ const course = new CatmullRomCurve3(
 );
 const length = course.getLength();
 const behind = new Vector3();
+const steeringPoint = new Vector3();
+const steeringBefore = new Vector3();
+const steeringAfter = new Vector3();
+
+// Опережающее руление связано с кривизной прежнего маршрута.
+export function whaleSteering(seconds: number) {
+	whaleRoutePose(seconds - .4, steeringPoint, steeringBefore);
+	whaleRoutePose(seconds + .4, steeringPoint, steeringAfter);
+	return MathUtils.clamp((steeringBefore.z * steeringAfter.x - steeringBefore.x * steeringAfter.z) * 7, -1, 1);
+}
 
 // Два сильных гребка сменяются несколькими секундами свободного хода.
 export function strokeEffort(seconds: number) {

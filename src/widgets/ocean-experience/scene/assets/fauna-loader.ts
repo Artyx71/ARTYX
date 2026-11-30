@@ -19,10 +19,12 @@ export const whaleLodPaths = [
 export const fishLodPaths = [
 	assetPath("/models/fauna/silver-fish-lod0.glb"),
 	assetPath("/models/fauna/polar-cod-lod0.glb"),
+	assetPath("/models/fauna/silver-fish-field.glb"),
 ];
 
 export const seabedFaunaLodPaths = [
 	assetPath("/models/fauna/benthos-krill-lod0.glb"),
+	assetPath("/models/fauna/benthos-krill-field.glb"),
 ];
 
 export function faunaPart(root: Object3D, name: string): Mesh<BufferGeometry, MeshStandardMaterial> {

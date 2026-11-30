@@ -10,7 +10,7 @@ from mathutils.bvhtree import BVHTree
 
 
 def model(name, placement):
-    raw = Path("public/models", name + ".glb").read_bytes()
+    raw = scratch.joinpath("models", name + ".glb").read_bytes()
     length = struct.unpack_from('<I', raw, 12)[0]
     doc = json.loads(raw[20:20+length])
     data = raw[28+length:]

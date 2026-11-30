@@ -23,7 +23,7 @@ for o in baseline:
  o.data.calc_loop_triangles();start=len(verts);verts.extend(o.matrix_world@v.co for v in o.data.vertices);faces.extend(tuple(start+i for i in t.vertices) for t in o.data.loop_triangles)
 tree=BVHTree.FromPolygons(verts,faces,all_triangles=True);base_bounds=[[min(unxyz(v)[k] for v in verts) for k in range(3)],[max(unxyz(v)[k] for v in verts) for k in range(3)]]
 report={'baseline':{'vertices':len(verts),'triangles':len(faces),'neutral_bounds':base_bounds},'lods':[]}
-for lod,budget in [('lod0',300000),('lod2',10000)]:
+for lod,budget in [('lod0',P.get('target_triangles',300000)),('lod2',10000)]:
  objects=load(STAGING/('humpback-'+lod+'.glb'));names={o.name:o for o in objects};expected=['humpback_body','dorsal_fin','pectoral_0_mesh','pectoral_1_mesh','fluke_blade_0','fluke_blade_1','head_details'];assert all(n in names for n in expected)
  tris=0;points=[];mesh_reports=[];expansion={'maxNearestSigned':-1e9};negative=0
  for name in expected:

@@ -10,6 +10,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=Path,default=ROOT/'review/HF-05/exterior/studio')
 parser.add_argument('--model',type=Path,default=ROOT/'review/HF-05/exterior/staging/exterior-lod0.blend')
 parser.add_argument('--variant',choices=['before','after'],required=True)
+parser.add_argument('--draft',action='store_true')
 parser.add_argument('--shot',choices=['overall','hull','hydraulics','hatch','stern'],required=True)
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
 source=ROOT/'art/models/research-vessel.blend' if args.variant=='before' else args.model
@@ -22,14 +23,14 @@ scene.frame_set(1)
 scene.use_nodes=False
 scene.render.engine='CYCLES'
 scene.cycles.device='CPU'
-scene.cycles.samples=48
+scene.cycles.samples=16 if args.draft else 48
 scene.cycles.use_denoising=False
 scene.render.use_compositing=False
 scene.render.use_sequencer=False
 scene.render.threads_mode='FIXED'
 scene.render.threads=3
-scene.render.resolution_x=1100
-scene.render.resolution_y=760
+scene.render.resolution_x=640 if args.draft else 1100
+scene.render.resolution_y=442 if args.draft else 760
 scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'
 scene.view_settings.view_transform='AgX'

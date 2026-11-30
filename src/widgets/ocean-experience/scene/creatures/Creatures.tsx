@@ -3,17 +3,20 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
-import { makeWhale, swimPose } from "./anatomy";
+import { makeWhale } from "./anatomy";
+import { poseWhaleSpine } from "./whale-motion";
 import { bindWhaleLod0 } from "./whale-lod";
 import { makeFishBatch } from "./fish-lod";
 import { gullLodPaths, makeGulls } from "./gull-lod";
+import { animateGull } from "./gull-motion";
 import { FaunaLoader, fishLodPaths, whaleLodPaths } from "../assets/fauna-loader";
 import { surfaceGust } from "../water/wind";
 import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
 import { hatchFishPose } from "./hatch-course";
 import { floorHeight } from "../environment/layout";
-import { whaleRoutePose, strokeEffort } from "./whale-route";
+import { whaleRoutePose, strokeEffort, whaleSteering } from "./whale-route";
 import { jellyLodFactory, jellyLodPaths } from "./jelly-lod";
+import { jellyStroke } from "./jelly";
 import {
 	advanceSchool,
 	makeSchool,
@@ -61,7 +64,7 @@ const jellyPos = [
 function buildAnimals(
 	count: number,
 	whaleModel: T.Object3D,
-	fishModels: [T.Object3D, T.Object3D],
+	fishModels: [T.Object3D, T.Object3D, T.Object3D],
 	gullModel: T.Object3D,
 	jellyModel: T.Object3D,
 ) {
@@ -82,10 +85,12 @@ function buildAnimals(
 	const fish = makeSchool(count);
 	const wreckCount = count < 100 ? 30 : 54;
 	const bottomCount = count < 100 ? 4 : 7;
-	const herring = makeFishBatch(fishModels[0], swim, false, count * 2 + wreckCount);
+	const herring = makeFishBatch(fishModels[0], swim, false, foregroundCount(count) + 5);
+	const herringField = makeFishBatch(fishModels[2], swim, false, count * 2 + wreckCount, 1);
 	const cod = makeFishBatch(fishModels[1], swim, true, bottomCount);
 	root.add(
 		herring.mesh,
+		herringField.mesh,
 		cod.mesh,
 		whale.group,
 		...gulls.map((x) => x.group),
@@ -94,6 +99,7 @@ function buildAnimals(
 	return {
 		root,
 		herring,
+		herringField,
 		cod,
 		wreckCount,
 		bottomCount,
@@ -114,15 +120,15 @@ function buildAnimals(
 export default function Creatures({ position, bridge, clock, balanced, warming, rising }: { balanced: boolean; warming: boolean; rising: boolean; position: number; bridge: boolean; clock?: { value: number } }) {
 	const count = balanced ? 76 : 156;
 	const [closeWhale] = useLoader(FaunaLoader, whaleLodPaths);
-	const [herring, cod] = useLoader(FaunaLoader, fishLodPaths);
+	const [herring, cod, fieldHerring] = useLoader(FaunaLoader, fishLodPaths);
 	const [closeGull] = useLoader(FaunaLoader, gullLodPaths);
 	const [closeJelly] = useLoader(FaunaLoader, jellyLodPaths);
 	const animals = useMemo(
 		() => buildAnimals(
-			count, closeWhale.scene, [herring.scene, cod.scene],
+			count, closeWhale.scene, [herring.scene, cod.scene, fieldHerring.scene],
 			closeGull.scene, closeJelly.scene,
 		),
-		[count, closeWhale, herring, cod, closeGull, closeJelly],
+		[count, closeWhale, herring, cod, fieldHerring, closeGull, closeJelly],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -228,6 +234,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			animals.whaleLods.dispose();
 			animals.disposeJellies();
 			animals.herring.dispose();
+			animals.herringField.dispose();
 			animals.cod.dispose();
 		},
 		[animals],
@@ -257,13 +264,15 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				}),
 			);
 		};
-		const { whale, gulls, jellies, fish, herring, cod } = animals;
+		const { whale, gulls, jellies, fish, herring, herringField, cod } = animals;
 		camera.updateMatrixWorld();
 		tmp.frustum.setFromProjectionMatrix(tmp.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
 		herring.clear();
+		herringField.clear();
 		cod.clear();
 		const wind = surfaceGust(s.time);
-		gulls.forEach(({ group, wings, hands, tail }, i) => {
+		gulls.forEach((gull, i) => {
+			const { group } = gull;
 			group.visible = position < 1.3;
 			if (!group.visible) return;
 			const a = s.time * (0.075 + i * 0.009) + i * 1.57 + 0.5;
@@ -296,17 +305,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			group.position.x += (i === 0 ? .68 : 1.48) * lift;
 			group.position.z -= .39 * lift;
 			group.position.y += (i === 1 ? .14 : i === 2 ? 2.61 : .54) * lift;
-			const beat = s.time * (5.39 + .296 * i) + i * 1.97 + .31 * Math.sin(.39 * s.time + i);
-			const breathing = Math.sin(s.time * (.403 + .047 * i) + 2.21 * i)
-				+ .25 * Math.sin(s.time * .18 - i);
-			const burst = T.MathUtils.smoothstep(breathing - (i === 1 ? .44 : 0) - .27 * lift, .21, .77);
-			for (let n = 0; n < 2; n++) {
-				const side = n === 0 ? -1 : 1;
-				wings[n].rotation.x = side * (-0.15 + 0.52 * burst * Math.sin(beat));
-				hands[n].rotation.x = side * (0.14 + 0.34 * burst * Math.sin(beat - 0.86));
-				hands[n].rotation.y = side * (0.015 + 0.17 * burst * (0.5 + 0.5 * Math.cos(beat)));
-			}
-			tail.rotation.z = 0.055 * Math.sin(a) + 0.06 * burst * Math.cos(beat - 0.7);
+			animateGull(gull, s.time, i, lift, group.rotation.x);
 		});
 		if (fixture === null && position < .75 && s.time >= s.nextGull) {
 			emit("gull", gulls[(3 * s.gullCalls) % gulls.length].group.position);
@@ -332,13 +331,14 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
 		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;
 		if (whale.group.visible) {
+			const steering = whaleSteering(whaleTime);
 			whale.group.rotation.set(
-				0.06 + 0.12 * Math.sin(whaleTime * 0.23) + 0.045 * Math.cos(phase - 0.5),
+				-.32 * steering + .025 * strokeEffort(whaleTime) * Math.cos(phase - .5),
 				Math.atan2(tmp.tangent.z, -tmp.tangent.x),
 				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
 				"YXZ",
 			);
-			swimPose(whale, phase, strokeEffort(whaleTime), whale.group.rotation.x);
+			poseWhaleSpine(whale, phase, strokeEffort(whaleTime), steering);
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);
 				s.called = true;
@@ -349,7 +349,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			group.visible = position > 2.9 && position < 5.25;
 			const a = s.time * 0.9 + i * 1.8;
 			if (group.visible) {
-				group.position.y = jellyPos[i][1] + 0.31 * Math.sin(a * 0.4);
+				group.position.y = jellyPos[i][1] + 0.27 * Math.sin(a * 0.4) + .14 * jellyStroke(a - .32);
 				group.position.x = jellyPos[i][0] + 0.29 * Math.sin(a * 0.32);
 				group.rotation.z = 0.14 * Math.sin(a * 0.25) + 0.12;
 			}
@@ -405,11 +405,12 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				);
 				tmp.m.scale.setScalar(0.4 + 0.18 * (0.5 + 0.5 * spread));
 				tmp.m.updateMatrix();
-				herring.place(tmp.m.matrix, i, tmp.frustum);
+				herringField.place(tmp.m.matrix, i, tmp.frustum);
 			}
 		}
 		if (position <= 1.9 || position >= 4.65) {
 			herring.flush();
+			herringField.flush();
 			input.remaining = 0;
 			return;
 		}
@@ -467,7 +468,8 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			);
 			tmp.m.scale.setScalar(f.size);
 			tmp.m.updateMatrix();
-			herring.place(tmp.m.matrix, f.near ? i - animals.foregroundStart : i, tmp.frustum);
+			// Роль рыбы постоянна, анимированная сетка не меняется при приближении.
+			(f.near ? herring : herringField).place(tmp.m.matrix, f.near ? i - animals.foregroundStart : i, tmp.frustum);
 			const arc = f.phase + s.time * 0.111;
 			tmp.m.position.set(
 				Math.cos(arc) * (12 + 1.6 * Math.cos(f.noise)),
@@ -478,9 +480,10 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			tmp.m.rotation.y = Math.atan2(5.4 * Math.cos(arc), 12 * Math.sin(arc));
 			tmp.m.scale.setScalar(f.size * 0.78);
 			tmp.m.updateMatrix();
-			herring.place(tmp.m.matrix, i, tmp.frustum);
+			herringField.place(tmp.m.matrix, i, tmp.frustum);
 		});
 		herring.flush();
+		herringField.flush();
 	});
 	return <primitive object={animals.root} />;
 }

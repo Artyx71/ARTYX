@@ -28,6 +28,12 @@ function worldPoints(node) {
 	const primitive = node.getMesh().listPrimitives()[0];
 	const positions = primitive.getAttribute("POSITION");
 	const matrix = new Matrix4().fromArray(node.getWorldMatrix());
+	const skin = node.getSkin();
+	if (skin) {
+		const inverse = [];
+		skin.getInverseBindMatrices().getElement(0, inverse);
+		matrix.copy(new Matrix4().fromArray(skin.listJoints()[0].getWorldMatrix()).multiply(new Matrix4().fromArray(inverse)));
+	}
 	const output = [];
 	for (let i = 0; i < positions.getCount(); i++) {
 		positions.getElement(i, local);

@@ -5,17 +5,17 @@ import {
 	Object3D, Sphere, Vector3,
 } from "three";
 import { FaunaLoader, faunaPart, geometryInLocalSpace, seabedFaunaLodPaths } from "../assets/fauna-loader";
+import { krillMotion } from "./krill-motion";
 
 function krillMaterial(time: { value: number }, source: MeshStandardMaterial) {
 	const material=source.clone();
 	material.onBeforeCompile=(shader)=>{
 		shader.uniforms.flowTime=time;
-		shader.vertexShader="uniform float flowTime;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
+		shader.vertexShader=`uniform float flowTime; attribute vec3 _pleopod; ${krillMotion}\n`+shader.vertexShader.replace("#include <begin_vertex>",`
 			#include <begin_vertex>
 			float phase=dot(instanceMatrix[3].xyz,vec3(3.4,1.7,6.3));
 			float beat=flowTime*.74+phase;
-			float flex=sin(3.*beat)*smoothstep(-.04,.52,position.x);
-			transformed.y+=.045*flex;
+			transformed=krillPose(position,_pleopod,flowTime*(31.+4.*sin(phase))+phase);
 		`).replace("#include <project_vertex>",`
 			vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
 			mvPosition.xyz+=vec3(.61*sin(beat*.53),.19*cos(beat*.78),.29*sin(beat*.32));
@@ -29,14 +29,14 @@ function krillMaterial(time: { value: number }, source: MeshStandardMaterial) {
 
 
 export function Krill({ balanced, time }: { balanced: boolean; time: { value: number } }) {
-	const [source] = useLoader(FaunaLoader, seabedFaunaLodPaths);
+	const [,source] = useLoader(FaunaLoader, seabedFaunaLodPaths);
 	const swarm = useMemo(() => {
 		const count = balanced ? 108 : 208;
 		source.scene.updateMatrixWorld(true);
-		const model = faunaPart(source.scene, "krill_lod0");
+		const model = faunaPart(source.scene, "krill_lod1");
 		const mesh = new InstancedMesh(geometryInLocalSpace(model), krillMaterial(time, model.material), count);
-		mesh.name = "Antarctic krill LOD 0";
-		mesh.userData.lod = 0;
+		mesh.name = "Antarctic krill LOD 1";
+		mesh.userData.lod = 1;
 		mesh.frustumCulled = false;
 		mesh.instanceMatrix.setUsage(DynamicDrawUsage);
 		mesh.count = 0;

@@ -27,21 +27,32 @@ function brash() {
 			const reach = r * (.75 + .40 * random());
 			return [Math.cos(a) * reach, Math.sin(a) * reach * width];
 		});
-		for (let ring = 0; ring < 3; ring++) {
-			for (const [u,v] of outline) {
-				const scale = ring === 1 ? 1 : ring === 0 ? .66 : .72 + .15 * Math.sin(u * 4 + phase);
-				const y = ring === 0 ? -height * .8 : ring === 1 ? height * .14 : height * (.5 + .54 * random());
+		// Число случайных выборок сохраняет прежние центры и размеры всех обломков.
+		const crown = outline.map(() => height * (.5 + .54 * random()));
+		for (let ring = 0; ring < 5; ring++) {
+			for (let edge = 0; edge < sides; edge++) {
+				const [u,v] = outline[edge];
+				const cleave = Math.max(0, Math.cos(phase + edge * 2.7)) ** 8;
+				// Под водой виден широкий плечевой скол, над водой — отдельная сбитая кромка.
+				const scale = ring === 0 ? .66 : ring === 1 ? .94 : ring === 2 ? 1
+					: ring === 3 ? .91 - .07 * cleave : .72 + .15 * Math.sin(u * 4 + phase) - .08 * cleave;
+				const y = ring === 0 ? -height * .8 : ring === 1 ? -height * .35 : ring === 2 ? height * .14
+					: ring === 3 ? height * (.31 - .04 * cleave) : crown[edge];
 				vertex.push(scale * (u * Math.cos(angle) - v * Math.sin(angle)), y, scale * (u * Math.sin(angle) + v * Math.cos(angle)));
 				anchors.push(x,z,phase);
 			}
 		}
-		for (let ring = 0; ring < 2; ring++) for (let j=0; j<sides; j++) {
+		for (let ring = 0; ring < 4; ring++) for (let j=0; j<sides; j++) {
 			const a = base + ring*sides+j, b = base+ring*sides+(j+1)%sides;
 			triangles.push(a,a+sides,b+sides,a,b+sides,b);
 		}
 		for (let j=1; j<sides-1; j++) {
-			triangles.push(base,base+j,base+j+1,base+2*sides,base+2*sides+j+1,base+2*sides+j);
+			triangles.push(base,base+j,base+j+1);
 		}
+		const cap = vertex.length / 3;
+		vertex.push(0, height * .72, 0);
+		anchors.push(x,z,phase);
+		for (let j=0; j<sides; j++) triangles.push(cap,base+4*sides+(j+1)%sides,base+4*sides+j);
 	}
 	const geometry = new BufferGeometry();
 	geometry.setAttribute("position",new Float32BufferAttribute(vertex,3));
