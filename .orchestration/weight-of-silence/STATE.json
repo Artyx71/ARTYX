@@ -4,19 +4,20 @@
   "release": "The Weight of Silence",
   "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-03",
-  "currentTask": "WS-03-001",
+  "currentPhase": "WS-04",
+  "currentTask": "WS-04-001",
   "acceptedPhases": [
     "WS-00",
     "WS-01",
-    "WS-02"
+    "WS-02",
+    "WS-03"
   ],
-  "lastAcceptedCommit": "ea290f92ff92687fba3f2b6a3c43c9d4e21e444b",
+  "lastAcceptedCommit": "d906b99ed6dcd8223161ad491f48d747d102b928",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
   "activeAgents": [
-    "hf-asset-engineer",
-    "hf-frontend-engineer"
+    "hf-graphics-engineer",
+    "hf-audio-engineer"
   ],
   "blockers": [],
-  "nextAction": "Исправить форму и карту нормалей Стража по независимому ревью 64974de, подтвердить общий план на 51,5 с. Параллельно готовятся сцена WS-04 и оболочка ARTYX OS."
+  "nextAction": "В WS-04 исправить читаемость ранних дальних форм на 95–125 с по V07 и подтвердить результат в обоих форматах. Продолжается подготовка рабочего стола и звука."
 }

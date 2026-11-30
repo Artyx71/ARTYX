@@ -229,8 +229,8 @@
       "title": "Интегрировать спуск, монолиты и Стража",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "in_progress",
-      "attempts": 2,
+      "status": "accepted",
+      "attempts": 3,
       "maxAttempts": 3,
       "required": true,
       "objective": "Довести кромку спуска, масштаб, свет, геометрию, фактуру и постановку встречи до браузерной приёмки.",
@@ -283,9 +283,16 @@
         "review/WS-03/candidate-64974de/desktop/manifest.json",
         "review/WS-03/candidate-64974de/portrait/manifest.json",
         "review/WS-03/candidate-64974de/e2e.log",
-        "review/WS-03/independent-64974de.md"
+        "review/WS-03/independent-64974de.md",
+        "review/WS-03/independent-d906b99.md",
+        "review/WS-03/candidate-d906b99/desktop/manifest.json",
+        "review/WS-03/candidate-d906b99/portrait/manifest.json",
+        "review/WS-03/candidate-d906b99/build.log",
+        "review/WS-03/candidate-d906b99/check.log",
+        "review/WS-03/candidate-d906b99/e2e.log",
+        "review/WS-03/guardian/sculpt-r3/"
       ],
-      "resultingCommit": null
+      "resultingCommit": "d906b99ed6dcd8223161ad491f48d747d102b928"
     },
     {
       "id": "WS-04-001",
@@ -293,8 +300,8 @@
       "title": "Поставить Бездну и невозможную поверхность",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 2,
       "maxAttempts": 3,
       "required": true,
       "objective": "Создать пустое пространство, редкие биолюминесцентные структуры и локальную границу среды с непрерывной оптикой.",
@@ -338,7 +345,11 @@
         "artyx-cinematic"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
+      "evidence": [
+        "review/WS-04/independent-d906b99.md",
+        "review/WS-03/candidate-d906b99/desktop/manifest.json",
+        "review/WS-03/candidate-d906b99/portrait/manifest.json"
+      ],
       "resultingCommit": null
     },
     {
