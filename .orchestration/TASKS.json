@@ -3137,9 +3137,9 @@
         "HF-12-002"
       ],
       "role": "hf-qa-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "README.md",
@@ -3166,8 +3166,11 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Не пройдён обязательный gate, устарел независимый вердикт или отсутствует локальный артефакт.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        ".orchestration/reports/HF-12-REVIEW.md"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "0d36bf2638a7687898fd30ebf4a70762ccfde6ca"
     }
   ]
 }
