@@ -1,0 +1,12 @@
+{
+  "phase": "AR-03",
+  "status": "verified",
+  "input": "4a14e37",
+  "evidence": [
+    "docs/asset-redesign/AR-03.md",
+    "review/asset-redesign/final/manifest.json",
+    "review/asset-redesign/ice-clearance.json",
+    "review/asset-redesign/iceberg-validation.log"
+  ],
+  "independentReview": "Исполнитель marine сверил SHA айсберга, исходные сечения и четыре совпадающих кадра. Уточнён смысл отсечки BVH в 8 м. Ватерлиния непрерывна в проверенных кадрах."
+}
