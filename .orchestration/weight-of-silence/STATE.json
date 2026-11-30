@@ -4,15 +4,18 @@
   "release": "The Weight of Silence",
   "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-02",
-  "currentTask": "WS-02-001",
+  "currentPhase": "WS-03",
+  "currentTask": "WS-03-001",
   "acceptedPhases": [
     "WS-00",
-    "WS-01"
+    "WS-01",
+    "WS-02"
   ],
-  "lastAcceptedCommit": "358f22e61ead6ff264585a0c113202597d0714ac",
+  "lastAcceptedCommit": "ea290f92ff92687fba3f2b6a3c43c9d4e21e444b",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
-  "activeAgents": [],
+  "activeAgents": [
+    "blender_assets"
+  ],
   "blockers": [],
-  "nextAction": "Рабочая музыкальная последовательность подтверждена владельцем. Завершить слуховой отбор SFX и независимое ревью. Параллельно готовить скульпт Стража."
+  "nextAction": "Доснять проход к кисти и стык 115 м на сборке WS-03, проверить силуэт лица и провести независимую художественную приёмку. Дальние формы WS-04 готовятся отдельно."
 }

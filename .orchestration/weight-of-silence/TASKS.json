@@ -148,7 +148,7 @@
       "title": "Получить исходники и проверить право поставки",
       "role": "hf-asset-engineer",
       "priority": 1,
-      "status": "review",
+      "status": "accepted",
       "attempts": 2,
       "maxAttempts": 3,
       "required": true,
@@ -218,9 +218,10 @@
         "review/WS-02/notebook/first/notebook-manifest.json",
         "review/WS-02/notebook/contact.jpg",
         "review/WS-02/check.log",
-        "review/WS-02/independent-review.md"
+        "review/WS-02/independent-review.md",
+        "review/WS-02/independent-recheck.md"
       ],
-      "resultingCommit": null
+      "resultingCommit": "ea290f92ff92687fba3f2b6a3c43c9d4e21e444b"
     },
     {
       "id": "WS-03-001",
@@ -228,8 +229,8 @@
       "title": "Интегрировать спуск, монолиты и Стража",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Довести кромку спуска, масштаб, свет, геометрию, фактуру и постановку встречи до браузерной приёмки.",
@@ -271,7 +272,15 @@
         "artyx-visual-review"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
+      "evidence": [
+        "review/WS-03/monoliths/report.md",
+        "review/WS-03/descent/report.md",
+        "review/WS-03/guardian/DELIVERY.json",
+        "review/WS-03/browser-production-draft/desktop/manifest.json",
+        "review/WS-03/browser-production-draft/portrait/manifest.json",
+        "review/WS-03/browser-production-draft/handoff.json",
+        "review/WS-03/browser-production-draft/preview-43783.json"
+      ],
       "resultingCommit": null
     },
     {
