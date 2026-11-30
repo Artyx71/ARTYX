@@ -8,7 +8,8 @@
     "review/asset-redesign/AR-07/exterior-lossless-contract.json",
     "review/asset-redesign/AR-07/interior-meshopt.json",
     "review/asset-redesign/AR-07/ship-contract.json",
-    "review/asset-redesign/AR-07/exterior-lossless-validate.log"
+    "review/asset-redesign/AR-07/exterior-lossless-validate.log",
+    "review/asset-redesign/AR-07/lamp-matte/validate.log"
   ],
-  "independentReview": "Исполнитель rift обнаружил по парным кадрам смещение палубы после повторного квантования. В финальной упаковке координаты сохранены, активные текстуры, пять клипов, четыре маркера и видимые группы инстансов сверены. Из двух пакетов исключено 375 642 байта после gzip."
+  "independentReview": "Исполнитель rift обнаружил смещение палубы после повторного квантования. В финальной упаковке координаты сохранены, активные текстуры, пять клипов, четыре маркера и видимые группы инстансов сверены. Из двух пакетов исключено 375 642 байта после gzip. Исполнители marine и rift локализовали повторный проход рендера в исходном стекле лампы, материал заменён на матовую полупрозрачность с сохранением эмиссии."
 }
