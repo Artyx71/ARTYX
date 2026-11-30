@@ -15,6 +15,7 @@ import {
 	MeshStandardMaterial,
 	ShaderChunk,
 	TubeGeometry,
+	Vector2,
 	Vector3,
 } from "three";
 import { underIceLight } from "../environment/underIce";
@@ -22,7 +23,7 @@ import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from 
 import { WindowWater } from "./WindowWater";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { cinematicPreview } from "../assets/cinematic-preview";
-import { wreckPatina, wreckPatinaNormal } from "./preview";
+import { wreckExteriorFinish, wreckInteriorFinish, wreckWeathering, wreckWeatheringNormal } from "./weathering";
 
 export const SHIP_ORIGIN: [number, number, number] = [0, -49, -6];
 export const SHIP_ROTATION: [number, number, number] = [0.16, 0, -0.1];
@@ -42,36 +43,24 @@ const paintedSurfaces = new Set([
 	"Keys",
 	"Key legends",
 ]);
-const weatheredPlates = new Set(["Marine paint", "Hull", "Red lead", "Plate", "Edges"]);
-const hardwarePlates = new Set(["Nickel", "Gunmetal", "Piping"]);
-const previewWeatheredPlates = new Set([...weatheredPlates, ...hardwarePlates, "Chequer deck"]);
+const hullPlates = new Set(["Marine paint", "Hull", "Red lead", "Plate", "Edges"]);
+const exposedFittings = new Set(["Edges", "Brass", "Gunmetal", "Piping"]);
+const exteriorWeathering = new Set([...hullPlates, ...exposedFittings, "Chequer deck", "Nickel"]);
+const interiorWeathering = new Set(["Marine paint", "Console enamel", "Plate", "Chequer deck", ...exposedFittings, "Nickel"]);
 export const wreckPipesPath = assetPath("/cinematic-preview/ship-pipes-v3.glb");
 const shipBasis = new Matrix3().setFromMatrix4(
 	new Matrix4().makeRotationFromEuler(new Euler(...SHIP_ROTATION)),
 ).transpose();
 
-const plateWeathering = `
-float plateHash(vec2 p) {
-  vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));
-  h+=dot(h,h.yzx+19.19);
-  return fract((h.x+h.y)*h.z);
-}
-float plateNoise(vec2 p) {
-  vec2 i=floor(p), f=fract(p);
-  f=f*f*(3.-2.*f);
-  return mix(mix(plateHash(i),plateHash(i+vec2(1,0)),f.x),
-    mix(plateHash(i+vec2(0,1)),plateHash(i+vec2(1,1)),f.x),f.y);
-}
-`;
-
 function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater) {
 	const painted = paintedSurfaces.has(material.name);
-	const weathered = Boolean(water) && weatheredPlates.has(material.name);
-	const preview = cinematicPreview && Boolean(water) && previewWeatheredPlates.has(material.name);
+	const weathered = (water ? exteriorWeathering : interiorWeathering).has(material.name);
+	const hullFill = Boolean(water) && hullPlates.has(material.name);
+	const causticStrength = water ? ".46" : "1.";
 	const originalCompile = material.onBeforeCompile;
 	const originalKey = material.customProgramCacheKey;
 	const originalOcclusion = material.aoMap;
-	const packedOcclusion = water && !originalOcclusion && material.roughnessMap?.name.endsWith("-orm");
+	const packedOcclusion = weathered && !originalOcclusion && material.roughnessMap?.name.endsWith("-orm");
 	// В существующей ORM текстуре красный канал хранит окклюзию микрорельефа.
 	if (packedOcclusion) material.aoMap = material.roughnessMap;
 	const key = originalKey.call(material);
@@ -104,7 +93,7 @@ ${underIceLight}
 			float ribbon=sin(q.x*3.12-q.y*1.42+warp*1.67+slow);
 			float crossWave=sin(q.y*3.66-q.x*.78+sin(q.x*1.8+slow*.38)-slow*.68);
 			float focus=pow(.5+.5*ribbon,5.)*(.40+.60*pow(.5+.5*crossWave,2.));
-			float caustic=reach*focus;
+			float caustic=reach*focus*${causticStrength};
 			vec3 fromKeys=p-vec3(-.76,1.48,-1.97);
 			float spill=exp(-dot(fromKeys*vec3(1.49,4.8,2.65),fromKeys*vec3(1.49,4.8,2.65)));
 			outgoingLight+=vec3(.29,.113,.021)*spill*(.19+diffuseColor.rgb*1.6);
@@ -116,43 +105,23 @@ ${underIceLight}
 			#include <opaque_fragment>`,
 			);
 		else shader.fragmentShader = "varying vec3 vPortLight;\n" + shader.fragmentShader;
+		if (packedOcclusion) shader.fragmentShader = shader.fragmentShader.replace(
+			"#include <aomap_fragment>",
+			ShaderChunk.aomap_fragment.replace(" * aoMapIntensity ", " * (aoMapIntensity * .78) "),
+		);
+		if (weathered) {
+			shader.uniforms.uWorldToHull = { value: shipBasis };
+			shader.uniforms.uWreckFinish = {
+				value: new Vector2(Number(exposedFittings.has(material.name)), Number(material.name === "Nickel")),
+			};
+			shader.fragmentShader = wreckWeathering + shader.fragmentShader
+				.replace("#include <metalnessmap_fragment>", water ? wreckExteriorFinish : wreckInteriorFinish)
+				.replace("#include <normal_fragment_maps>", wreckWeatheringNormal);
+		}
 		if (water) {
 			shader.uniforms.cinematicWater = water;
 			Object.assign(shader.uniforms, cinematicVolumeUniforms(water));
-			if (packedOcclusion) shader.fragmentShader = shader.fragmentShader.replace(
-				"#include <aomap_fragment>",
-				ShaderChunk.aomap_fragment.replace(" * aoMapIntensity ", " * (aoMapIntensity * .85 * cinematicWater.y) "),
-			);
-			if (preview) {
-				shader.uniforms.uWorldToHull = { value: shipBasis };
-				shader.uniforms.uHullHardware = { value: Number(hardwarePlates.has(material.name)) };
-				shader.fragmentShader = plateWeathering + "uniform mat3 uWorldToHull; uniform float uHullHardware;\n" + shader.fragmentShader
-					.replace("#include <metalnessmap_fragment>", wreckPatina)
-					.replace("#include <normal_fragment_maps>", wreckPatinaNormal);
-			} else if (weathered) shader.fragmentShader = plateWeathering + shader.fragmentShader.replace(
-				"#include <metalnessmap_fragment>", `
-				#include <metalnessmap_fragment>
-				if(cinematicWater.y>0.) {
-					// Высота в системе судна сохраняет направление потёков относительно крена борта.
-					float height=dot(vPortLight,vec3(.100,.982,.158));
-					float span=vPortLight.x+.47*vPortLight.z;
-					float low=1.-smoothstep(-.9,1.3,height);
-					float corrosion=plateNoise(vec2(span*1.23,height*1.54));
-					float runoff=plateNoise(vec2(span*5.2,height*.53));
-					float scab=smoothstep(.38,.79,corrosion*.57+runoff*.43);
-					// Шаг и начало продольного ряда заданы сеткой сварных листов.
-					float station=dot(vPortLight,vec3(.995,-.099,-.016));
-					float weld=abs(fract((station+12.6)*(34./24.3)+.5)-.5);
-					float side=smoothstep(1.8,2.7,abs(vPortLight.z))*(1.-smoothstep(-.1,.52,height));
-					float seam=(1.-smoothstep(.014,.089,weld))*side;
-					float oxide=cinematicWater.y*min(.94,scab*(.32+.52*low)+seam*(.18+.32*runoff));
-					vec3 deposit=mix(vec3(.068,.049,.034),vec3(.24,.18,.128),scab);
-					diffuseColor.rgb=mix(diffuseColor.rgb,deposit,oxide);
-					roughnessFactor=mix(roughnessFactor,.91,oxide);
-					metalnessFactor*=1.-.73*oxide;
-				}
-			`);
-			if (weathered) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+			if (hullFill) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
 				if(cinematicWater.y>0.) {
 					// Холодный отражённый свет над ближним бортом убывает к затенённой нижней кромке.
 					vec3 source=normalize(mat3(viewMatrix)*vec3(.43,.64,.63));
@@ -169,7 +138,7 @@ ${underIceLight}
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};
-	material.customProgramCacheKey = () => `${key}/port-light-v4/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(preview)}`;
+	material.customProgramCacheKey = () => `${key}/port-light-v5/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(hullFill)}`;
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;
@@ -248,7 +217,7 @@ function Model({ file, time, water }: { file: string; time: ShipClock; water?: C
 			item.castShadow = materials.every((material) => !material.transparent);
 			item.receiveShadow = item.castShadow;
 			for (const material of materials) {
-				if (material instanceof MeshStandardMaterial && (paintedSurfaces.has(material.name) || (water && !material.transparent)))
+				if (material instanceof MeshStandardMaterial && (paintedSurfaces.has(material.name) || interiorWeathering.has(material.name) || (water && !material.transparent)))
 					lit.add(material);
 			}
 		});

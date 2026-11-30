@@ -18,9 +18,22 @@ export function riggedWhale(asset: GLTF, water: CinematicWater) {
 			"#include <project_vertex>",
 			"#include <project_vertex>\nwhaleWorld=(modelMatrix*vec4(transformed,1.)).xyz;",
 		);
-		shader.fragmentShader = cinematicMaterial("varying vec3 whaleWorld;\n" + shader.fragmentShader, "whaleWorld", "x");
+		const skinShader = shader.fragmentShader
+			.replace("#include <map_fragment>", `#include <map_fragment>
+				// Карта пигмента отделяет меланизированную спину от светлой горловой ткани.
+				float paleSkin=smoothstep(.085,.38,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+			`)
+			.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+				// Разный размер блика на спине и складках сохраняет микрорельеф карты.
+				roughnessFactor=clamp(roughnessFactor+mix(-.035,.075,paleSkin),.43,.92);
+			`)
+			.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+				reflectedLight.directSpecular*=mix(1.04,.79,paleSkin);
+				reflectedLight.indirectSpecular*=mix(1.,.86,paleSkin);
+			`);
+		shader.fragmentShader = cinematicMaterial("varying vec3 whaleWorld;\n" + skinShader, "whaleWorld", "x");
 	};
-	material.customProgramCacheKey = () => "humpback-studio-water";
+	material.customProgramCacheKey = () => "humpback-studio-water-skin-v4";
 	skin.material = material;
 	skin.castShadow = true;
 	skin.frustumCulled = false;

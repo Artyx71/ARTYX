@@ -20,11 +20,31 @@ const rockFile = assetPath("/models/rift.glb");
 const detailFile = assetPath("/cinematic-preview/rift-detail-v3.glb");
 
 function basaltTint(material: MeshStandardMaterial) {
-	material.color.setRGB(.26, .54, .61);
+	material.color.setRGB(.46, .52, .53);
 	material.onBeforeCompile = shader => {
-		shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
-			float basalt=dot(diffuseColor.rgb,vec3(.23,.59,.18));
-			diffuseColor.rgb=mix(diffuseColor.rgb,basalt*vec3(.69,1.04,1.09),.78);`);
+		shader.fragmentShader = shader.fragmentShader
+			.replace("#include <map_fragment>", `#include <map_fragment>
+				// Плоскости сланцеватости продолжаются через соседние сканы и инстансы.
+				vec3 strataPoint=glowWorld-vec3(44.,-115.,0.);
+				float beddingHeight=strataPoint.y+.17*strataPoint.x-.088*strataPoint.z;
+				float fault=sin(strataPoint.x*.44+strataPoint.z*.19);
+				float foldedHeight=beddingHeight+.48*fault+.22*sin(strataPoint.z*.61);
+				float bed=sin(foldedHeight*2.7+.63*sin(foldedHeight*.81));
+				float oxidized=smoothstep(.04,.83,sin(strataPoint.z*.64+strataPoint.x*.57+bed*.7));
+				float seam=smoothstep(.69,.97,bed)*(1.-oxidized*.53);
+				float basalt=dot(diffuseColor.rgb,vec3(.23,.59,.18));
+				vec3 mineral=mix(vec3(.72,.87,.94),vec3(1.13,.97,.78),oxidized);
+				diffuseColor.rgb=mix(diffuseColor.rgb,basalt*mineral,.79)*(1.-seam*.24);
+			`)
+			.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+				roughnessFactor=clamp(roughnessFactor-.12*seam+.13*oxidized,.42,1.);
+			`)
+			.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+				// Тонкие отложения задерживаются на обращённых вверх уступах.
+				float upFacing=smoothstep(.24,.86,dot(nonPerturbedNormal,viewMatrix[1].xyz));
+				float sediment=upFacing*smoothstep(.08,.82,oxidized+.24*bed);
+				diffuseColor.rgb=mix(diffuseColor.rgb,basalt*vec3(1.35,1.2,.94),sediment*.58);
+			`);
 	};
 }
 
@@ -86,7 +106,8 @@ function RiftStone({time}:{time:Clock}) {
 		if(!(source instanceof Mesh) || !(source.material instanceof MeshStandardMaterial)) throw Error("Скан поверхности уступа недоступен");
 		scan.scene.updateMatrixWorld(true);
 		const material=source.material.clone();
-		material.color.setRGB(.34,.56,.62);material.roughness=.80;
+		basaltTint(material);
+		material.roughness=.80;
 		material.name="Скальная кромка"; lightRock(material,time);
 		const patches=[
 			[40.4,-117.22,4.0,-.36,1.16], [39.7,-116.23,-2.55,1.24,1.13],

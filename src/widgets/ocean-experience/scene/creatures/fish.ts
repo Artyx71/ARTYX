@@ -353,12 +353,20 @@ export function fishMaterial(swim: { value: number }, cod = false, options?: Fis
 				transformed.z+=envelope*waveSin;
 				transformed.x-=t*.016*waveSin*waveSin;`);
 		if (options?.authored) {
-			if (options.variant) shader.fragmentShader = "varying float vFishVariant;\n" + shader.fragmentShader.replace(
-				"#include <map_fragment>",
-				`#include <map_fragment>
-				// Вариант закреплён за индексом рыбы, включая смену порядка видимых экземпляров.
-				diffuseColor.rgb*=mix(vec3(.72,.83,.90),vec3(.91,.91,.85),vFishVariant);`,
-			);
+			if (options.variant) {
+				shader.fragmentShader = "varying float vFishVariant; varying vec3 vFishSkin;\n" + shader.fragmentShader
+					.replace("#include <map_fragment>", `#include <map_fragment>
+						// Вариант закреплён за индексом рыбы, включая смену порядка видимых экземпляров.
+						float flank=(1.-smoothstep(.041,.095,abs(vFishSkin.y+.005)))
+							*smoothstep(-.31,-.23,vFishSkin.x)*(1.-smoothstep(.26,.41,vFishSkin.x));
+						diffuseColor.rgb*=mix(vec3(.72,.83,.90),vec3(.91,.91,.85),vFishVariant);
+					`)
+					.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+						// Чешуя отражает направленный свет узко на боку, плавники сохраняют свою карту.
+						roughnessFactor=clamp(mix(roughnessFactor,roughnessFactor*.72,flank)
+							+flank*(vFishVariant-.5)*.1,.23,1.);
+					`);
+			}
 			return;
 		}
 		shader.fragmentShader =
@@ -400,7 +408,7 @@ export function fishMaterial(swim: { value: number }, cod = false, options?: Fis
 				);
 	};
 	material.customProgramCacheKey = () =>
-		options?.authored ? `authored-fish-motion-${cod ? "cod" : "herring"}-${Number(Boolean(options.variant))}` :
+		options?.authored ? `authored-fish-material-v4-${cod ? "cod" : "herring"}-${Number(Boolean(options.variant))}` :
 			`${cod ? "cod" : "herring"}-scales${options?.stableIndex ? "-index" : ""}`;
 	return material;
 }

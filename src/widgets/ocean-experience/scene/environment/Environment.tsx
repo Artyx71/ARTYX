@@ -122,6 +122,7 @@ void main(){
  if(dot(n,cameraPosition-p)<0.)n=-n;
  #ifdef ARTYX_STUDIO_ICE
  n=studioIceMappedNormal(p,n);
+ vec3 mappedNormal=n;
  vec3 authoredIce=texture2D(studioIceColor,studioIceUV).rgb;
  float authoredRoughness=texture2D(studioIceRoughness,studioIceUV).g;
  #endif
@@ -179,6 +180,20 @@ void main(){
  float immersion=1.-smoothstep(tide-.18,tide+.38,p.y);
  air*=.78+.22*smoothstep(tide-.11,tide+.88,p.y);
 
+ #if defined(ARTYX_STUDIO_ICE) && !defined(MIRRORED_ICE)
+ vec3 wetNormal=normalize(mix(mappedNormal,n,.16));
+ float wetExposure=.26+.74*dot(wetNormal,light);
+ float frozenBubbles=0., deposits=0.;
+ if(immersion>0.){
+   vec2 fabric=vec2(p.z+.63*p.x,p.y-.18*p.x+.26*p.z);
+   float inclusions=fbm(fabric*.64+vec2(3.1*folds,2.7*faults));
+   frozenBubbles=smoothstep(.42,.72,.68*inclusions+.32*authoredRoughness);
+   // Осадок удерживается на пологих участках и в локальных карманах шероховатого льда.
+   float ledge=smoothstep(.13,.68,wetNormal.y);
+   deposits=ledge*smoothstep(.44,.73,.71*inclusions+.29*leePocket)*smoothstep(.25,.62,authoredRoughness);
+ }
+ #endif
+
  float depth=max(0.,-p.y);
  float caustic=abs(fbm(plane*.83+vec2(.08,-.095)*time+1.7*folds)-.47);
  float causticNet=(1.-smoothstep(.008,.072,caustic))*exp(-depth*.107)*.22;
@@ -206,7 +221,14 @@ void main(){
  #ifdef ARTYX_STUDIO_ICE
  vec3 mapTone=sqrt(max(vec3(0.),authoredIce));
  air=mix(air,mapTone*(.36+.56*clamp(exposure,0.,1.)),.57*(1.-shelf*.7));
- submerged=mix(submerged,mapTone*vec3(.51,.79,.88)*(.27+.71*clamp(exposure,0.,1.)),.56);
+ #ifndef MIRRORED_ICE
+ vec3 wetColour=mix(mapTone*vec3(.52,.77,.83),vec3(.36,.49,.53),frozenBubbles*.41);
+ wetColour=mix(wetColour,vec3(.27,.34,.33),deposits*.46);
+ float wetLight=.28+.69*smoothstep(-.20,.97,wetExposure);
+ vec3 wetScatter=vec3(.08,.24,.28)*(causticNet+.25*transmission+.09*frozenBubbles);
+ // Карта скола и макрорельеф дают пятна плотности вместо повторяющихся продольных прожилок.
+ submerged=mix(submerged,wetColour*wetLight+wetScatter,.79);
+ #endif
  #endif
  vec3 col=mix(air,submerged*exp(-depth*mix(.029,.012,deepLight)),immersion);
 
@@ -224,9 +246,20 @@ void main(){
    float lamina=icePoint.y*.23+icePoint.x*.052+layerNoise*.53;
    float bubbleLayer=smoothstep(.42,.69,layerNoise);
    float clearLayer=1.-smoothstep(.025,.16,abs(fract(lamina)-.46));
+   #ifdef ARTYX_STUDIO_ICE
+   faceNormal=normalize(mix(wetNormal,normalize(smoothNormal),.40));
+   facet=max(0.,dot(faceNormal,sunDirection));
+   bubbleLayer=mix(bubbleLayer,frozenBubbles,.72);
+   // Просветы отдельных пластов затухают в пузырьках и не продолжаются по всей стенке.
+   clearLayer*=1.-.85*smoothstep(.18,.65,bubbleLayer);
+   #endif
    // Толщина возрастает от тонкой грани к лицевой плоскости, мягко меняясь между слоями.
    float edge=1.-abs(dot(faceNormal,toEye));
    float thickness=mix(5.2,.32,edge*edge)*(.68+.52*layerNoise);
+   #ifdef ARTYX_STUDIO_ICE
+   float brokenRim=edge*edge*smoothstep(.12,.72,abs(faceNormal.y))*(.37+.63*clearLayer);
+   thickness=mix(4.7,.48,brokenRim)*(.67+.65*bubbleLayer);
+   #endif
    vec3 transmittance=exp(-thickness*vec3(.64,.19,.095));
    float backLight=pow(max(0.,dot(toEye,-sunDirection)),2.);
    vec3 incident=cinemaIncident(p+faceNormal*.12,deep);
@@ -236,24 +269,34 @@ void main(){
    vec3 diffuse=iceTint*(.13+.79*facet);
    vec3 scattering=vec3(.21,.34,.38)*(1.-transmittance)*(.25+.48*bubbleLayer);
    vec3 through=transmittance*vec3(.47,.65,.71)*(.13+.69*backLight+.34*edge);
+   #ifdef ARTYX_STUDIO_ICE
+   through*=.70+.30*clearLayer;
+   #else
    through*=.38+.62*(1.-clearLayer);
+   #endif
    float fresnel=.018+.982*pow(edge,5.);
    vec3 halfVector=normalize(sunDirection+toEye);
    float gloss=pow(max(0.,dot(faceNormal,halfVector)),mix(38.,110.,clearLayer));
    #ifdef ARTYX_STUDIO_ICE
    // Усреднённая толщина относится к слою льда. Видимый по лучу объём остаётся в текущем проходе воды.
    vec3 skinTint=mix(iceTint,authoredIce*1.35,.68);
+   skinTint=mix(skinTint,vec3(.27,.34,.33),.38*deposits);
    diffuse=skinTint*(.15+.80*facet);
    iceTint=skinTint;
-   through*=mix(.50,1.35,clamp(3.*studioIceTransmission,0.,1.));
+   through*=mix(.50,1.35,clamp(3.*studioIceTransmission,0.,1.))*(1.-.46*bubbleLayer)*(1.-.50*deposits);
    float r0=(studioIceIor-1.)/(studioIceIor+1.);
    fresnel=r0*r0+(1.-r0*r0)*pow(edge,5.);
-   gloss=pow(max(0.,dot(faceNormal,halfVector)),mix(100.,11.,authoredRoughness));
+   float wetRoughness=clamp(authoredRoughness+.18*bubbleLayer+.20*deposits-.12*clearLayer,.12,.78);
+   gloss=pow(max(0.,dot(faceNormal,halfVector)),mix(110.,13.,wetRoughness));
    #endif
    vec3 surfaceLight=(diffuse+scattering+through)*incident;
    surfaceLight+=vec3(.41,.52,.55)*gloss*fresnel*exposed;
    // Свет, рассеянный водой, проявляет шероховатость граней внутри прямой тени.
+   #ifdef ARTYX_STUDIO_ICE
+   float lee=clamp(.71+.23*folds+.11*frozenBubbles-.13*recess-.24*deposits,.42,1.);
+   #else
    float lee=clamp(.67+.34*folds+.18*chips-.28*recess-.16*rift,.34,1.);
+   #endif
    float skyFacing=smoothstep(-.49,.83,faceNormal.y);
    surfaceLight+=iceTint*(.18+.19*skyFacing)*exp(-depth*.031)*lee*mix(1.,.49,deep);
    surfaceLight+=vec3(.036,.077,.091)*(.29+.71*bubbleLayer)*exp(-depth*.024);
