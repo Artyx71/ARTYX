@@ -25,9 +25,7 @@
   "activeAgents": [
     "/root/hf04_independent"
   ],
-  "blockers": [
-    "HF-B05"
-  ],
-  "nextAction": "Провести независимый релизный аудит production и Pages на exact 0c8addf, дополнить кадры и техническую аудиопроверку.",
+  "blockers": [],
+  "nextAction": "Завершить аудит точного релизного кандидата после добавления CC BY атрибуции. Различимость голосов подтверждена владельцем.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

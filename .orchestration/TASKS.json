@@ -3039,10 +3039,15 @@
       "role": "hf-reviewer",
       "status": "in_progress",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
-        "review/HF-12/independent/"
+        "review/HF-12/independent/",
+        "public/third-party-notices.txt",
+        "art/ASSET_REGISTER.md",
+        "src/app/(ru)/work/artyx/page.tsx",
+        "src/app/(en)/en/work/artyx/page.tsx",
+        "tests/portfolio.spec.ts"
       ],
       "relevantFiles": [],
       "prohibitedModifications": [
@@ -3061,9 +3066,11 @@
       ],
       "stopCondition": "Любой обязательный критерий имеет FAIL или BLOCKED.",
       "evidence": [
-        ".orchestration/reports/HF-11-REVIEW.md"
+        ".orchestration/reports/HF-11-REVIEW.md",
+        "review/HF-12/audit/gate/manifest.txt",
+        "review/HF-12/candidate/gate/distribution.json"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "253f4076fcdd9b36b0fc98123276dff9af57960a",
       "inputCommit": "d1dcac9159cf97c0c8e762e8a685847ab7f27d75"
     },
     {
@@ -3096,14 +3103,16 @@
         "artyx-audio"
       ],
       "acceptance": [
-        "При прослушивании в наушниках и на небольшом динамике различимы крики пролетающих чаек в S0 и пение горбача в S2. Воспринимаемое направление пения согласовано со сценой, фон сохраняет различимость обоих голосов."
+        "Владелец подтверждает на слух различимость криков пролетающих чаек в S0 и пения горбача в S2 в штатном миксе. Указать известные условия прослушивания.",
+        "Запись с таймкодами подтверждает позиционирование и движение источников. Релизные Ogg совпадают с проверенными."
       ],
       "requiredEvidence": [
-        "Отчёт о прослушивании точной сборки, SHA, таймкоды обоих событий, наблюдения о направлении и балансе."
+        "Сообщение о прослушивании, Build ID, таймкоды и техническое свидетельство движения источников, SHA обоих релизных Ogg."
       ],
       "stopCondition": "Прослушивание недоступно либо один из голосов неразличим в штатном миксе.",
       "evidence": [
-        ".orchestration/BLOCKERS.md"
+        ".orchestration/BLOCKERS.md",
+        ".orchestration/reports/HF-12-LISTENING.md"
       ],
       "resultingCommit": null
     },
