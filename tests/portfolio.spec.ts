@@ -35,6 +35,20 @@ test("Список работ сохраняет исходные внешние
 	await expect(page).toHaveURL(/\/work\/livestylesync$/);
 });
 
+test("Прямые ссылки открывают только подтверждённые описания проектов", async ({ page }) => {
+	for (const prefix of ["", "/en"]) {
+		for (const [slug, title] of [["livestylesync", "LiveStyleSync"], ["domvisdiff", "DomVisDiff"], ["vimodyssey", "Vim Odyssey"]]) {
+			const response = await page.goto(`${prefix}/work/${slug}`);
+			expect(response?.status()).toBe(200);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+		}
+		for (const slug of ["unknown-project", "constructor"]) {
+			const response = await page.goto(`${prefix}/work/${slug}`);
+			expect(response?.status()).toBe(404);
+		}
+	}
+});
+
 test("Портретная страница кейса открывает видео по запросу пользователя", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const videoRequests: string[] = [];

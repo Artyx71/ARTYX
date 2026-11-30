@@ -72,3 +72,7 @@ export const projects = {
 		url: "https://github.com/Artyx71/vim-odyssey",
 	},
 } as const;
+
+export function getPortfolioProject(slug: string) {
+	return Object.hasOwn(projects, slug) ? projects[slug as keyof typeof projects] : undefined;
+}
