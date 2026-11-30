@@ -16,6 +16,7 @@ export type DesktopAppContext = {
 	active: boolean;
 	visible: boolean;
 	path?: string;
+	requestVersion?: number;
 	preferences: DesktopPreferences;
 	windows: Windows;
 	storage: StorageState;
@@ -51,7 +52,7 @@ export function DesktopHost({ interactionEnabled, onReturnToSurface, onSessionPr
 	const [preferences, setPreferences] = useState(initialPreferences);
 	const [storage, setStorage] = useState<StorageState>("available");
 	const [loaded, setLoaded] = useState(false);
-	const [paths, setPaths] = useState<Partial<Record<AppId, string>>>({});
+	const [paths, setPaths] = useState<Partial<Record<AppId, { path: string; version: number }>>>({});
 	const version = useSyncExternalStore(fs.subscribe, fs.getVersion, fs.getVersion);
 
 	useEffect(() => {
@@ -90,7 +91,7 @@ export function DesktopHost({ interactionEnabled, onReturnToSurface, onSessionPr
 	}, [act]);
 
 	const open = useCallback((app: AppId, path?: string) => {
-		if (path) setPaths(current => ({ ...current, [app]: path }));
+		if (path) setPaths(current => ({ ...current, [app]: { path, version: (current[app]?.version ?? 0) + 1 } }));
 		act({ type: "launch", app });
 	}, [act]);
 
@@ -110,7 +111,7 @@ export function DesktopHost({ interactionEnabled, onReturnToSurface, onSessionPr
 			onReturnToSurface();
 		}}
 		renderApp={(app, lifecycle) => renderApp(app, {
-			fs, path: paths[app], preferences, windows, storage,
+			fs, path: paths[app]?.path, requestVersion: paths[app]?.version, preferences, windows, storage,
 			active: lifecycle.active && interactionEnabled, visible: lifecycle.visible && interactionEnabled,
 			onOpen: open, onClose: () => act({ type: "close", app }),
 			onPreferencesChange: setPreferences, onResetWorkspace: reset,

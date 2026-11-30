@@ -214,6 +214,24 @@ test("Finder и Terminal изменяют один локальный катал
 	await expect(editorWindow.getByRole("tab", { name: "waves.glsl" })).toBeVisible();
 });
 
+test("Файл проекта открывает назначенный репозиторий в уже работающем GitHub", async ({ page }) => {
+	await enterDesktop(page);
+	const github = page.locator(".artyx-github");
+	await openDockApp(page, "GitHub");
+	await github.getByRole("button", { name: "DomVisDiff", exact: true }).click();
+	await github.getByRole("searchbox", { name: "Поиск репозитория" }).fill("DomVisDiff");
+	const openProject = async () => {
+		const files = await openDockApp(page, "Файлы");
+		await files.getByRole("button", { name: "Проекты", exact: true }).click();
+		await files.getByRole("button", { name: "Файл: LiveStyleSync.md" }).dblclick();
+		await expect(page.locator(".artyx-window.is-focused")).toHaveAttribute("aria-label", "GitHub");
+		await expect(github.getByRole("button", { name: "LiveStyleSync", exact: true })).toHaveAttribute("aria-pressed", "true");
+	};
+	await openProject();
+	await github.getByRole("button", { name: "DomVisDiff", exact: true }).click();
+	await openProject();
+});
+
 test("Настройки применяются к общему звуку и сохраняются после выхода и повтора входа", async ({ page }) => {
 	await enterDesktop(page);
 	const settingsWindow = await openDockApp(page, "Настройки");

@@ -44,7 +44,7 @@ export function ExpeditionDesktop({ mode, projection, reducedMotion, metrics, ge
 		const { fs, active, visible, preferences, windows, storage, path, onOpen, onClose, onPreferencesChange, onResetWorkspace } = context;
 		const { locale } = preferences;
 		switch (app) {
-			case "github": return <GitHub locale={locale} path={path} onOpen={onOpen} />;
+			case "github": return <GitHub key={context.requestVersion} locale={locale} path={path} onOpen={onOpen} />;
 			case "finder": return <Finder fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} />;
 			case "terminal": return <Terminal fs={fs} locale={locale} onOpen={onOpen} onClose={onClose} />;
 			case "editor": return <Editor fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} sourceUrl={sourceForPath} />;
