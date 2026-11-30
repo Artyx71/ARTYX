@@ -535,7 +535,12 @@ export default function Ocean(props: Props) {
 					useLoader.preload(MeshoptModelLoader,buoyModelPath);
 					useLoader.preload(HDRLoader,lightMapPath);
 					useLoader.preload(TextureLoader,skyTexture(balanced || gl.capabilities.maxTextureSize<8192));
-					gl.debug.onShaderError=()=>failure();
+					gl.debug.onShaderError=(context, program, vertex, fragment)=>{
+						if (process.env.NEXT_PUBLIC_SCENE_TEST === "1") {
+							console.error("WebGL", context.getProgramInfoLog(program), context.getShaderInfoLog(vertex), context.getShaderInfoLog(fragment));
+						}
+						failure();
+					};
 				}}
 				gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
 			>

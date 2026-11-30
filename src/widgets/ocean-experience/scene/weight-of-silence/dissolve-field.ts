@@ -31,7 +31,7 @@ export function applyDissolution(material: MeshStandardMaterial, progress: { val
 			vDissolvePoint = (modelMatrix * vec4(transformed, 1.)).xyz;
 			#include <project_vertex>
 		`);
-		shader.fragmentShader = "varying vec3 vDissolvePoint;\nuniform float worldDissolve;\n" + dissolutionField + shader.fragmentShader;
+		shader.fragmentShader = "varying vec3 vDissolvePoint;\nuniform float worldDissolve;\n" + dissolutionField + "\n" + shader.fragmentShader;
 		shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", `
 			#include <alphatest_fragment>
 			float dissolutionRim = 0.;
