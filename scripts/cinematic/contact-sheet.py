@@ -8,7 +8,9 @@ from PIL import Image, ImageDraw, ImageFont
 parser = argparse.ArgumentParser(description="Контактный лист из исходных кадров Playwright")
 parser.add_argument("baseline", type=Path)
 parser.add_argument("output", type=Path)
+parser.add_argument("--label", default="Baseline")
 parser.add_argument("--candidate", type=Path)
+parser.add_argument("--candidate-label", default="Cinematic")
 args = parser.parse_args()
 
 shots = json.loads((args.baseline / "manifest.json").read_text())["shots"]
@@ -25,9 +27,9 @@ sheet = Image.new("RGB", (cols * (width + margin) + margin, rows * (height + lab
 draw = ImageDraw.Draw(sheet)
 font = ImageFont.load_default(size=14)
 for index, shot in enumerate(ids):
-    sources = [(args.baseline, f"Baseline · {shot}")]
+    sources = [(args.baseline, f"{args.label} · {shot}")]
     if args.candidate:
-        sources.append((args.candidate, f"Cinematic · {shot}"))
+        sources.append((args.candidate, f"{args.candidate_label} · {shot}"))
     for side, (folder, caption) in enumerate(sources):
         col = side if args.candidate else index % cols
         row = index if args.candidate else index // cols

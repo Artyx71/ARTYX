@@ -11,9 +11,9 @@
   ],
   "lastAcceptedCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
-  "activeAgents": [
-    "hf-asset-engineer"
+  "activeAgents": [],
+  "blockers": [
+    "CR-01-VISUAL"
   ],
-  "blockers": [],
-  "nextAction": "Уточнить голову горбача и контраст корпуса по независимому ревью."
+  "nextAction": "Эталоны 5adf390 переданы владельцу. Для CR-02 требуется отдельное подтверждение."
 }

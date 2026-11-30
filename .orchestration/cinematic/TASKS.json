@@ -50,7 +50,7 @@
       "title": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "review",
       "attempts": 4,
       "maxAttempts": 4,
       "required": true,
@@ -82,8 +82,17 @@
         "artyx-visual-review"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/BENCHMARK.md",
+        ".orchestration/cinematic/reports/CR-01-VISUAL.md",
+        "review/CR-01/final/manifest.json",
+        "review/CR-01/final-contact.jpg",
+        "review/CR-01/detail-contact.png",
+        "review/CR-01/final-profile",
+        "review/CR-01/final-e2e.log",
+        "review/CR-01/whale-asset/clearance-lod0.json"
+      ],
+      "resultingCommit": "5adf390e2d030e71f6b9c12e8f40a33e870dc9a2"
     },
     {
       "id": "CR-02-001",
