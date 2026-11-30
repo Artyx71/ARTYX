@@ -6,7 +6,9 @@ import { expeditionDuration, expeditionStart, expeditionViewportRate } from "../
 
 const target = process.env.ARTYX_CAPTURE_DIR ?? "review/WS-05/workspace";
 const origin = process.env.ARTYX_URL ?? "http://127.0.0.1:43822/";
-const moments = [0, 172, 181, 190, 199, 205, 206.5, 210, 214, 218, 222, 226, 229.5, 230];
+const workspace = [0, 172, 181, 190, 199, 205, 206.5, 210, 214, 218, 222, 226, 229.5, 230];
+const route = [6, 14, 17.75, 29, 38, 45, 51.5, 59, 77, 95, 102, 118, 125, 145, 158, 168, 170.5];
+const moments = process.env.ARTYX_FULL_CAPTURE === "1" ? [...workspace, ...route].sort((a, b) => a - b) : workspace;
 const formats = [["desktop", 1280, 720], ["portrait", 390, 844]];
 const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const buildId = (await readFile(".next/BUILD_ID", "utf8")).trim();
