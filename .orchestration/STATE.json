@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-09",
-  "currentTask": null,
+  "currentTask": "HF-09-001",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -19,11 +19,13 @@
   ],
   "lastAcceptedCommit": "b4c08d1b97bdd298e050b637987d254715b8974b",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf09_perf"
+  ],
   "blockers": [
     "HF-B02",
     "HF-B05"
   ],
-  "nextAction": "В HF-09 диагностировать наиболее дорогие проходы S4, S5 и S6 на полном LOD 0. Прослушивание HF-B05 запланировано в HF-12-002.",
+  "nextAction": "Измерить отдельные проходы S4–S6, затем проверить исправление с полным LOD 0 в браузере.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

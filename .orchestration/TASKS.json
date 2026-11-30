@@ -2876,9 +2876,9 @@
         "HF-08-002"
       ],
       "role": "hf-performance-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/widgets/ocean-experience/",
@@ -2908,8 +2908,11 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Нет воспроизводимого улучшения узкого места или деградация в целевой матрице.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        ".orchestration/reports/HF-09-INPUT.md"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "2bf39ece8243bb6529bfc46a52c27812883fc560"
     },
     {
       "id": "HF-10-001",
