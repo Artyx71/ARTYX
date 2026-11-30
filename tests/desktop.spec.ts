@@ -278,6 +278,10 @@ test("Настройки применяются к общему звуку и с
 	await music.getByRole("slider", { name: "Громкость музыки" }).fill("0.42");
 
 	await page.context().setOffline(true);
+	const github = await openDockApp(page, "GitHub");
+	const avatar = github.locator(".artyx-github-profile img");
+	await expect.poll(() => avatar.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+	await github.getByRole("button", { name: "Закрыть: GitHub" }).click();
 	const monitor = await openDockApp(page, "Монитор");
 	await expect(monitor.locator(".artyx-system-app")).toContainText("WebGL недоступен");
 	await expect(monitor.locator(".artyx-system-app")).not.toContainText("Кадров/с");

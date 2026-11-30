@@ -472,6 +472,10 @@ async function expeditionCycles(page, context, cdp) {
 			if (cycle === 0) {
 				await main.locator(".artyx-dock").getByRole("button", { name: "GitHub" }).click();
 				await main.getByRole("link", { name: "Профиль на GitHub" }).waitFor();
+				await page.waitForFunction(() => {
+					const image = document.querySelector(".artyx-github-profile img");
+					return image?.complete && image.naturalWidth > 0;
+				});
 				await main.getByRole("button", { name: "Закрыть: GitHub" }).click();
 				await main.locator(".artyx-dock").getByRole("button", { name: "Монитор" }).click();
 				const monitor = main.locator(".artyx-window.is-focused .artyx-system-app");

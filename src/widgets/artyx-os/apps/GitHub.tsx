@@ -12,6 +12,7 @@ import "./github.css";
 type Props = {
 	locale: Locale;
 	path?: string;
+	avatar?: string;
 	onOpen: (app: AppId, path?: string) => void;
 };
 
@@ -29,7 +30,7 @@ const localeText = {
 	},
 } as const;
 
-export function GitHub({ locale, path, onOpen }: Props) {
+export function GitHub({ locale, path, avatar, onOpen }: Props) {
 	const copy = localeText[locale];
 	const [query, setQuery] = useState("");
 	const [language, setLanguage] = useState("");
@@ -48,7 +49,7 @@ export function GitHub({ locale, path, onOpen }: Props) {
 
 	return <div className="artyx-github">
 		<header className="artyx-github-profile">
-			<img src={assetPath(snapshot.profile.avatar)} alt="" width={56} height={56} />
+			<img src={avatar ?? assetPath(snapshot.profile.avatar)} alt="" width={56} height={56} />
 			<div>
 				<h2>{snapshot.profile.name}</h2>
 				<p>@{snapshot.profile.login} · {snapshot.profile.bio}</p>

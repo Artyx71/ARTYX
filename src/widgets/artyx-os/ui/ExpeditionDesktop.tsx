@@ -23,6 +23,7 @@ import "./expedition-desktop.css";
 type Props = {
 	mode: "world" | "desktop" | "returning";
 	projection: RefObject<HTMLDivElement | null>;
+	assets: DesktopAssets;
 	reducedMotion: boolean;
 	metrics: RendererMetrics;
 	getMix: () => Mix;
@@ -31,20 +32,24 @@ type Props = {
 	onPreferences: (preferences: DesktopPreferences) => void;
 };
 
-export async function prepareDesktop() {
-	const paths = [snapshot.profile.avatar, "/third-party-notices.txt"];
-	await Promise.allSettled(paths.map(async path => {
+export type DesktopAssets = { avatar?: string; notices?: string };
+
+export async function prepareDesktop(): Promise<DesktopAssets> {
+	async function objectUrl(path: string) {
 		const response = await fetch(assetPath(path));
-		if (response.ok) await response.arrayBuffer();
-	}));
+		return response.ok ? URL.createObjectURL(await response.blob()) : undefined;
+	}
+	const [avatar, notices] = await Promise.allSettled([objectUrl(snapshot.profile.avatar), objectUrl("/third-party-notices.txt")]);
+	return { avatar: avatar.status === "fulfilled" ? avatar.value : undefined,
+		notices: notices.status === "fulfilled" ? notices.value : undefined };
 }
 
-export function ExpeditionDesktop({ mode, projection, reducedMotion, metrics, getMix, service, onReturn, onPreferences }: Props) {
+export function ExpeditionDesktop({ mode, projection, assets, reducedMotion, metrics, getMix, service, onReturn, onPreferences }: Props) {
 	function renderApp(app: AppId, context: DesktopAppContext) {
 		const { fs, active, visible, preferences, windows, storage, path, onOpen, onClose, onPreferencesChange, onResetWorkspace } = context;
 		const { locale } = preferences;
 		switch (app) {
-			case "github": return <GitHub key={context.requestVersion} locale={locale} path={path} onOpen={onOpen} />;
+			case "github": return <GitHub key={context.requestVersion} locale={locale} path={path} avatar={assets.avatar} onOpen={onOpen} />;
 			case "finder": return <Finder fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} />;
 			case "terminal": return <Terminal fs={fs} locale={locale} onOpen={onOpen} onClose={onClose} />;
 			case "editor": return <Editor fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} sourceUrl={sourceForPath} />;
@@ -55,7 +60,8 @@ export function ExpeditionDesktop({ mode, projection, reducedMotion, metrics, ge
 				onPreferencesChange({ ...preferences, audio: { ...preferences.audio, ...patch } });
 			}} />;
 			case "contacts": return <ContactsApp locale={locale} />;
-			case "settings": return <Settings preferences={preferences} storage={storage} onChange={onPreferencesChange} onReset={onResetWorkspace} />;
+			case "settings": return <Settings preferences={preferences} storage={storage} notices={assets.notices}
+				onChange={onPreferencesChange} onReset={onResetWorkspace} />;
 			case "monitor": return <SystemMonitor locale={locale} windows={windows} metrics={metrics} fs={fs} active={active} />;
 		}
 	}

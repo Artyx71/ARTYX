@@ -10,6 +10,7 @@ import { ascentPhase, SURFACE_CROSSING, type AscentOrigin } from "./model/ascent
 import { expeditionCue, expeditionDuration, expeditionStart, expeditionTime, expeditionTrackHeight, expeditionViewportRate } from "./model/expedition";
 import { createRendererMetrics } from "../artyx-os/model/renderer-metrics";
 import { initialPreferences, type DesktopPreferences } from "../artyx-os/model/workspace";
+import type { DesktopAssets } from "../artyx-os/ui/ExpeditionDesktop";
 
 type DesktopMode = "world" | "desktop" | "returning";
 type DesktopView = typeof import("../artyx-os/ui/ExpeditionDesktop")["ExpeditionDesktop"];
@@ -79,7 +80,8 @@ export default function Experience() {
 	const [profile, setProfile] = useState<{ deepest: number; points: string } | null>(null);
 	const [rendererMetrics] = useState(createRendererMetrics);
 	const [desktopMode, setDesktopMode] = useState<DesktopMode>("world");
-	const [Desktop, setDesktopView] = useState<DesktopView>();
+	const [desktop, setDesktopView] = useState<{ View: DesktopView; assets: DesktopAssets }>();
+	const Desktop = desktop?.View;
 	const [desktopUnavailable, setDesktopUnavailable] = useState(false);
 	const [worldReady, setWorldReady] = useState(false);
 	const [reducedMotion, setReducedMotion] = useState(false);
@@ -116,11 +118,14 @@ export default function Experience() {
 	}, []);
 	useEffect(() => {
 		let alive = true;
+		let release = () => {};
 		void import("../artyx-os/ui/ExpeditionDesktop").then(async module => {
-			await module.prepareDesktop();
-			if (alive) setDesktopView(() => module.ExpeditionDesktop);
-		}, () => { if (alive) setDesktopUnavailable(true); });
-		return () => { alive = false; };
+			const assets = await module.prepareDesktop();
+			release = () => { for (const url of Object.values(assets)) if (url) URL.revokeObjectURL(url); };
+			if (alive) setDesktopView({ View: module.ExpeditionDesktop, assets });
+			else release();
+		}).catch(() => { if (alive) setDesktopUnavailable(true); });
+		return () => { alive = false; release(); };
 	}, []);
 	useEffect(() => {
 		if (worldReady && (Desktop || desktopUnavailable) && preparing) setBoot("ready");
@@ -587,7 +592,7 @@ export default function Experience() {
 					<Links />
 				</article>
 			</dialog>
-			{Desktop && <Desktop mode={desktopMode} projection={desktopPlane} metrics={rendererMetrics}
+			{Desktop && <Desktop mode={desktopMode} projection={desktopPlane} assets={desktop.assets} metrics={rendererMetrics}
 				reducedMotion={reducedMotion || desktopMotion === "reduced"} getMix={getDesktopMix} service={mix.current ?? undefined}
 				onPreferences={onPreferences} onReturn={returnFromDesktop} />}
 		</main>

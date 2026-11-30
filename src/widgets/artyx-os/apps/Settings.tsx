@@ -8,6 +8,7 @@ import "./system-apps.css";
 type Props = {
 	preferences: DesktopPreferences;
 	storage: "available" | "unavailable" | "invalid";
+	notices?: string;
 	onChange: (value: DesktopPreferences) => void;
 	onReset: () => void;
 };
@@ -33,7 +34,7 @@ const labels = {
 	},
 } as const;
 
-export function Settings({ preferences, storage, onChange, onReset }: Props) {
+export function Settings({ preferences, storage, notices, onChange, onReset }: Props) {
 	const confirm = useRef<HTMLDialogElement>(null);
 	const copy = labels[preferences.locale];
 	const setAudio = (patch: Partial<DesktopPreferences["audio"]>) =>
@@ -83,7 +84,7 @@ export function Settings({ preferences, storage, onChange, onReset }: Props) {
 			{storage !== "available" && <p role="status">{copy[storage]}</p>}
 			<div className="artyx-system-row">
 				<button type="button" onClick={() => confirm.current?.showModal()}>{copy.reset}</button>
-				<a href={assetPath("/third-party-notices.txt")} target="_blank" rel="noopener noreferrer">{copy.credits}</a>
+				<a href={notices ?? assetPath("/third-party-notices.txt")} target="_blank" rel="noopener noreferrer">{copy.credits}</a>
 			</div>
 		</fieldset>
 		<dialog ref={confirm} className="artyx-system-confirm" aria-labelledby="artyx-workspace-reset-question">
