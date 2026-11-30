@@ -1,0 +1,44 @@
+.artyx-portfolio-app {
+	block-size: 100%;
+	overflow: auto;
+	padding: 18px;
+	color: var(--artyx-text);
+	overflow-wrap: anywhere;
+}
+
+.artyx-portfolio-app a {
+	color: var(--artyx-accent);
+}
+
+.artyx-portfolio-app button {
+	border: 1px solid var(--artyx-line);
+	border-radius: 7px;
+	padding: 5px 8px;
+	background: var(--artyx-glass-strong);
+	font: inherit;
+	color: inherit;
+}
+
+.artyx-contacts-list {
+	display: grid;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.artyx-contacts-list li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 14px;
+}
+
+.artyx-portfolio-app article {
+	margin-block-start: 16px;
+}
+
+.artyx-portfolio-app article h2 {
+	font-size: 1.05rem;
+}
