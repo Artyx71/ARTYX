@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-30T10:13:40.097241+00:00",
+  "head": "46916cde8929eaef528c965106b0ecb1da2fa809",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "Cinematic Edition",
+    "status": "running",
+    "branch": "feat/cinematic-edition",
+    "currentPhase": "CR-00",
+    "currentTask": "CR-00-001",
+    "acceptedPhases": [],
+    "lastAcceptedCommit": null,
+    "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
+    "activeAgents": [],
+    "blockers": [],
+    "nextAction": "Зафиксировать выводы аудита и фотографии для двух эталонов."
+  },
+  "tasks": [
+    {
+      "id": "CR-00-001",
+      "status": "in_progress",
+      "attempts": 1,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-01-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-02-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/cinematic/DECISIONS.md",
+  "knownIssues": ".orchestration/cinematic/BLOCKERS.md"
+}

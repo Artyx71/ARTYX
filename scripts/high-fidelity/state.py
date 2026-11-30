@@ -12,7 +12,10 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
 JOURNAL = ROOT / ".orchestration"
-PHASES = [f"HF-{number:02}" for number in range(14)]
+EDITIONS = {
+    "feat/high-fidelity": (JOURNAL, "HF", 14),
+    "feat/cinematic-edition": (JOURNAL / "cinematic", "CR", 11),
+}
 STATUSES = {"pending", "in_progress", "review", "accepted", "failed", "blocked", "skipped"}
 SHA = re.compile(r"[a-f0-9]{40}")
 
@@ -59,17 +62,17 @@ def valid_commit(sha):
     ).returncode == 0
 
 
-def validate(state, task_file):
+def validate(state, task_file, branch, phases):
     require(state["schemaVersion"] == task_file["schemaVersion"] == 1, "Версия журнала")
-    require(state["project"] == "ARTYX" and state["branch"] == "feat/high-fidelity", "Проект и ветка")
+    require(state["project"] == "ARTYX" and state["branch"] == branch, "Проект и ветка")
     require(state["status"] in {"bootstrap", "ready", "running", "blocked", "complete"}, "Статус проекта")
     require(valid_commit(state["baselineCommit"]), "Baseline отсутствует в истории HEAD")
     phase = state["currentPhase"]
     accepted = state["acceptedPhases"]
-    require(phase in PHASES and accepted == PHASES[:len(accepted)], "Последовательность фаз")
-    expected_phase = PHASES[min(len(accepted), len(PHASES) - 1)]
+    require(phase in phases and accepted == phases[:len(accepted)], "Последовательность фаз")
+    expected_phase = phases[min(len(accepted), len(phases) - 1)]
     require(phase == expected_phase, "Текущая фаза не совпадает с первым незавершённым этапом")
-    require((state["status"] == "complete") == (accepted == PHASES), "Статус завершения HF")
+    require((state["status"] == "complete") == (accepted == phases), "Статус завершения выпуска")
     require(valid_commit(state["lastAcceptedCommit"]) if accepted else state["lastAcceptedCommit"] is None,
             "SHA последней принятой фазы")
     require(isinstance(state["activeAgents"], list) and len(state["activeAgents"]) <= 2, "Лимит агентов")
@@ -82,7 +85,7 @@ def validate(state, task_file):
     tasks = task_file["tasks"]
     indexed = {task["id"]: task for task in tasks}
     require(len(indexed) == len(tasks), "Дубли task ID")
-    require({task["phase"] for task in tasks} == set(PHASES), "Каждая фаза должна иметь задачи")
+    require({task["phase"] for task in tasks} == set(phases), "Каждая фаза должна иметь задачи")
     if state["currentTask"] is not None:
         current = indexed.get(state["currentTask"])
         require(current is not None and current["phase"] == phase, "Текущее поручение")
@@ -139,9 +142,9 @@ def validate(state, task_file):
         visit(task_id)
 
 
-def checkpoint(name, state, task_file):
+def checkpoint(name, state, task_file, journal):
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,79}", name), "Недопустимое имя checkpoint")
-    output = JOURNAL / "checkpoints" / (name + ".json")
+    output = journal / "checkpoints" / (name + ".json")
     require(not output.exists(), f"Checkpoint уже существует: {name}")
     tasks = task_file["tasks"]
     atomic_write(output, {
@@ -153,8 +156,8 @@ def checkpoint(name, state, task_file):
             {key: task[key] for key in ("id", "status", "attempts", "evidence", "resultingCommit")}
             for task in tasks
         ],
-        "decisions": ".orchestration/DECISIONS.md",
-        "knownIssues": ".orchestration/BLOCKERS.md",
+        "decisions": str((journal / "DECISIONS.md").relative_to(ROOT)),
+        "knownIssues": str((journal / "BLOCKERS.md").relative_to(ROOT)),
     })
     print(output.relative_to(ROOT))
 
@@ -165,31 +168,34 @@ def checkpoint_order(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Проверка и сохранение состояния ARTYX HF")
+    parser = argparse.ArgumentParser(description="Проверка и сохранение состояния ARTYX")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status")
     commands.add_parser("validate")
     commands.add_parser("checkpoint").add_argument("name")
     commands.add_parser("write").add_argument("file", choices=["STATE", "TASKS"])
     args = parser.parse_args()
-    state = load(JOURNAL / "STATE.json")
-    tasks = load(JOURNAL / "TASKS.json")
+    branch = git("branch", "--show-current")
+    edition_branch = branch if branch in EDITIONS else "feat/high-fidelity"
+    journal, prefix, count = EDITIONS[edition_branch]
+    phases = [f"{prefix}-{number:02}" for number in range(count)]
+    state = load(journal / "STATE.json")
+    tasks = load(journal / "TASKS.json")
     if args.command != "validate":
-        branch = git("branch", "--show-current")
         require(branch == state["branch"], f"Ожидаемая ветка {state['branch']}, текущая: {branch or 'detached HEAD'}")
 
     if args.command == "write":
         updated = json.load(sys.stdin)
         new_state, new_tasks = (updated, tasks) if args.file == "STATE" else (state, updated)
-        validate(new_state, new_tasks)
-        atomic_write(JOURNAL / (args.file + ".json"), updated)
+        validate(new_state, new_tasks, edition_branch, phases)
+        atomic_write(journal / (args.file + ".json"), updated)
         return
-    validate(state, tasks)
+    validate(state, tasks, edition_branch, phases)
     if args.command == "validate":
         print(f"Журнал ARTYX проверен, задач: {len(tasks['tasks'])}")
         return
     if args.command == "checkpoint":
-        checkpoint(args.name, state, tasks)
+        checkpoint(args.name, state, tasks, journal)
         return
     ready = {task["id"] for task in tasks["tasks"] if task["status"] in {"accepted", "skipped"}}
     candidates = sorted(
@@ -201,7 +207,7 @@ def main():
     print(f"Текущая задача: {state['currentTask'] or '—'}")
     print(f"Следующая готовая задача: {candidates[0]['id'] if candidates else '—'}")
     print(state["nextAction"])
-    latest = max((JOURNAL / "checkpoints").glob("*.json"), key=checkpoint_order, default=None)
+    latest = max((journal / "checkpoints").glob("*.json"), key=checkpoint_order, default=None)
     if latest:
         print(f"Последний checkpoint: {latest.relative_to(ROOT)}")
     dirty = git("status", "--porcelain")

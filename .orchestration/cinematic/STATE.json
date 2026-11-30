@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "project": "ARTYX",
+  "release": "Cinematic Edition",
+  "status": "running",
+  "branch": "feat/cinematic-edition",
+  "currentPhase": "CR-00",
+  "currentTask": "CR-00-001",
+  "acceptedPhases": [],
+  "lastAcceptedCommit": null,
+  "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
+  "activeAgents": [],
+  "blockers": [],
+  "nextAction": "Зафиксировать выводы аудита и фотографии для двух эталонов."
+}

@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "CR-00-001",
+      "phase": "CR-00",
+      "title": "Установить причины качества рендера и снять аппаратный baseline.",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "in_progress",
+      "attempts": 1,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Установить причины качества рендера и снять аппаратный baseline.",
+      "dependencies": [],
+      "relevantFiles": [
+        "docs/cinematic/RENDERING_AUDIT.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "scripts/cinematic",
+        "review/CR-00"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Аудит, 21 кадр, фактический GLB-инвентарь и профиль."
+      ],
+      "requiredEvidence": [
+        "review/CR-00"
+      ],
+      "requiredSkills": [
+        "artyx-shaders"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-01-001",
+      "phase": "CR-01",
+      "title": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",
+      "dependencies": [
+        "CR-00-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/ACCEPTANCE.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience",
+        "review/CR-01"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Две пары кадров, профиль, инженерная регрессия и вердикт."
+      ],
+      "requiredEvidence": [
+        "review/CR-01"
+      ],
+      "requiredSkills": [
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-02-001",
+      "phase": "CR-02",
+      "title": "Развить оптические пути, рассеивание, перекрытие света и частицы.",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Развить оптические пути, рассеивание, перекрытие света и частицы.",
+      "dependencies": [
+        "CR-01-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/RENDERING_ARCHITECTURE.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/environment",
+        "review/CR-02"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Три дистанции и глубины, непрерывный переход и GPU-профиль."
+      ],
+      "requiredEvidence": [
+        "review/CR-02"
+      ],
+      "requiredSkills": [
+        "artyx-shaders"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-03-001",
+      "phase": "CR-03",
+      "title": "Довести природные силуэты, анатомию и геологию с сохранением контрактов.",
+      "role": "hf-asset-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Довести природные силуэты, анатомию и геологию с сохранением контрактов.",
+      "dependencies": [
+        "CR-01-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/VISUAL_TARGETS.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "art",
+        "review/CR-03"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Blender и browser пары, клиренс, измеренный GLB и анимация."
+      ],
+      "requiredEvidence": [
+        "review/CR-03"
+      ],
+      "requiredSkills": [
+        "artyx-blender"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-04-001",
+      "phase": "CR-04",
+      "title": "Довести материалы кожи, льда, судна, породы и рубки.",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Довести материалы кожи, льда, судна, породы и рубки.",
+      "dependencies": [
+        "CR-02-001",
+        "CR-03-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/MATERIAL_STANDARDS.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene",
+        "review/CR-04"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Карты, крупные планы, профили, доступный CRT."
+      ],
+      "requiredEvidence": [
+        "review/CR-04"
+      ],
+      "requiredSkills": [
+        "artyx-shaders"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-05-001",
+      "phase": "CR-05",
+      "title": "Усилить раскрытие объектов и планы в обеих ветках.",
+      "role": "hf-cinematic-director",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Усилить раскрытие объектов и планы в обеих ветках.",
+      "dependencies": [
+        "CR-02-001",
+        "CR-03-001",
+        "CR-04-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/VISUAL_TARGETS.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/camera",
+        "review/CR-05"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Ключи W/P, видео переходов и клиренс."
+      ],
+      "requiredEvidence": [
+        "review/CR-05"
+      ],
+      "requiredSkills": [
+        "artyx-cinematic"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-06-001",
+      "phase": "CR-06",
+      "title": "Интегрировать принятый художественный подход по всему маршруту.",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Интегрировать принятый художественный подход по всему маршруту.",
+      "dependencies": [
+        "CR-05-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/RENDERING_ARCHITECTURE.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience",
+        "review/CR-06"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Два прохода, холодный старт, warmup, offline и подъёмы."
+      ],
+      "requiredEvidence": [
+        "review/CR-06"
+      ],
+      "requiredSkills": [
+        "artyx-shaders"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-07-001",
+      "phase": "CR-07",
+      "title": "Проверить непрерывность атмосферы, движения и звука.",
+      "role": "hf-simulation-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Проверить непрерывность атмосферы, движения и звука.",
+      "dependencies": [
+        "CR-06-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/VISUAL_TARGETS.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience",
+        "review/CR-07"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Записи, таймкоды, проверка паузы, повтора и реакции стаи."
+      ],
+      "requiredEvidence": [
+        "review/CR-07"
+      ],
+      "requiredSkills": [
+        "artyx-fauna"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-08-001",
+      "phase": "CR-08",
+      "title": "Измерить и довести Balanced и Cinematic на целевых GPU.",
+      "role": "hf-performance-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Измерить и довести Balanced и Cinematic на целевых GPU.",
+      "dependencies": [
+        "CR-06-001",
+        "CR-07-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/PERFORMANCE_BUDGETS.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "scripts/high-fidelity",
+        "review/CR-08"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Матрица, CPU/GPU, память, загрузка, измеренное узкое место."
+      ],
+      "requiredEvidence": [
+        "review/CR-08"
+      ],
+      "requiredSkills": [
+        "artyx-performance"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-09-001",
+      "phase": "CR-09",
+      "title": "Провести независимую визуальную и инженерную приёмку выпуска.",
+      "role": "hf-reviewer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Провести независимую визуальную и инженерную приёмку выпуска.",
+      "dependencies": [
+        "CR-08-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/ACCEPTANCE.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "review/CR-09",
+        "review/CR-09"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Два вердикта с наблюдениями, SHA, результаты регрессии."
+      ],
+      "requiredEvidence": [
+        "review/CR-09"
+      ],
+      "requiredSkills": [
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-10-001",
+      "phase": "CR-10",
+      "title": "Проверить локальный выпуск и подготовить комплект материалов.",
+      "role": "hf-qa-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 4,
+      "required": true,
+      "objective": "Проверить локальный выпуск и подготовить комплект материалов.",
+      "dependencies": [
+        "CR-09-001"
+      ],
+      "relevantFiles": [
+        "docs/cinematic/ACCEPTANCE.md",
+        "docs/cinematic/ROADMAP.md"
+      ],
+      "allowedPaths": [
+        "docs/cinematic",
+        "review/CR-10"
+      ],
+      "prohibitedModifications": [
+        "Публикация и изменение deployment.",
+        "Изменение продуктовых контрактов."
+      ],
+      "acceptance": [
+        "Production build, матрица, архив, showreel, кейс, README и заметки."
+      ],
+      "requiredEvidence": [
+        "review/CR-10"
+      ],
+      "requiredSkills": [
+        "artyx-release"
+      ],
+      "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ]
+}

@@ -8,6 +8,8 @@ const url = new URL(process.env.ARTYX_URL || "http://127.0.0.1:4173/");
 const output = process.env.ARTYX_HF_PERF_DIR || "review/HF-00/performance";
 const mode = process.argv[2] || "baseline";
 assert(["baseline", "profile"].includes(mode), "Режим: baseline или profile");
+const benchmark = process.env.ARTYX_CR_BENCHMARK === "1";
+assert(!benchmark || mode === "profile", "Профиль эталонных сцен требует режима profile");
 const shotMs = 3000;
 const settleMs = 450;
 const cases = [
@@ -19,6 +21,7 @@ const shots = [
 	["depth", "4.000b"], ["wreck", "5.000b", "vessel"], ["hatch", "6.000b", "interior"],
 	["corridor", "7.000b", "interior"], ["terminal", "8.000b", "interior"],
 	["exterior", "7.000e", "vessel"], ["shelf", "8.000e", "rift"], ["rift", "9.000e", "rift"],
+	["first-hull", "4.620b", "vessel"],
 ];
 
 function summarize(samples) {
@@ -280,7 +283,11 @@ async function checkpoint(page, index) {
 	const [id, pose, ready] = shots[index];
 	await page.waitForFunction(({ pose, ready }) => {
 		const canvas = window.hfPerf.renderer.domElement;
-		return canvas.dataset.pose === pose && (!ready || canvas.getAttribute(`data-${ready}-ready`) === "true");
+		const actual = canvas.dataset.pose;
+		const atPose = pose === "4.620b"
+			? actual?.endsWith("b") && Math.abs(Number.parseFloat(actual) - 4.62) < .003
+			: actual === pose;
+		return atPose && (!ready || canvas.getAttribute(`data-${ready}-ready`) === "true");
 	}, { pose, ready });
 	if (index === 8 || index === 11) {
 		const depth = await page.locator("footer .depth").textContent();
@@ -335,7 +342,7 @@ async function sampleShot(page, index, samples = 2) {
 		})();
 	}, { id, samples, duration: shotMs, profile: mode === "profile" });
 	return take.map((row) => {
-		assert.equal(row.start.pose, shots[index][1]);
+		if (shots[index][1] !== "4.620b") assert.equal(row.start.pose, shots[index][1]);
 		assert.equal(row.end.pose, row.start.pose);
 		assert.equal(row.end.contextLost, false);
 		assert(row.end.render.triangles > 0 && row.raf.frames.length > 1);
@@ -509,9 +516,15 @@ async function measure(browser, metadata, config) {
 		} else {
 			const traceStop = await startTrace(cdp);
 			try {
-				for (const index of [0, 1, 3, 5, 6, 7, 8, 11]) {
-					if (index) await page.evaluate((hash) => { location.hash = hash; }, shots[index][0]);
-					data.shots[`S${index}`] = await sampleShot(page, index, 1);
+				const profileShots = benchmark ? [0, 2, 12, 5, 11] : [0, 1, 3, 5, 6, 7, 8, 11];
+				for (const index of profileShots) {
+					if (index === 12) {
+						await page.evaluate(() => scrollTo({
+							top: Math.round(4.62 * document.querySelector("section.chapter").offsetHeight),
+							behavior: "instant",
+						}));
+					} else if (index) await page.evaluate((hash) => { location.hash = hash; }, shots[index][0]);
+					data.shots[`S${index}`] = await sampleShot(page, index, benchmark ? 2 : 1);
 				}
 			} finally {
 				const trace = await traceStop();
