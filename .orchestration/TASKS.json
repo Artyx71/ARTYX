@@ -2981,9 +2981,9 @@
         "HF-10-001"
       ],
       "role": "hf-frontend-engineer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/app/",
@@ -3014,7 +3014,8 @@
       ],
       "stopCondition": "Требуются отсутствующие факты/резюме либо нарушен доступ к проектам.",
       "evidence": [],
-      "resultingCommit": null
+      "resultingCommit": null,
+      "inputCommit": "d4b019c8f5072d54ebb49ae2fc7563084a5defc1"
     },
     {
       "id": "HF-12-001",

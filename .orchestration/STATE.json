@@ -5,7 +5,7 @@
   "status": "running",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-11",
-  "currentTask": null,
+  "currentTask": "HF-11-001",
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -21,10 +21,12 @@
   ],
   "lastAcceptedCommit": "ab25fcce0f1f68ffddb60a161b727f837c0833b2",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [],
+  "activeAgents": [
+    "/root/hf11_frontend"
+  ],
   "blockers": [
     "HF-B05"
   ],
-  "nextAction": "Подготовить опубликованные проектные факты, двуязычный портфолио-контент и доступное HTML-резюме.",
+  "nextAction": "Подготовить двуязычное портфолио, технический кейс и HTML-резюме. Проверить ссылки, доступность и локальные видеоартефакты.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
