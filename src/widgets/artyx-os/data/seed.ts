@@ -1,7 +1,10 @@
 import { contacts } from "../../../shared/contacts";
 import { projects } from "../../../shared/portfolio";
+import { cinematicSun } from "../../ocean-experience/scene/environment/cinematic-water";
+import { waves } from "../../ocean-experience/scene/water/waves";
 import { type VfsEntry, VirtualFileSystem, fileName } from "../model/vfs";
 import snapshot from "./github.json";
+import researchSource from "./research-source.json";
 
 export function examplePath(example: (typeof snapshot.examples)[number]): string {
 	return `/portfolio/code/${example.repository}/${fileName(example.path)}`;
@@ -39,6 +42,12 @@ export function createPortfolioFileSystem() {
 	}, {
 		kind: "text", path: "/portfolio/resume/resume.md", app: "resume",
 		content: "Резюме ARTYX / ARTYX résumé\n\n/resume\n/en/resume",
+	}, {
+		kind: "text", path: "/portfolio/research/waves.glsl", app: "editor", content: waves.trim(),
+	}, {
+		kind: "text", path: "/portfolio/research/optics.glsl", app: "editor", content: cinematicSun.trim(),
+	}, {
+		kind: "text", path: "/portfolio/research/swarm.ts", app: "editor", content: researchSource.code,
 	});
 	return new VirtualFileSystem(entries);
 }

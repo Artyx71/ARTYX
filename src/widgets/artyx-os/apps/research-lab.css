@@ -1,0 +1,84 @@
+.artyx-lab {
+	display: grid;
+	align-content: start;
+	gap: 11px;
+	block-size: 100%;
+	overflow: auto;
+	padding: 15px;
+	color: var(--artyx-text);
+}
+
+.artyx-lab nav,
+.artyx-lab-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+.artyx-lab button,
+.artyx-lab input[type="number"] {
+	border: 1px solid var(--artyx-line);
+	border-radius: 7px;
+	padding: 5px 8px;
+	color: inherit;
+	background: var(--artyx-glass-strong);
+	font: inherit;
+}
+
+.artyx-lab button[aria-pressed="true"] {
+	color: var(--artyx-accent);
+}
+
+.artyx-lab canvas {
+	display: block;
+	inline-size: 100%;
+	block-size: clamp(150px, 30vh, 286px);
+	border: 1px solid var(--artyx-line);
+	border-radius: 8px;
+}
+
+.artyx-lab-actions input[type="number"] {
+	inline-size: 96px;
+}
+
+.artyx-lab-controls {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+	gap: 10px;
+}
+
+.artyx-lab-control {
+	display: grid;
+	gap: 4px;
+	font-size: 12px;
+}
+
+.artyx-lab-control output {
+	color: var(--artyx-accent);
+}
+
+.artyx-lab-control input {
+	inline-size: 100%;
+	accent-color: var(--artyx-accent);
+}
+
+.artyx-lab :is(.artyx-lab-equation, .artyx-lab-explanation) {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.artyx-lab-equation {
+	color: var(--artyx-accent);
+}
+
+.artyx-lab-explanation {
+	color: var(--artyx-muted);
+	font-size: 12px;
+}
+
+.artyx-lab-samples {
+	align-self: center;
+	font-variant-numeric: tabular-nums;
+	color: var(--artyx-accent);
+}
