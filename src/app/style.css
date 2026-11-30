@@ -268,6 +268,10 @@ dialog .copy {
 	max-width: 920px;
 	padding-top: max(5vh, 28px);
 }
+.portfolio h1,
+.portfolio-contacts a {
+	overflow-wrap: anywhere;
+}
 .portfolio-nav,
 .portfolio-internal {
 	position: static;

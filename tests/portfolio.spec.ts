@@ -65,3 +65,17 @@ test("Портретная страница кейса открывает вид
 	await expect(page.getByText(/поверхность, горбача, рубку, разлом и оба всплытия/)).toBeVisible();
 	expect(videoRequests).toEqual([]);
 });
+
+test("Длинные названия и контакты помещаются на ширине 320 пикселей", async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	for (const prefix of ["", "/en"]) {
+		for (const path of ["/work/artyx", "/resume", "/work/livestylesync"]) {
+			await page.goto(`.${prefix}${path}`);
+			const overflow = await page.evaluate(async () => {
+				await document.fonts.ready;
+				return document.documentElement.scrollWidth - innerWidth;
+			});
+			expect(overflow, `${prefix}${path}`).toBe(0);
+		}
+	}
+});
