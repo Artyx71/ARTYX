@@ -10,7 +10,7 @@
 
 На ветке `feat/the-weight-of-silence` наружный маршрут продолжается за отметкой 115 м. Камера проходит монолиты, Стража и Бездну, пересекает вторую водную поверхность и подходит к освещённому ноутбуку. Рабочий стол ARTYX OS проецируется на его дисплей и получает управление в конце перехода. В нём десять приложений, общая виртуальная файловая система и три численных эксперимента. Действие «На поверхность» возвращает к бую в том же сеансе.
 
-Для локального запуска используйте `npm ci`, `npm run build` и `npm run start`. Статический вариант для пути `/ARTYX/` собирается командой `NEXT_PUBLIC_BASE_PATH=/ARTYX npm run build:pages`. [Спецификация](docs/weight-of-silence/MASTER_SPEC.md) · [Архитектура](docs/weight-of-silence/TECHNICAL_DESIGN.md) · [Матрица проверок](docs/weight-of-silence/TEST_PLAN.md)
+Для локального запуска используйте `npm ci`, `npm run build` и `npm run start`. Статический вариант для пути `/ARTYX/` собирается командой `NEXT_PUBLIC_BASE_PATH=/ARTYX npm run build:pages`. [Спецификация](docs/weight-of-silence/MASTER_SPEC.md) · [Архитектура](docs/weight-of-silence/TECHNICAL_DESIGN.md) · [Отчёт о кандидате](docs/weight-of-silence/FINAL_REPORT.md) · [Кадры и записи](docs/weight-of-silence/VISUAL_EVIDENCE.md)
 
 ## Cinematic Edition
 

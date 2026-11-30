@@ -1,6 +1,6 @@
 # The Weight of Silence · Visual Evidence
 
-Контрольные PNG сняты на `9a8ac6e` в Chromium 158.0.8127.88 при 1280×720 и 390×844. В манифестах по 31 контрольному кадру в каждом формате, ID сборки, поза, трансформация экрана и результат возврата. Обзорные видео сняты на `817db69` с чистой production-сборкой и реальным выходом Web Audio. [Широкая подборка](../../review/WS-13/candidate-9a8ac6e/desktop-contact.jpg) · [Портретная подборка](../../review/WS-13/candidate-9a8ac6e/portrait-contact.jpg) · [Манифест wide](../../review/WS-13/candidate-9a8ac6e/desktop/manifest.json) · [Манифест portrait](../../review/WS-13/candidate-9a8ac6e/portrait/manifest.json)
+Контрольные PNG сняты на `9a8ac6e` в Chromium 158.0.8127.88 при 1280×720 и 390×844. В манифестах по 31 контрольному кадру в каждом формате, ID сборки, поза, трансформация экрана и результат возврата. Портретный, ускоренный и клавиатурный проходы сняты на `817db69`. Полный маршрут и финальный фейд записаны на статическом кандидате `6bcaed6`. [Широкая подборка](../../review/WS-13/candidate-9a8ac6e/desktop-contact.jpg) · [Портретная подборка](../../review/WS-13/candidate-9a8ac6e/portrait-contact.jpg) · [Манифест wide](../../review/WS-13/candidate-9a8ac6e/desktop/manifest.json) · [Манифест portrait](../../review/WS-13/candidate-9a8ac6e/portrait/manifest.json)
 
 | ID | Контрольный кадр | Артефакты |
 |---|---|---|
@@ -23,8 +23,8 @@
 
 ## Записи движения и звука
 
-- [Полный маршрут, 3:54](../../review/WS-11/video/route/recording.mp4). Первые 230 с идут в режиссёрском темпе. Дальше первый экран ARTYX OS и возврат.
-- [Страж со звуком](../../review/WS-11/video/clips/guardian.mp4) и [вторая ватерлиния](../../review/WS-11/video/clips/second-waterline.mp4). Фрагменты получены из полного захвата.
+- [Полный маршрут, 3:54](../../review/WS-11/video/route-6bcaed6/recording.mp4). Первые 230 с идут в режиссёрском темпе. Дальше первый экран ARTYX OS и возврат. Запись сделана на локальном статическом экспорте `6bcaed6`. [Манифест](../../review/WS-11/video/route-6bcaed6/manifest.json)
+- [Страж со звуком](../../review/WS-11/video/route-6bcaed6/guardian.mp4) и [вторая ватерлиния](../../review/WS-11/video/route-6bcaed6/second-waterline.mp4). Фрагменты получены из итогового захвата. [Возврат к бую](../../review/WS-11/video/return-6bcaed6/return-short.mp4) записан отдельным проходом с аудиодорожкой по реальному моменту жеста.
 - [Ускоренный прямой и обратный скролл](../../review/WS-11/video/reverse/recording.mp4), [портрет 390×844](../../review/WS-11/video/portrait/recording.mp4), [клавиатура и reduced motion](../../review/WS-11/video/reduced/recording.mp4).
 
 В видеозахвате сохраняются реальные временные интервалы Chromium. Частота сохранённых JPEG описывает запись. Замеры интерактивного рендера собраны отдельно. [Условия захвата и аудиоданные](../../review/WS-11/video/README.md) · [Профиль производительности](PERFORMANCE.md)
