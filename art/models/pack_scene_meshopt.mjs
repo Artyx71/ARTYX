@@ -12,7 +12,7 @@ assert.notEqual(resolve(input), resolve(output));
 const require = createRequire(resolve(modules, "@gltf-transform/cli/package.json"));
 const imported = name => import(pathToFileURL(require.resolve(name)));
 const { NodeIO } = await imported("@gltf-transform/core");
-const { ALL_EXTENSIONS } = await imported("@gltf-transform/extensions");
+const { ALL_EXTENSIONS, EXTMeshoptCompression } = await imported("@gltf-transform/extensions");
 const { meshopt, prune } = await imported("@gltf-transform/functions");
 const { MeshoptEncoder, MeshoptDecoder } = await imported("meshoptimizer");
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
@@ -21,7 +21,8 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 });
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const known = ["rift", "coastal-shelf", "wreck-exterior", "wreck-interior"];
-const names = flags.filter(name => name !== "--prune-orphans");
+const optimizationFlags = new Set(["--prune-orphans", "--preserve-positions"]);
+const names = flags.filter(name => !optimizationFlags.has(name));
 assert(names.every(name => known.includes(name)), "Неизвестная модель сцены");
 
 function restoreExternalImages(packed, images) {
@@ -102,10 +103,16 @@ for (const name of names.length ? names : known) {
 		if (texture.getURI()) external.set(digest(bytes), { uri: texture.getURI(), bytes });
 		return digest(bytes);
 	});
-	await document.transform(meshopt({
-		encoder: MeshoptEncoder, level: "medium", quantizePosition: 16, quantizeNormal: 14,
-		quantizeTexcoord: 16, quantizeColor: 16, quantizeWeight: 16, quantizeGeneric: 16,
-	}));
+	if (flags.includes("--preserve-positions")) {
+		// Повторное квантование старого меша смещает палубу. Здесь упаковываем существующие координаты.
+		document.createExtension(EXTMeshoptCompression).setRequired(true)
+			.setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+	} else {
+		await document.transform(meshopt({
+			encoder: MeshoptEncoder, level: "medium", quantizePosition: 16, quantizeNormal: 14,
+			quantizeTexcoord: 16, quantizeColor: 16, quantizeWeight: 16, quantizeGeneric: 16,
+		}));
+	}
 	const packed = restoreExternalImages(Buffer.from(await io.writeBinary(document)), external);
 	await mkdir(dirname(target), { recursive: true });
 	for (const { uri, bytes } of external.values()) {
