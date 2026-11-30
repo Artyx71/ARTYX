@@ -172,13 +172,14 @@ void main(){
  float cinema=max(cinematicWater.x,cinematicWater.y)*immersion;
  if(cinema>0.){
    float deep=step(cinematicWater.x,cinematicWater.y);
-   vec3 skyPath=exp(-depth*vec3(.090,.044,.032));
-   float hollow=clamp(.92-.32*rift-.44*breakLine-.24*recess,.22,1.);
-   float facet=max(0.,dot(n,normalize(vec3(-.54,.79,.30))));
+   vec3 skyPath=exp(-depth*vec3(.064,.036,.026));
+   float hollow=clamp(.92-.24*rift-.44*breakLine-.19*recess,.35,1.);
+   vec3 faceNormal=normalize(mix(n,normalize(smoothNormal),.54));
+   float facet=max(0.,dot(faceNormal,normalize(vec3(-.54,.79,.30))));
    float layers=smoothstep(.30,.69,folds*.53+trap*.30+shelf*.17);
-   vec3 iceTint=mix(vec3(.12,.28,.36),vec3(.56,.68,.71),layers);
+   vec3 iceTint=mix(vec3(.19,.32,.39),vec3(.62,.70,.73),layers);
    float internal=exp(-mix(5.6,.55,clamp(facet*.7+fracture*.45,0.,1.)));
-   vec3 surfaceLight=iceTint*(.095+.80*facet)*hollow;
+   vec3 surfaceLight=iceTint*(.15+.76*facet)*hollow;
    surfaceLight+=vec3(.07,.23,.27)*internal*(.41+.59*pocket);
    surfaceLight+=vec3(.025,.074,.082)*causticNet;
    surfaceLight=mix(surfaceLight*skyPath,submerged*.26,deep);
@@ -199,6 +200,7 @@ ${underIceLight}
 #include <fog_pars_fragment>
 uniform sampler2D shingle;
 ${atmosphere}
+${cinematicOptics}
 varying vec3 world;
 varying float rock;
 varying vec3 smoothNormal;
@@ -249,6 +251,11 @@ void main(){
  if(cameraPosition.y < -55. && dist>33.) {
    float veil=smoothstep(33.,76.,dist)*smoothstep(55.,90.,-cameraPosition.y);
    gl_FragColor.rgb=mix(gl_FragColor.rgb,seaMist(dir,-cameraPosition.y),veil);
+ }
+ if(cinematicWater.y>0.){
+   vec3 rockRadiance=col*col*(1.6+.6*l);
+   vec3 submerged=cinemaDisplay(cinemaView(rockRadiance,world,1.));
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,submerged,cinematicWater.y);
  }
 }
 `;

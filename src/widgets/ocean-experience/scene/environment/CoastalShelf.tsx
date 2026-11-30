@@ -4,8 +4,9 @@ import { useEffect, useMemo } from "react";
 import { Camera, DynamicDrawUsage, Frustum, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from "three";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { floorHeight, ledges } from "./layout";
+import { cinematicMaterial, type CinematicWater } from "./cinematic-water";
 
-export function CoastalShelf() {
+export function CoastalShelf({ water }: { water: CinematicWater }) {
 	const asset = useLoader(MeshoptModelLoader, assetPath("/models/coastal-shelf.glb"));
 	const shelf = useMemo(() => {
 		const scan = asset.scene.getObjectByName("Glacial_shelf") ?? asset.scene.children[0];
@@ -17,6 +18,11 @@ export function CoastalShelf() {
 		material.color.setRGB(.32, .53, .56);
 		material.roughness = .85;
 		material.normalScale.setScalar(.8);
+		material.onBeforeCompile = (shader) => {
+			shader.uniforms.cinematicWater = water;
+			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(cameraPosition-vViewPosition*mat3(viewMatrix))", "y");
+		};
+		material.customProgramCacheKey = () => "shelf-cinematic";
 		const mesh = new InstancedMesh(scan.geometry, material, ledges.length);
 		mesh.instanceMatrix.setUsage(DynamicDrawUsage);
 		mesh.frustumCulled = false;
@@ -53,7 +59,7 @@ export function CoastalShelf() {
 			mesh.instanceMatrix.needsUpdate = true;
 		}
 		return {mesh, update};
-	}, [asset]);
+	}, [asset, water]);
 	useEffect(() => () => {
 		shelf.mesh.material.dispose();
 		shelf.mesh.dispose();

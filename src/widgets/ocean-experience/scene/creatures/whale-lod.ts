@@ -5,7 +5,7 @@ import { bindWhaleSpine } from "./whale-motion";
 import { cinematicMaterial, type CinematicWater } from "../environment/cinematic-water";
 
 function cinematicSkin(clock: { value: number }, authored: MeshStandardMaterial, water: CinematicWater) {
-	const material = whaleSkin(clock, authored);
+	const material = whaleSkin(clock, authored, true);
 	const skin = material.onBeforeCompile;
 	material.onBeforeCompile = function (shader, renderer) {
 		skin.call(this, shader, renderer);

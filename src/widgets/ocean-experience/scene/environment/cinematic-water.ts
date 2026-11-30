@@ -10,18 +10,18 @@ vec3 cinemaVeil(vec3 direction, float deep) {
   vec3 shallowOpening=normalize(vec3(-.46,.26,-.96));
   vec3 deepOpening=normalize(vec3(-18.,-39.,-43.)-cameraPosition);
   vec3 opening=mix(shallowOpening,deepOpening,deep);
-  float spread=mix(16.,12.,deep);
+  float spread=mix(16.,7.,deep);
   float aperture=pow(max(0.,dot(direction,opening)),spread);
   float above=smoothstep(-.42,.28,direction.y);
-  vec3 base=mix(vec3(.005,.020,.034),vec3(.004,.014,.023),deep);
-  vec3 scattered=mix(vec3(.040,.102,.133),vec3(.032,.068,.094),deep);
+  vec3 base=mix(vec3(.005,.020,.034),vec3(.007,.022,.035),deep);
+  vec3 scattered=mix(vec3(.040,.102,.133),vec3(.023,.046,.058),deep);
   return base+scattered*aperture*(.53+.47*above);
 }
 
 vec3 cinemaView(vec3 radiance, vec3 point, float deep) {
   vec3 ray=point-cameraPosition;
   float metres=max(length(ray),.001);
-  vec3 extinction=mix(vec3(.057,.028,.023),vec3(.058,.025,.020),deep);
+  vec3 extinction=mix(vec3(.049,.026,.022),vec3(.049,.022,.018),deep);
   vec3 haze=mix(vec3(.054,.034,.032),vec3(.043,.029,.026),deep);
   vec3 direct=exp(-extinction*metres);
   vec3 scattered=1.-exp(-haze*metres);

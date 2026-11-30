@@ -36,9 +36,25 @@ const paintedSurfaces = new Set([
 	"Keys",
 	"Key legends",
 ]);
+const weatheredPlates = new Set(["Marine paint", "Hull", "Red lead", "Plate", "Edges"]);
+
+const plateWeathering = `
+float plateHash(vec2 p) {
+  vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));
+  h+=dot(h,h.yzx+19.19);
+  return fract((h.x+h.y)*h.z);
+}
+float plateNoise(vec2 p) {
+  vec2 i=floor(p), f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(plateHash(i),plateHash(i+vec2(1,0)),f.x),
+    mix(plateHash(i+vec2(0,1)),plateHash(i+vec2(1,1)),f.x),f.y);
+}
+`;
 
 function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater) {
 	const painted = paintedSurfaces.has(material.name);
+	const weathered = Boolean(water) && weatheredPlates.has(material.name);
 	const originalCompile = material.onBeforeCompile;
 	const originalKey = material.customProgramCacheKey;
 	const key = originalKey.call(material);
@@ -85,10 +101,28 @@ ${underIceLight}
 		else shader.fragmentShader = "varying vec3 vPortLight;\n" + shader.fragmentShader;
 		if (water) {
 			shader.uniforms.cinematicWater = water;
+			if (weathered) shader.fragmentShader = plateWeathering + shader.fragmentShader.replace(
+				"#include <metalnessmap_fragment>", `
+				#include <metalnessmap_fragment>
+				if(cinematicWater.y>0.) {
+					// Высота в системе судна сохраняет направление потёков относительно крена борта.
+					float height=dot(vPortLight,vec3(.100,.982,.158));
+					float span=vPortLight.x+.47*vPortLight.z;
+					float low=1.-smoothstep(-.9,1.3,height);
+					float patch=plateNoise(vec2(span*1.23,height*1.54));
+					float runoff=plateNoise(vec2(span*5.2,height*.53));
+					float scab=smoothstep(.38,.79,patch*.57+runoff*.43);
+					float oxide=cinematicWater.y*scab*(.32+.52*low);
+					vec3 deposit=mix(vec3(.068,.049,.034),vec3(.24,.18,.128),scab);
+					diffuseColor.rgb=mix(diffuseColor.rgb,deposit,oxide);
+					roughnessFactor=mix(roughnessFactor,.91,oxide);
+					metalnessFactor*=1.-.73*oxide;
+				}
+			`);
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};
-	material.customProgramCacheKey = () => key + "/port-light-v2/" + Number(painted) + Number(Boolean(water));
+	material.customProgramCacheKey = () => `${key}/port-light-v3/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}`;
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;

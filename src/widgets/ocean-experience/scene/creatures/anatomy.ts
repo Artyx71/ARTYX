@@ -113,7 +113,7 @@ const whaleProfile: Ring[] = [
 	[7.28, 0.29, 0.05, 0.07],
 ];
 
-export function whaleSkin(clock: { value: number }, authored?: T.MeshStandardMaterial) {
+export function whaleSkin(clock: { value: number }, authored?: T.MeshStandardMaterial, cinematic = false) {
 	const material = authored?.clone() ?? new T.MeshStandardMaterial({
 		vertexColors: true,
 		roughness: 0.62,
@@ -174,8 +174,22 @@ export function whaleSkin(clock: { value: number }, authored?: T.MeshStandardMat
 			float lit=smoothstep(-.2,1.15,p.y)*smoothstep(-32.,-6.,oceanPoint.y);
 			diffuseColor.rgb*=1.+.26*(mottled-.26)*lit;
 			diffuseColor.rgb+=vec3(.013,.027,.029)*lit*streak*mottled;
+			${cinematic ? `
+			float wetPatches=smoothstep(.30,.77,marbling*.71+grit*.29);
+			float forehead=(1.-smoothstep(-4.68,-2.26,p.x))*smoothstep(-.82,.5,p.y);
+			float healedMottle=smoothstep(.56,.78,broad*.6+marbling*.4)*forehead;
+			vec3 pigment=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.23,.66,.11))),.35);
+			pigment*=.90+.19*wetPatches;
+			pigment+=vec3(.030,.024,.018)*healedMottle;
+			diffuseColor.rgb=mix(diffuseColor.rgb,pigment,cinematicWater.x);` : ""}
 		`,
 			);
+		if (cinematic) shader.fragmentShader = shader.fragmentShader.replace(
+			"#include <roughnessmap_fragment>",
+			`#include <roughnessmap_fragment>
+			float skinRoughness=clamp(roughnessFactor+.13-.14*wetPatches+.065*grit,.43,.92);
+			roughnessFactor=mix(roughnessFactor,skinRoughness,cinematicWater.x);`,
+		);
 	};
 	if (authored) material.customProgramCacheKey = () => "whale-skin-authored";
 	return material;

@@ -293,7 +293,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 				target={shipCenter}
 				position={[-14, -24, 4]}
 				color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
-				intensity={2.1 - attenuation * .65 - 1.15 * shallows + whaleKey - .38 * whaleLight + 1.12 * wreckLight}
+				intensity={2.1 - attenuation * .65 - 1.15 * shallows + whaleKey - .17 * whaleLight + 1.26 * wreckLight}
 				castShadow
 				shadow-intensity={position > 2.65 ? 1 : 0}
 				shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
@@ -312,7 +312,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			/>
 			<Environment uniforms={uniforms} balanced={balanced} reflection={reflection} />
 			<group visible={position<2.5}><DriftIce uniforms={uniforms} /></group>
-			<group visible={position>2.6}><CoastalShelf /></group>
+			<group visible={position>2.6}><CoastalShelf water={uniforms.cinematicWater} /></group>
 			<group visible={position>3.15 && position<5.75}><UnderIceShafts time={time} /></group>
 			<group visible={position>.65 && position<5.75}><Krill balanced={balanced} time={time} /></group>
 			<Rift position={position} bridge={bridge} time={uniforms.time} balanced={balanced} />
