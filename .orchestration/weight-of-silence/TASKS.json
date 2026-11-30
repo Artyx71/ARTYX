@@ -592,7 +592,7 @@
       "title": "Реализовать три эксперимента Research Lab",
       "role": "hf-simulation-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 1,
       "maxAttempts": 3,
       "required": true,
@@ -633,9 +633,12 @@
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
       "evidence": [
-        "review/WS-09/browser/research-lab-contract.json"
+        "review/WS-09/independent-817db69.md",
+        "review/WS-09/browser/research-lab-contract.json",
+        "review/WS-09/numeric-check.log",
+        "docs/weight-of-silence/RESEARCH_LAB.md"
       ],
-      "resultingCommit": null
+      "resultingCommit": "817db69063fca676ed07c735be1e0c77835b6f6f"
     },
     {
       "id": "WS-10-001",
@@ -643,8 +646,8 @@
       "title": "Связать экран с OS и вернуть посетителя к бую",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Интегрировать Dissolution, вход после экспедиции, передачу ввода и добровольный возврат с сохранением исходного океана.",
@@ -683,8 +686,13 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/WS-10/independent-817db69.md",
+        "review/WS-05/candidate-be0f02b/expedition-e2e.log",
+        "review/WS-13/candidate-9a8ac6e/desktop/manifest.json",
+        "review/WS-13/candidate-9a8ac6e/portrait/manifest.json"
+      ],
+      "resultingCommit": "9a8ac6e713bf6f3ce03e10e5f251dd23103eff47"
     },
     {
       "id": "WS-11-001",
@@ -692,8 +700,8 @@
       "title": "Поставить полную звуковую партитуру",
       "role": "hf-audio-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Расставить музыкальные и пространственные cue от 115 м до OS и обратно, согласовать их с Music.",
@@ -737,7 +745,10 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
+      "evidence": [
+        "review/WS-11/independent-817db69.md",
+        "review/WS-11/video/RESULT.json"
+      ],
       "resultingCommit": null
     },
     {
