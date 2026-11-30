@@ -9,6 +9,7 @@ const folder = process.env.ARTYX_CAPTURE_DIR || "review/CR-00/baseline";
 const benchmark = process.argv.includes("--benchmark");
 const extra = process.argv.includes("--extra");
 const composition = process.argv.includes("--composition");
+const skipLoader = process.argv.includes("--skip-loader");
 const matchedCamera = process.argv.includes("--matched-camera");
 const unoccludedVolume = process.argv.includes("--unoccluded-volume");
 assert(!(composition && matchedCamera), "Кадр новой постановки требует рабочей камеры");
@@ -99,7 +100,7 @@ try {
 		shots.push({ id, file: id + ".png", before, after });
 		console.log(id, before.pose, before.depth);
 	}
-	if (!benchmark && !composition) {
+	if (!benchmark && !composition && !skipLoader) {
 		await page.locator(".buoy-film[data-playing=true]").waitFor();
 		await page.waitForFunction(() => {
 			const film = document.querySelector(".buoy-film");

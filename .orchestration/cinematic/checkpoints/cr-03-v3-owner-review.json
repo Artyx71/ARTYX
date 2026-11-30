@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-30T15:43:51.904925+00:00",
+  "head": "8ccffb538dfc9ddccb53cbf38600c3e9be902913",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "Cinematic Edition",
+    "status": "running",
+    "branch": "feat/cinematic-edition",
+    "currentPhase": "CR-02",
+    "currentTask": "CR-02-001",
+    "acceptedPhases": [
+      "CR-00",
+      "CR-01"
+    ],
+    "lastAcceptedCommit": "a99479d3f595f33b2bec9902abe0e30de730c316",
+    "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
+    "activeAgents": [],
+    "blockers": [
+      "CR-02-VOLUME-EDGES",
+      "CR-03-ICE-SHAPE",
+      "CR-03-RIFT-READABILITY",
+      "CR-03-OWNER-REVIEW"
+    ],
+    "nextAction": "Asset Review Pack доступен на локальной сборке 8ccffb5. Дождаться оценки владельца. Независимый просмотр оставил CR-02 и CR-03 открытыми."
+  },
+  "tasks": [
+    {
+      "id": "CR-00-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        "docs/cinematic/RENDERING_AUDIT.md",
+        "review/CR-00/baseline/manifest.json",
+        "review/CR-00/baseline-contact.jpg",
+        "review/CR-00/asset-inventory.json",
+        "review/CR-00/profile"
+      ],
+      "resultingCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e"
+    },
+    {
+      "id": "CR-01-001",
+      "status": "accepted",
+      "attempts": 4,
+      "evidence": [
+        "docs/cinematic/BENCHMARK.md",
+        ".orchestration/cinematic/reports/CR-01-VISUAL.md",
+        "review/CR-01/final/manifest.json",
+        "review/CR-01/final-contact.jpg",
+        "review/CR-01/detail-contact.png",
+        "review/CR-01/final-profile",
+        "review/CR-01/final-e2e.log",
+        "review/CR-01/whale-asset/clearance-lod0.json"
+      ],
+      "resultingCommit": "5adf390e2d030e71f6b9c12e8f40a33e870dc9a2"
+    },
+    {
+      "id": "CR-01-002",
+      "status": "accepted",
+      "attempts": 4,
+      "evidence": [
+        "docs/cinematic/CR01_VOLUME.md",
+        ".orchestration/cinematic/reports/CR-01-VOLUME-VISUAL.md",
+        "review/CR-01/owner-iteration/filtered"
+      ],
+      "resultingCommit": "0cb74c9e511dfa05b3d580c62896dfbebe6e4671"
+    },
+    {
+      "id": "CR-01-003",
+      "status": "accepted",
+      "attempts": 2,
+      "evidence": [
+        "docs/cinematic/CR01_ASSET_PIVOT.md",
+        ".orchestration/cinematic/reports/CR-01-STUDIO-VISUAL.md",
+        "review/CR-01/asset-pivot/whale/rig-validation.json",
+        "review/CR-01/asset-pivot/whale/swim-cycle.mp4",
+        "review/CR-01/asset-pivot/iceberg/studio/fracture-comparison.jpg",
+        "review/CR-01/asset-pivot/iceberg/studio/after-backlight.png",
+        "review/CR-01/asset-pivot/ship/studio/manifest.json",
+        "review/CR-01/asset-pivot/clearance/v2.json",
+        "review/CR-01/asset-pivot/check.log",
+        "review/CR-01/asset-pivot/iceberg/final-manifest.json"
+      ],
+      "resultingCommit": "10fd4233cdb830c6bb24ff05a14b7d171cfcc44a"
+    },
+    {
+      "id": "CR-01-004",
+      "status": "skipped",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-01-005",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        "docs/cinematic/CR01_BROWSER_PREVIEW.md",
+        "review/CR-01/browser-preview/comparison.jpg",
+        "review/CR-01/browser-preview/preview/manifest.json",
+        "review/CR-01/browser-preview/preview/ship-keel-manifest.json",
+        "review/CR-01/browser-preview/preview/swim-manifest.json",
+        "review/CR-01/browser-preview/preview/whale-swim.mp4",
+        "review/CR-01/browser-preview/ice-traversal/manifest.json",
+        "review/CR-01/browser-preview/check.log",
+        "review/CR-01/browser-preview/offline.log",
+        "review/CR-01/browser-preview/offline-portrait.log"
+      ],
+      "resultingCommit": "25d4c83d25d6259aad83320b053ec9ae8f94d9fb"
+    },
+    {
+      "id": "CR-02-001",
+      "status": "review",
+      "attempts": 2,
+      "evidence": [
+        "docs/cinematic/CR02_WATER_INTEGRATION.md",
+        "review/CR-02/attempt-1/comparison.jpg",
+        "review/CR-02/attempt-1/candidate-profile",
+        "review/CR-03/independent-visual.md"
+      ],
+      "resultingCommit": "8ccffb538dfc9ddccb53cbf38600c3e9be902913"
+    },
+    {
+      "id": "CR-03-001",
+      "status": "blocked",
+      "attempts": 1,
+      "evidence": [
+        "docs/cinematic/ASSET_REVIEW_PACK.md",
+        "docs/cinematic/ASSET_MASTER_REGISTER.md",
+        "review/CR-03/review-pack/route/manifest.json",
+        "review/CR-03/review-pack/profile",
+        "review/CR-03/review-pack/comparison.jpg",
+        "review/CR-03/review-pack/route-comparison.jpg",
+        "review/CR-03/review-pack/preview/gull-flight-manifest.json",
+        "review/CR-03/review-pack/preview/swim-manifest.json",
+        "review/CR-03/independent-visual.md"
+      ],
+      "resultingCommit": "8ccffb538dfc9ddccb53cbf38600c3e9be902913"
+    },
+    {
+      "id": "CR-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "CR-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/cinematic/DECISIONS.md",
+  "knownIssues": ".orchestration/cinematic/BLOCKERS.md"
+}

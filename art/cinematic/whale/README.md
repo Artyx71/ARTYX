@@ -21,3 +21,14 @@ node art/cinematic/whale/pack.mjs /home/artyx/.npm/_npx/d659fe5fabadba55/node_mo
 /home/artyx/.local/share/artyx-tools/blender-4.5.3-linux-x64/blender -b -t 3 --python-exit-code 1 -P art/cinematic/whale/animate.py
 ffmpeg -y -framerate 24 -i review/CR-01/asset-pivot/whale/animation-frames/%04d.png -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart review/CR-01/asset-pivot/whale/swim-cycle.mp4
 ```
+
+## Манёвры v3
+
+`maneuvers.py` читает проверенный `humpback-studio.blend` CR‑01 и добавляет локальные дорожки поворотов, подъёма, спуска и регулировки плавников. Cruise и Glide сохраняются. В Three.js дорожки смешиваются по изгибу и вертикальной составляющей прежнего мирового пути.
+
+```sh
+blender -b --python-exit-code 1 -P art/cinematic/whale/maneuvers.py
+node art/cinematic/whale/pack.mjs <node_modules-glTF-Transform> review/CR-03/whale-v3 lod0
+```
+
+[Редактируемый Blender и Meshopt](../../../review/CR-03/whale-v3/) · [Плавание в ARTYX](../../../review/CR-03/review-pack/preview/whale-swim.mp4)

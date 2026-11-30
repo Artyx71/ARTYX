@@ -92,3 +92,20 @@ python3 scripts/cinematic/inventory.py public/cinematic-preview/humpback.glb pub
 | `cinematic-preview/iceberg-v2.glb` | 228868 / 228868 | 130879 | 1/1/3 | 0/0/0 | 4374752 |
 
 [Полный экспорт инвентаря](../../review/CR-03/sourcing/runtime-inventory.json) содержит SHA, имена материалов, размеры карт, число каналов клипов, примитивы, режимы альфы и вершины. Отключённые LOD перечислены вместе с действующими. Источники Blender воспроизводятся генераторами из таблиц. Локальные редактируемые версии CR‑01 находятся в `review/CR-01/asset-pivot/`.
+
+## Экспорты кандидата CR-03
+
+Снимок файлов интеграции `8ccffb5`. Для судовых труб, музея и разлома показан вклад добавочных файлов. Вложения не заменяют основные графы сцен. Авторство, исходные размеры и сравнение отмечены в [Asset Review Pack](ASSET_REVIEW_PACK.md). [Полный инвентарь сборки](../../review/CR-03/review-pack/asset-inventory.json)
+
+| Файл | Треугольники | Вершины | Примитивы / материалы / карты | Кости / клипы | Байты |
+|---|---:|---:|---:|---:|---:|
+| `models/fauna/humpback-rigged.glb` | 219982 | 120644 | 1/1/3 | 17/7 | 4221816 |
+| `cinematic-preview/iceberg-v3.glb` | 237440 | 124103 | 1/1/3 | 0/0 | 3526344 |
+| `cinematic-preview/gull-v3.glb` | 79318 | 45814 | 5/5/3 | 12/6 | 1398160 |
+| `cinematic-preview/silver-fish-lod0.glb` | 19698 | 10235 | 1/1/3 | 0/0 | 1400560 |
+| `cinematic-preview/silver-fish-field.glb` | 1870 | 1111 | 1/1/3 | 0/0 | 1331720 |
+| `cinematic-preview/polar-cod-lod0.glb` | 19776 | 10279 | 1/1/3 | 0/0 | 1390752 |
+| `cinematic-preview/jelly-v3.glb` | 88672 | 52258 | 5/5/0 | 0/1 | 1269160 |
+| `cinematic-preview/colonies-v3.glb` | 97799 | 96194 | 6/2/6 | 0/0 | 3837148 |
+| `cinematic-preview/ship-pipes-v3.glb` | 6134 | 5286 | 6/1/3 | 0/0 | 328152 |
+| `cinematic-preview/rift-detail-v3.glb` | 37807 | 21269 | 3/1/3 | 0/0 | 1328000 |

@@ -5,19 +5,19 @@
   "status": "running",
   "branch": "feat/cinematic-edition",
   "currentPhase": "CR-02",
-  "currentTask": null,
+  "currentTask": "CR-02-001",
   "acceptedPhases": [
     "CR-00",
     "CR-01"
   ],
   "lastAcceptedCommit": "a99479d3f595f33b2bec9902abe0e30de730c316",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
-  "activeAgents": [
-    "hf-asset-engineer",
-    "hf-explorer"
-  ],
+  "activeAgents": [],
   "blockers": [
-    "CR-03-ICE-SHAPE"
+    "CR-02-VOLUME-EDGES",
+    "CR-03-ICE-SHAPE",
+    "CR-03-RIFT-READABILITY",
+    "CR-03-OWNER-REVIEW"
   ],
-  "nextAction": "Условная приёмка подхода зафиксирована. Идёт полный Asset Sourcing Audit, затем CR-02 и CR-03 до передачи Asset Review Pack."
+  "nextAction": "Asset Review Pack доступен на локальной сборке 8ccffb5. Дождаться оценки владельца. Независимый просмотр оставил CR-02 и CR-03 открытыми."
 }

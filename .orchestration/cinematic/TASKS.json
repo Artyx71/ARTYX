@@ -310,8 +310,8 @@
       "title": "Развить оптические пути, рассеивание, перекрытие света и частицы.",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "review",
+      "attempts": 2,
       "maxAttempts": 4,
       "required": true,
       "objective": "Развить оптические пути, рассеивание, перекрытие света и частицы.",
@@ -340,8 +340,13 @@
         "artyx-shaders"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/CR02_WATER_INTEGRATION.md",
+        "review/CR-02/attempt-1/comparison.jpg",
+        "review/CR-02/attempt-1/candidate-profile",
+        "review/CR-03/independent-visual.md"
+      ],
+      "resultingCommit": "8ccffb538dfc9ddccb53cbf38600c3e9be902913"
     },
     {
       "id": "CR-03-001",
@@ -349,13 +354,13 @@
       "title": "Довести природные силуэты, анатомию и геологию с сохранением контрактов.",
       "role": "hf-asset-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "blocked",
+      "attempts": 1,
       "maxAttempts": 4,
       "required": true,
       "objective": "Довести природные силуэты, анатомию и геологию с сохранением контрактов.",
       "dependencies": [
-        "CR-01-005"
+        "CR-02-001"
       ],
       "relevantFiles": [
         "docs/cinematic/VISUAL_TARGETS.md",
@@ -379,8 +384,18 @@
         "artyx-blender"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/ASSET_REVIEW_PACK.md",
+        "docs/cinematic/ASSET_MASTER_REGISTER.md",
+        "review/CR-03/review-pack/route/manifest.json",
+        "review/CR-03/review-pack/profile",
+        "review/CR-03/review-pack/comparison.jpg",
+        "review/CR-03/review-pack/route-comparison.jpg",
+        "review/CR-03/review-pack/preview/gull-flight-manifest.json",
+        "review/CR-03/review-pack/preview/swim-manifest.json",
+        "review/CR-03/independent-visual.md"
+      ],
+      "resultingCommit": "8ccffb538dfc9ddccb53cbf38600c3e9be902913"
     },
     {
       "id": "CR-04-001",
