@@ -337,6 +337,13 @@ varying vec3 world;
 varying float rock;
 varying vec3 smoothNormal;
 void main(){
+ // Старое дно заканчивается открытым трогом. Крышка уходит в дальнюю взвесь до приближения камеры.
+ if(cameraPosition.y < -126.) {
+   vec2 entry = (world.xz - vec2(52., -52.)) / vec2(12., 67.);
+   float aperture = 1. - smoothstep(.82, 1., dot(entry, entry));
+   float reveal = smoothstep(126., 142., -cameraPosition.y);
+   if(noise(world.xz * 1.7) < aperture * reveal) discard;
+ }
  vec3 dir=normalize(world-cameraPosition);
  float dist=length(world-cameraPosition);
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
