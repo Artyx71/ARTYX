@@ -195,9 +195,10 @@
         "review/CR-01/asset-pivot/iceberg/studio/after-backlight.png",
         "review/CR-01/asset-pivot/ship/studio/manifest.json",
         "review/CR-01/asset-pivot/clearance/v2.json",
-        "review/CR-01/asset-pivot/check.log"
+        "review/CR-01/asset-pivot/check.log",
+        "review/CR-01/asset-pivot/iceberg/final-manifest.json"
       ],
-      "resultingCommit": null
+      "resultingCommit": "10fd4233cdb830c6bb24ff05a14b7d171cfcc44a"
     },
     {
       "id": "CR-01-004",
