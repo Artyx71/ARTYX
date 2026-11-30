@@ -42,6 +42,9 @@ float lowPlate=1.-smoothstep(-.95,.38,hullMeter.y);
 float weld=abs(fract((hullMeter.x+12.6)*(34./24.3)+.5)-.5);
 float seam=(1.-smoothstep(.012,.09,weld))*lowPlate*smoothstep(1.65,2.8,abs(hullMeter.z));
 float thickness=min(.94,oxygen*mix(.53,.96,lowPlate)+seam*mix(.12,.62,runoff));
+// Открытые соединения ловят отложения вокруг крепежа, оставляя блеск на трущихся участках.
+float hardwareMask=smoothstep(.45,.79,.61*oxideBase+.39*runoff)*(.40+.50*lowPlate);
+thickness=mix(thickness,hardwareMask,uHullHardware);
 // Мелкий рельеф затухает, когда его шаг становится меньше пикселя.
 float grainDetail=1.-smoothstep(.32,1.,length(fwidth(plateMeter))*21.);
 float metalGrain=.5;

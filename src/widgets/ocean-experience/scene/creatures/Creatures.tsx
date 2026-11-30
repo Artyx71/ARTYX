@@ -4,14 +4,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { makeWhale } from "./anatomy";
-import { poseWhaleSpine } from "./whale-motion";
-import { bindWhaleLod0 } from "./whale-lod";
-import { riggedWhale } from "./whale-preview";
+import { riggedWhale } from "./whale-rig";
 import { cinematicPreview } from "../assets/cinematic-preview";
 import { makeFishBatch } from "./fish-lod";
 import { gullLodPaths, makeGulls } from "./gull-lod";
-import { animateGull } from "./gull-motion";
 import { FaunaLoader, fishLodPaths, whaleLodPaths } from "../assets/fauna-loader";
 import { surfaceGust } from "../water/wind";
 import { SHIP_ORIGIN, SHIP_ROTATION } from "../wreck/Wreck";
@@ -65,24 +61,17 @@ const jellyPos = [
 	[1.7, -37, -8, 0.78],
 	[-9, -30, -6, 0.61],
 ];
-function legacyWhale(asset: GLTF, swim: { value: number }, water: CinematicWater) {
-	const whale = makeWhale(swim);
-	const { dispose } = bindWhaleLod0(whale, asset.scene, swim, water);
-	return { group: whale.group, pose: (phase: number, effort: number, steering: number) =>
-		poseWhaleSpine(whale, phase, effort, steering), dispose };
-}
-
 function buildAnimals(
 	count: number,
 	whaleModel: GLTF,
 	fishModels: [T.Object3D, T.Object3D, T.Object3D],
-	gullModel: T.Object3D,
+	gullModel: GLTF,
 	jellyModel: T.Object3D,
 	cinematicWater: CinematicWater,
 ) {
 	const swim = { value: 0 };
 	const root = new T.Group();
-	const whale = cinematicPreview ? riggedWhale(whaleModel, cinematicWater) : legacyWhale(whaleModel, swim, cinematicWater);
+	const whale = riggedWhale(whaleModel, cinematicWater);
 	const gulls = makeGulls(gullCount, gullModel);
 	const litJellies = jellyLodFactory(jellyModel, "shallow");
 	const dimJellies = jellyLodFactory(jellyModel, "water");
@@ -139,7 +128,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	const animals = useMemo(
 		() => buildAnimals(
 			count, closeWhale, [herring.scene, cod.scene, fieldHerring.scene],
-			closeGull.scene, closeJelly.scene, cinematicWater,
+			closeGull, closeJelly.scene, cinematicWater,
 		),
 		[count, closeWhale, herring, cod, fieldHerring, closeGull, closeJelly, cinematicWater],
 	);
@@ -249,6 +238,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	useEffect(
 		() => () => {
 			animals.whale.dispose();
+			for (const bird of animals.gulls) bird.dispose();
 			animals.disposeJellies();
 			animals.herring.dispose();
 			animals.herringField.dispose();
@@ -322,7 +312,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			group.position.x += (i === 0 ? .68 : 1.48) * lift;
 			group.position.z -= .39 * lift;
 			group.position.y += (i === 1 ? .14 : i === 2 ? 2.61 : .54) * lift;
-			animateGull(gull, s.time, i, lift, group.rotation.x);
+			gull.animate(s.time, i, lift, group.rotation.x);
 		});
 		if (fixture === null && position < .75 && s.time >= s.nextGull) {
 			emit("gull", gulls[(3 * s.gullCalls) % gulls.length].group.position);
@@ -356,7 +346,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
 				"YXZ",
 			);
-			whale.pose(phase, strokeEffort(whaleTime), steering);
+			whale.pose(phase, strokeEffort(whaleTime), steering, tmp.tangent.y);
 			if (fixture === null && active && !s.called && s.passTime >= 1.05) {
 				emit("whale", whale.group.position);
 				s.called = true;

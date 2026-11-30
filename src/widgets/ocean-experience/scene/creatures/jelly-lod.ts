@@ -1,8 +1,9 @@
 import { Color, Mesh, MeshStandardMaterial, type Material, type Object3D } from "three";
 import { assetPath } from "../../../../shared/asset";
 import { pulseJelly } from "./jelly";
+import { cinematicPreview } from "../assets/cinematic-preview";
 
-export const jellyLodPaths = [assetPath("/models/fauna/medusa-lod0.glb")];
+export const jellyLodPaths = [assetPath(cinematicPreview ? "/cinematic-preview/jelly-v3.glb" : "/models/fauna/medusa-lod0.glb")];
 
 type OpticalSetting = "shallow" | "water" | "rift";
 type Frame = {

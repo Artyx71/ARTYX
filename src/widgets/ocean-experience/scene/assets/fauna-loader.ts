@@ -14,18 +14,17 @@ export class MeshoptModelLoader extends GLTFLoader {
 export { MeshoptModelLoader as FaunaLoader };
 
 export const whaleLodPaths = [
-	assetPath(cinematicPreview ? "/cinematic-preview/humpback.glb" : "/models/fauna/humpback-lod0.glb"),
+	assetPath("/models/fauna/humpback-rigged.glb"),
 ];
 
-export const fishLodPaths = [
-	assetPath("/models/fauna/silver-fish-lod0.glb"),
-	assetPath("/models/fauna/polar-cod-lod0.glb"),
-	assetPath("/models/fauna/silver-fish-field.glb"),
-];
+const fishDirectory = cinematicPreview ? "/cinematic-preview/" : "/models/fauna/";
+export const fishLodPaths = ["silver-fish-lod0.glb", "polar-cod-lod0.glb", "silver-fish-field.glb"]
+	.map(name => assetPath(fishDirectory + name));
 
 export const seabedFaunaLodPaths = [
 	assetPath("/models/fauna/benthos-krill-lod0.glb"),
 	assetPath("/models/fauna/benthos-krill-field.glb"),
+	...(cinematicPreview ? [assetPath("/cinematic-preview/colonies-v3.glb")] : []),
 ];
 
 export function faunaPart(root: Object3D, name: string): Mesh<BufferGeometry, MeshStandardMaterial> {

@@ -1,5 +1,7 @@
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import { BufferGeometry, Float32BufferAttribute, MathUtils } from "three";
 import { waves } from "../water/waves";
+import { cinematicPreview } from "../assets/cinematic-preview";
+import arcticHorizon from "./arctic-horizon.json";
 
 type IceShelf = {
 	x: number; z: number; length: number; width: number; height: number; tilt: number;
@@ -52,17 +54,25 @@ export function horizonIce() {
 // Две гряды открывают седловину за проливом и сходят к уровню моря в центре.
 export function coastline() {
 	const points: number[] = [], indices: number[] = [];
-	const width = 172;
-	for (let row = 0; row <= 10; row++) {
+	const elevations = arcticHorizon.elevationAboveReference;
+	const width = cinematicPreview ? elevations[0].length - 1 : 172;
+	const rows = cinematicPreview ? elevations.length - 1 : 10;
+	for (let row = 0; row <= rows; row++) {
 		for (let j = 0; j <= width; j++) {
-			const x = (j / width - .5) * 330, y = row / 10;
-			const z = -126 - row * 3.9 + 3.1 * Math.sin(.059 * x + row * .11);
-			const tooth = .65 * Math.sin(.27*x + row*.31) + .31 * Math.sin(.73*x + row*.21);
-			const north = 11.7 * Math.exp(-(((x + 92) / 27) ** 2));
-			const sound = 5.4 * Math.exp(-(((x + 39) / 15) ** 2));
-			const heights = 2.1 + north + sound + 1.5 * Math.sin(.065 * x + 1.2);
-			const ridge = 1 - Math.abs(y - .68) * 1.6;
-			points.push(x, -2.6 + Math.max(0, ridge) * (heights + tooth), z);
+			const x = (j / width - .5) * 330, y = row / rows;
+			const z = -126 - y * 39 + 3.1 * Math.sin(.059 * x + y * 1.1);
+			if (cinematicPreview) {
+				// Участок ArcticDEM сжат до габаритов существующего декоративного берега.
+				const edge = MathUtils.smoothstep(Math.min(j, width-j), 0, 7) * MathUtils.smoothstep(y, 0, .15);
+				points.push(x, -.6 + elevations[row][j] * edge * .0135, z);
+			} else {
+				const tooth = .65 * Math.sin(.27*x + row*.31) + .31 * Math.sin(.73*x + row*.21);
+				const north = 11.7 * Math.exp(-(((x + 92) / 27) ** 2));
+				const sound = 5.4 * Math.exp(-(((x + 39) / 15) ** 2));
+				const heights = 2.1 + north + sound + 1.5 * Math.sin(.065 * x + 1.2);
+				const ridge = 1 - Math.abs(y - .68) * 1.6;
+				points.push(x, -2.6 + Math.max(0, ridge) * (heights + tooth), z);
+			}
 			if (row && j) {
 				const k = row * (width + 1) + j;
 				indices.push(k,k-1,k-width-1,k-width-1,k-1,k-width-2);

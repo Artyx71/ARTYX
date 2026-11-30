@@ -1,9 +1,8 @@
-import { MathUtils } from "three";
-import type { makeGulls } from "./gull-lod";
+import { MathUtils, type Object3D } from "three";
 
-type Gull = ReturnType<typeof makeGulls>[number];
+type GullJoints = { wings: Object3D[]; elbows: Object3D[]; hands: Object3D[]; tail: Object3D };
 
-export function animateGull(gull: Gull, time: number, index: number, lift: number, bank: number) {
+export function animateGull(gull: GullJoints, time: number, index: number, lift: number, bank: number) {
 	const phase = time * (2 * Math.PI * (2.8 + index * .1)) + index * 1.97;
 	const cycle = phase % (2 * Math.PI);
 	// Рабочий ход занимает 45% периода. Возврат складывает предплечье и кисть.

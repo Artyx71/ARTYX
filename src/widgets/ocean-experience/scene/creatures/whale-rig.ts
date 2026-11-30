@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationMixer, Group, MathUtils, MeshStandardMaterial, SkinnedMesh } from "three";
+import { AnimationClip, AnimationMixer, AnimationUtils, Group, MathUtils, MeshStandardMaterial, SkinnedMesh } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
@@ -27,24 +27,38 @@ export function riggedWhale(asset: GLTF, water: CinematicWater) {
 	group.add(rig);
 	group.userData.lod = 0;
 	const mixer = new AnimationMixer(rig);
-	function loop(name: string) {
-		const clip = AnimationClip.findByName(asset.animations, name);
+	function action(name: string, additive = false) {
+		const clip = AnimationClip.findByName(asset.animations, `Humpback_${name}`);
 		if (!clip) throw new Error(`В студийной модели горбача отсутствует клип ${name}`);
-		const action = mixer.clipAction(clip).play();
-		action.paused = true;
-		return action;
+		const playback = mixer.clipAction(additive ? AnimationUtils.makeClipAdditive(clip.clone()) : clip).play();
+		playback.paused = true;
+		return playback;
 	}
-	const cruise = loop("Humpback_Cruise");
-	const glide = loop("Humpback_Glide");
+	const cruise = action("Cruise");
+	const glide = action("Glide");
+	const left = action("TurnLeft", true);
+	const right = action("TurnRight", true);
+	const ascend = action("Ascend", true);
+	const descend = action("Descend", true);
+	const trim = action("FinAdjustment", true);
+	for (const layer of [left, right, ascend, descend]) layer.time = layer.getClip().duration;
+	const gain = MathUtils.smoothstep;
 	return {
 		group,
-		pose(phase: number, effort: number) {
+		pose(phase: number, effort: number, steering: number, rise: number) {
 			// Один цикл GLB следует за прежней мировой фазой гребка, со свободным ходом при низком усилии.
 			const stride = MathUtils.euclideanModulo(phase / (2 * Math.PI), 1);
 			cruise.time = stride * cruise.getClip().duration;
 			glide.time = stride * glide.getClip().duration;
 			cruise.setEffectiveWeight(effort);
 			glide.setEffectiveWeight(1 - effort);
+			// Локальные манёвры дополняют мировой наклон корпуса из траектории.
+			left.setEffectiveWeight(gain(steering, .08, .84) * .62);
+			right.setEffectiveWeight(gain(-steering, .08, .84) * .62);
+			ascend.setEffectiveWeight(gain(rise, .08, .68) * .63);
+			descend.setEffectiveWeight(gain(-rise, .08, .68) * .63);
+			trim.time = stride * trim.getClip().duration;
+			trim.setEffectiveWeight(.32 * (1 - effort));
 			mixer.update(0);
 		},
 		dispose() {

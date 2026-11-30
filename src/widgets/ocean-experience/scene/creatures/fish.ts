@@ -299,6 +299,7 @@ export function fishGeometry(species: "herring" | "cod", detailed = true) {
 type FishMaterialOptions = {
 	authored?: T.MeshStandardMaterial;
 	stableIndex?: boolean;
+	variant?: boolean;
 };
 
 export function fishMaterial(swim: { value: number }, cod = false, options?: FishMaterialOptions) {
@@ -319,11 +320,16 @@ export function fishMaterial(swim: { value: number }, cod = false, options?: Fis
 		shader.vertexShader =
 			"uniform float uSwim; attribute float scaleMask; varying vec3 vFishSkin; varying float vScaleMask;\n" +
 			(options?.stableIndex ? "attribute float faunaIndex;\n" : "") +
+			(options?.variant ? "varying float vFishVariant;\n" : "") +
 			shader.vertexShader.replace(
 				"#include <beginnormal_vertex>",
 				`#include <beginnormal_vertex>
 				// Боковая волна идёт от оси корпуса к стеблю и только затем к хвостовому плавнику.
 				float phase=fract(sin(${instanceIndex}*45.71+1.3)*1918.41)*6.2832;
+				${options?.variant ? `
+				vFishVariant=fract(sin(${instanceIndex}*31.79+.31)*1194.13);
+				vec2 fishProfile=mix(vec2(.91,.88),vec2(1.07,1.12),vFishVariant);
+				objectNormal.yz/=fishProfile;` : ""}
 				float effort=.82+.18*sin(.67*uSwim+phase);
 				float stroke=uSwim*(${cadence}+.53*cos(phase))+phase;
 				float wave=stroke-position.x*4.6;
@@ -341,11 +347,20 @@ export function fishMaterial(swim: { value: number }, cod = false, options?: Fis
 				#endif`,
 			).replace("#include <begin_vertex>", `#include <begin_vertex>
 				vFishSkin=position; vScaleMask=scaleMask;
+				${options?.variant ? "transformed.yz*=fishProfile;" : ""}
 				// Угол локального сечения сохраняет толщину тела, хвост слегка укорачивает проекцию оси.
-				transformed.xz+=tailTurn*vec2(0.,position.z)-vec2(0.,position.z);
+				transformed.xz+=tailTurn*vec2(0.,transformed.z)-vec2(0.,transformed.z);
 				transformed.z+=envelope*waveSin;
 				transformed.x-=t*.016*waveSin*waveSin;`);
-		if (options?.authored) return;
+		if (options?.authored) {
+			if (options.variant) shader.fragmentShader = "varying float vFishVariant;\n" + shader.fragmentShader.replace(
+				"#include <map_fragment>",
+				`#include <map_fragment>
+				// Вариант закреплён за индексом рыбы, включая смену порядка видимых экземпляров.
+				diffuseColor.rgb*=mix(vec3(.72,.83,.90),vec3(.91,.91,.85),vFishVariant);`,
+			);
+			return;
+		}
 		shader.fragmentShader =
 			"varying vec3 vFishSkin; varying float vScaleMask;\n" +
 			shader.fragmentShader
@@ -385,7 +400,7 @@ export function fishMaterial(swim: { value: number }, cod = false, options?: Fis
 				);
 	};
 	material.customProgramCacheKey = () =>
-		options?.authored ? `authored-fish-motion-${cod ? "cod" : "herring"}` :
+		options?.authored ? `authored-fish-motion-${cod ? "cod" : "herring"}-${Number(Boolean(options.variant))}` :
 			`${cod ? "cod" : "herring"}-scales${options?.stableIndex ? "-index" : ""}`;
 	return material;
 }

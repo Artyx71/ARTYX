@@ -40,13 +40,14 @@ import { CoastalShelf } from "./scene/environment/CoastalShelf";
 import CabinCurrent from "./scene/environment/CabinCurrent";
 import { surfaceGust } from "./scene/water/wind";
 import Creatures from "./scene/creatures/Creatures";
-import Wreck from "./scene/wreck/Wreck";
+import Wreck, { wreckPipesPath } from "./scene/wreck/Wreck";
 import { wreckKeelPose } from "./scene/wreck/preview";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
 const packedModels = [buoyModelPath, iceModelPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
-	.map(name=>assetPath("/models/"+name+".glb"))];
+	.map(name=>assetPath("/models/"+name+".glb")),
+	...(cinematicPreview ? [wreckPipesPath, assetPath("/cinematic-preview/rift-detail-v3.glb")] : [])];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
 const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.webp" : "/textures/polar-sky.webp");
 
@@ -110,6 +111,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const owner=useRef<AbortController|null>(null);
 	const previousViewport=useMemo(()=>new Vector4(),[]);
 	const target = useMemo(() => new Vector3(), []);
+	const gullCameraOffset = useMemo(() => new Vector3(1.9, -.52, 5.3), []);
 	const shipCenter = useMemo(() => {
 		const anchor = new Object3D();
 		anchor.position.set(0, -48, -6);
@@ -231,6 +233,14 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			}
 			if (!warming && turn.current === 1 && fixture?.previewCamera === "ship-keel" && cameraPosition > 4.4 && cameraPosition < 5.06)
 				nextFov = wreckKeelPose(camera.aspect, camera.position, target);
+			if (!warming && turn.current === 1 && fixture?.previewCamera === "gull-flight" && cameraPosition < .08) {
+				const gull = scene.getObjectByName("Herring gull");
+				if (gull) {
+					target.copy(gull.position);
+					camera.position.copy(target).add(gullCameraOffset);
+					nextFov = 43;
+				}
+			}
 		}
 		camera.lookAt(target);
 		if (Math.abs(camera.fov - nextFov) > 0.005) {

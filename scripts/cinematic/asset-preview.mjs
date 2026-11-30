@@ -18,7 +18,7 @@ const scenes = [
 	["ship-reveal", 4.62, "Первое обнаружение судна"],
 ];
 const mode = process.argv[2] || "all";
-assert.ok(["all", "baseline", "preview", "extras", "video", "compare"].includes(mode), "Режимы: all, baseline, preview, extras, video, compare");
+assert.ok(["all", "baseline", "preview", "extras", "video", "gull-video", "compare"].includes(mode), "Неизвестный режим съёмки");
 
 function installProbe() {
 	window.__THREE_DEVTOOLS__ = new EventTarget();
@@ -98,7 +98,15 @@ function installProbe() {
 					return /\/port-light-v4\/[01]{4}1(?:\/|$)/.test(key) ? [{ name: material.name, key }] : [];
 				});
 			}
-			if (animatedBones && probe.record && probe.last.timestamp >= nextBoneSample) {
+			if (probe.record === "gull" && probe.last.timestamp >= nextBoneSample) {
+				nextBoneSample = probe.last.timestamp + .15;
+				const bones = [];
+				scene.getObjectByName("Herring gull")?.traverse(node => {
+					if (node.isBone) bones.push([node.name, node.quaternion.toArray()]);
+				});
+				probe.poses.push({ pose, timestamp: probe.last.timestamp, bones });
+			}
+			if (animatedBones && probe.record === "whale" && probe.last.timestamp >= nextBoneSample) {
 				nextBoneSample = probe.last.timestamp + .15;
 				probe.poses.push({
 					pose, timestamp: probe.last.timestamp,
@@ -190,9 +198,14 @@ async function capture(browser, source, scenesToCapture, folder, camera) {
 	}
 }
 
-async function recordWhale(browser, folder) {
-	const { page, evidence } = await openScene(browser, preview, { camera: "whale-close", swim: 1 });
-	const raw = join(folder, "swim-cast");
+async function recordMotion(browser, folder, species) {
+	const gull = species === "gull";
+	const name = gull ? "gull-flight" : "whale-swim";
+	const pose = gull ? "0.000b" : "2.000b";
+	const query = gull ? { camera: "gull-flight" } : { camera: "whale-close", swim: 1 };
+	const { page, evidence } = await openScene(browser, preview, query);
+	const rawName = name + "-cast";
+	const raw = join(folder, rawName);
 	await mkdir(raw, { recursive: true });
 	const cdp = await page.context().newCDPSession(page);
 	const frames = [];
@@ -206,8 +219,8 @@ async function recordWhale(browser, folder) {
 			writes.push(writeFile(join(raw, file), Buffer.from(data, "base64")));
 		});
 		await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: viewport.width, maxHeight: viewport.height });
-		await page.evaluate(() => { window.artyxAssetCapture.record = true; });
-		await positionCamera(page, 2);
+		await page.evaluate(animal => { window.artyxAssetCapture.record = animal; }, species);
+		await positionCamera(page, gull ? 0 : 2);
 		const start = await page.evaluate(() => window.artyxAssetCapture.last.timestamp);
 		await page.waitForTimeout(7900);
 		await cdp.send("Page.stopScreencast");
@@ -216,22 +229,26 @@ async function recordWhale(browser, folder) {
 		assert.ok(ordered.length >= 24, `Недостаточно браузерных кадров: ${ordered.length}`);
 		const duration = ordered.at(-1).time - ordered[0].time;
 		assert.ok(duration >= 6, `Браузерная запись слишком короткая: ${duration}`);
-		const lastFrame = `file 'swim-cast/${ordered.at(-1).file}'`;
+		const lastFrame = `file '${rawName}/${ordered.at(-1).file}'`;
 		const concat = ordered.slice(0, -1).flatMap(({ file, time }, index) => [
-			`file 'swim-cast/${file}'`, `duration ${Math.max(.001, ordered[index + 1].time - time).toFixed(6)}`,
+			`file '${rawName}/${file}'`, `duration ${Math.max(.001, ordered[index + 1].time - time).toFixed(6)}`,
 		]);
-		const concatFile = join(folder, "swim.ffconcat");
+		const concatFile = join(folder, name + ".ffconcat");
 		await writeFile(concatFile, `ffconcat version 1.0\n${[...concat, lastFrame].join("\n")}\n`);
-		execFileSync("ffmpeg", ["-v", "error", "-y", "-i", concatFile, "-vf", "fps=24,format=yuv420p", "-c:v", "libx264", "-crf", "19", "-movflags", "+faststart", join(folder, "whale-swim.mp4")]);
-		const poses = await page.evaluate(() => window.artyxAssetCapture.poses.filter((sample) => sample.pose === "2.000b"));
+		execFileSync("ffmpeg", ["-v", "error", "-y", "-i", concatFile, "-vf", "fps=24,format=yuv420p", "-c:v", "libx264", "-crf", "19", "-movflags", "+faststart", join(folder, name + ".mp4")]);
+		const poses = await page.evaluate(key => window.artyxAssetCapture.poses.filter(sample => sample.pose === key), pose);
 		const summary = { ...await evidence(), duration, capturedFrames: ordered.length, outputFps: 24, poses };
-		await writeFile(join(folder, "swim-manifest.json"), JSON.stringify(summary, null, 2) + "\n");
-		assert.equal(summary.rig?.bones.length, 17, "Ожидаются 17 костей из GLB");
-		assert.ok(summary.rig.baseColor && summary.rig.normal && summary.rig.roughness, "В материале потери карт");
+		await writeFile(join(folder, gull ? "gull-flight-manifest.json" : "swim-manifest.json"), JSON.stringify(summary, null, 2) + "\n");
+		if (gull) {
+			assert.ok(poses.every(sample => sample.bones.length === 12), "Ожидаются 12 костей чайки");
+		} else {
+			assert.equal(summary.rig?.bones.length, 17, "Ожидаются 17 костей из GLB");
+			assert.ok(summary.rig.baseColor && summary.rig.normal && summary.rig.roughness, "В материале потери карт");
+			assert.ok(new Set(poses.map(sample => JSON.stringify(sample.vertices))).size > 3, "Скиннинг не деформирует вершины");
+		}
 		assert.ok(new Set(poses.map((pose) => JSON.stringify(pose.bones))).size > 3, "Риг не меняет позу в реальном времени");
-		assert.ok(new Set(poses.map((pose) => JSON.stringify(pose.vertices))).size > 3, "Скиннинг не деформирует вершины");
-		assert.deepEqual(summary.errors, [], "Ошибки при записи плавания");
-		console.log(`whale-swim.mp4 · ${ordered.length} кадров Chromium · ${duration.toFixed(2)} с`);
+		assert.deepEqual(summary.errors, [], "Ошибки при записи анимации");
+		console.log(`${name}.mp4 · ${ordered.length} кадров Chromium · ${duration.toFixed(2)} с`);
 	} finally {
 		await page.close();
 	}
@@ -272,16 +289,19 @@ else {
 		if (["all", "preview"].includes(mode)) {
 			const result = await capture(browser, preview, scenes, previewDir);
 			assert.equal(result.rig?.bones.length, 17, "Ожидается новый риг горбача");
-			assert.equal(result.ice?.triangles, 228868, "Ожидается экспериментальный ледник V2");
+		assert.equal(result.ice?.triangles, Number(process.env.ARTYX_EXPECT_ICE_TRIANGLES || 228868), "Съёмка использует другую сетку ледника");
 			assert.ok(result.ice.baseColor && result.ice.normal && result.ice.roughness, "В шейдере ледника отсутствуют карты GLB");
-			assert.deepEqual([...new Set(result.ship.map(({ name }) => name))].sort(), ["Chequer deck", "Edges", "Hull", "Marine paint", "Plate", "Red lead"]);
+			const treated = new Set(result.ship.map(({ name }) => name));
+			for (const name of ["Chequer deck", "Edges", "Hull", "Marine paint", "Plate", "Red lead"])
+				assert(treated.has(name), `Не найден материал корпуса ${name}`);
 			await compare(baselineDir, previewDir);
 		}
 		if (["all", "extras"].includes(mode)) {
 			await capture(browser, preview, [["whale-close", 2]], previewDir, "whale-close");
 			await capture(browser, preview, [["ship-keel", 4.62]], previewDir, "ship-keel");
 		}
-		if (["all", "video"].includes(mode)) await recordWhale(browser, previewDir);
+		if (["all", "video"].includes(mode)) await recordMotion(browser, previewDir, "whale");
+		if (mode === "gull-video") await recordMotion(browser, previewDir, "gull");
 	} finally {
 		await browser.close();
 	}

@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const [modules,output]=process.argv.slice(2);
+const [modules,output,...lods]=process.argv.slice(2);
 const require=createRequire(resolve(modules,'@gltf-transform/cli/package.json'));
 const load=name=>import(pathToFileURL(require.resolve(name)));
 const {NodeIO}=await load('@gltf-transform/core');
@@ -14,7 +14,7 @@ const sharp=(await load('sharp')).default;
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const report=[];
-for(const lod of ['lod0','lod1','lod2']){
+for(const lod of lods.length ? lods : ['lod0','lod1','lod2']){
  const input=join(output,`humpback-${lod}-animated.glb`);
  const document=await io.read(input);
  const before=document.getRoot();

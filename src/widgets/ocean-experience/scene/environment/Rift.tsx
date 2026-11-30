@@ -9,6 +9,7 @@ import {
 import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
 import { jellyStroke } from "../creatures/jelly";
 import { FaunaLoader, MeshoptModelLoader } from "../assets/fauna-loader";
+import { cinematicPreview } from "../assets/cinematic-preview";
 import { useClockUniform } from "./optics";
 import { lightRock, RiftGlow } from "./RiftGlow";
 import { floorHeight } from "./layout";
@@ -16,6 +17,16 @@ import { floorHeight } from "./layout";
 type Clock = { value: number };
 type Props = { balanced:boolean; position: number; bridge: boolean; time: Clock };
 const rockFile = assetPath("/models/rift.glb");
+const detailFile = assetPath("/cinematic-preview/rift-detail-v3.glb");
+
+function basaltTint(material: MeshStandardMaterial) {
+	material.color.setRGB(.26, .54, .61);
+	material.onBeforeCompile = shader => {
+		shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+			float basalt=dot(diffuseColor.rgb,vec3(.23,.59,.18));
+			diffuseColor.rgb=mix(diffuseColor.rgb,basalt*vec3(.69,1.04,1.09),.78);`);
+	};
+}
 
 // Ближайшая медуза дрейфует над правой бровкой, центральная и дальние дают меру глубины.
 const bloom = [
@@ -109,12 +120,7 @@ function RiftStone({time}:{time:Clock}) {
 			if (cached) return cached;
 			if (!(source instanceof MeshStandardMaterial)) throw Error("В модели разлома отсутствует материал породы");
 			const material = source.clone();
-			material.color.setRGB(.26, .54, .61);
-			material.onBeforeCompile = shader => {
-				shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
-					float basalt=dot(diffuseColor.rgb,vec3(.23,.59,.18));
-					diffuseColor.rgb=mix(diffuseColor.rgb,basalt*vec3(.69,1.04,1.09),.78);`);
-			};
+			basaltTint(material);
 			material.name = "Базальтовая стена";
 			lightRock(material, time);
 			material.roughness = .8;
@@ -179,6 +185,31 @@ function RiftStone({time}:{time:Clock}) {
 	});
 	useEffect(()=>()=>{crown.mesh.material.dispose();crown.mesh.dispose();},[crown]);
 	return <><primitive object={rock.cliffs} /><primitive object={crown.mesh} /></>;
+}
+
+function RiftScannedDetails({time}: {time: Clock}) {
+	const source = useLoader(MeshoptModelLoader, detailFile);
+	const {root, materials} = useMemo(() => {
+		const root = source.scene.clone(true);
+		root.name = "Фрагменты скана разлома";
+		const materials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+		root.traverse(node => {
+			if (!(node instanceof Mesh) || !(node.material instanceof MeshStandardMaterial)) return;
+			let material = materials.get(node.material);
+			if (!material) {
+				material = node.material.clone();
+				basaltTint(material);
+				lightRock(material, time);
+				materials.set(node.material, material);
+			}
+			node.material = material;
+		});
+		return {root, materials};
+	}, [source, time]);
+	useEffect(() => () => {
+		for (const material of materials.values()) material.dispose();
+	}, [materials]);
+	return <primitive object={root} />;
 }
 
 function RiftCurrent({time,balanced}: {time: Clock; balanced:boolean}) {
@@ -267,6 +298,7 @@ export function Rift({position,bridge,time,balanced}: Props) {
 	return <>
 		<group name="Glacial rift" visible={active}>
 			<RiftStone time={time} />
+			{cinematicPreview && <RiftScannedDetails time={time} />}
 			<group visible={position>7.45}>
 				<RiftCurrent time={time} balanced={balanced} />
 				<RiftLight time={time} />

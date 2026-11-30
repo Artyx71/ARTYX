@@ -43,7 +43,9 @@ const paintedSurfaces = new Set([
 	"Key legends",
 ]);
 const weatheredPlates = new Set(["Marine paint", "Hull", "Red lead", "Plate", "Edges"]);
-const previewWeatheredPlates = new Set([...weatheredPlates, "Chequer deck"]);
+const hardwarePlates = new Set(["Nickel", "Gunmetal", "Piping"]);
+const previewWeatheredPlates = new Set([...weatheredPlates, ...hardwarePlates, "Chequer deck"]);
+export const wreckPipesPath = assetPath("/cinematic-preview/ship-pipes-v3.glb");
 const shipBasis = new Matrix3().setFromMatrix4(
 	new Matrix4().makeRotationFromEuler(new Euler(...SHIP_ROTATION)),
 ).transpose();
@@ -123,7 +125,8 @@ ${underIceLight}
 			);
 			if (preview) {
 				shader.uniforms.uWorldToHull = { value: shipBasis };
-				shader.fragmentShader = plateWeathering + "uniform mat3 uWorldToHull;\n" + shader.fragmentShader
+				shader.uniforms.uHullHardware = { value: Number(hardwarePlates.has(material.name)) };
+				shader.fragmentShader = plateWeathering + "uniform mat3 uWorldToHull; uniform float uHullHardware;\n" + shader.fragmentShader
 					.replace("#include <metalnessmap_fragment>", wreckPatina)
 					.replace("#include <normal_fragment_maps>", wreckPatinaNormal);
 			} else if (weathered) shader.fragmentShader = plateWeathering + shader.fragmentShader.replace(
@@ -260,6 +263,16 @@ function Model({ file, time, water }: { file: string; time: ShipClock; water?: C
 	return <primitive object={scene} />;
 }
 
+function InteriorPipes() {
+	const { scene } = useLoader(MeshoptModelLoader, wreckPipesPath);
+	useLayoutEffect(() => {
+		scene.traverse(node => {
+			if (node instanceof Mesh) node.castShadow = node.receiveShadow = true;
+		});
+	}, [scene]);
+	return <primitive object={scene} />;
+}
+
 function MooringLine({time,position}:{time:ShipClock;position:number}) {
 	const line=useRef<Mesh>(null);
 	const lastPull=useRef(0);
@@ -339,6 +352,7 @@ export default function Wreck({ position, bridge, time, warming, cinematicWater 
 					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} water={cinematicWater} />
 				<group visible={nearCabin || (bridge && position > 4.45)}>
 						<Model file={assetPath("/models/wreck-interior.glb")} time={time} />
+						{cinematicPreview && <InteriorPipes />}
 				</group>
 				<group visible={nearCabin}>
 						<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />

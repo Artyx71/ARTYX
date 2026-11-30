@@ -1,5 +1,6 @@
 import { DynamicDrawUsage, type Frustum, InstancedBufferAttribute, InstancedMesh, type Matrix4, Mesh, MeshStandardMaterial, type Object3D, Sphere } from "three";
 import { geometryInLocalSpace } from "../assets/fauna-loader";
+import { cinematicPreview } from "../assets/cinematic-preview";
 import { fishMaterial } from "./fish";
 
 export function makeFishBatch(model: Object3D, swim: { value: number }, cod: boolean, capacity: number, lod = 0) {
@@ -19,7 +20,7 @@ export function makeFishBatch(model: Object3D, swim: { value: number }, cod: boo
 	phases.setUsage(DynamicDrawUsage);
 	geometry.setAttribute("faunaIndex", phases);
 
-	const material = fishMaterial(swim, cod, { authored: source.material, stableIndex: true });
+	const material = fishMaterial(swim, cod, { authored: source.material, stableIndex: true, variant: cinematicPreview });
 	const mesh = new InstancedMesh(geometry, material, capacity);
 	mesh.name = `${cod ? "Polar cod" : "Atlantic herring"} LOD ${lod}`;
 	mesh.userData.lod = lod;

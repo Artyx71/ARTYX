@@ -1,5 +1,78 @@
 ARTYX — Third-party materials / Сторонние материалы
 
+Humpback Whale — Grab3D (models/fauna/humpback-rigged.glb)
+https://grab3d.com/models/animals/humpback-whale/
+Source package terms: https://grab3d.com/dl/humpback-whale/LICENSE.txt
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+The publisher reports AI-assisted origins. The base mesh and textures were
+generated with Meshy and subsequently edited in Blender by Grab3D.
+ARTYX adapted the rest pose, skin material, armature, skin weights,
+swimming clips and compressed glTF export.
+
+Experimental iceberg / Экспериментальный ледник (local Cinematic preview)
+Daniel F. Carlson, Urs Treier, Mikael Sejr, Lorenz Meire and Stiig Markager.
+3D mesh model and raw images of a drifting iceberg in Dickson Fjord (NE
+Greenland) on 21 August 2018 at 17:09 UTC: https://doi.org/10.5281/zenodo.4309942
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+ARTYX adapted the aerial heightfield for the upper surface and authored the
+submerged geometry and material maps separately.
+
+Borebreen 2025 (local Cinematic preview, ice relief)
+Richard Hann, Wojciech Gajek, Danni Pearce and William Harcourt.
+https://doi.org/10.18710/ZAJLVT — CC0 1.0.
+ARTYX sampled part of the measured above-water front for local relief, combined
+it with the adapted Carlson aerial heightfield, and authored the submerged mass.
+
+Herring gull / Серебристая чайка (local Cinematic preview)
+Innerscene Corp, Seagull: https://www.innerscene.com/tools/library/3d-parts/seagull-dc308258
+CC0 1.0. ARTYX adapted source details to Larus argentatus, rebuilt spread
+wings and tail, and added skinning, plumage materials and flight clips.
+
+Atlantic herring and polar cod (local Cinematic preview)
+World Fish GLB, rxr1 / CodePawl, fish-kit method by @nachat_dayo.
+https://huggingface.co/datasets/rxr1/world-fish-glb
+CC0 1.0. ARTYX adapted axes, scale, roughness, normal maps and fin alpha,
+and prepared instanced swimming and shape variation.
+
+Drifting sea ice / Дрейфующий морской лёд (local Cinematic preview)
+Niels Fuchs, MOSAiC summer floe contours: https://doi.org/10.5281/zenodo.14717210
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+ARTYX resampled and normalized selected upper contours and authored thickness,
+broken edges, cross sections, and wave-following flotation separately.
+
+Cold-water coral colonies (local Cinematic preview)
+Smithsonian National Museum of Natural History, Open Access, CC0 1.0.
+Lophelia pertusa / Desmophyllum pertusum, USNM 1071877:
+https://3d.si.edu/object/3d/lophelia-pertusa%3A212a8c08-42e9-4895-803b-2bfc54e82c22
+Primnoa resedaeformis, USNM 33580:
+https://3d.si.edu/object/3d/6fffe797-4ee4-42a0-9812-b30f0e7ea832
+ARTYX resized and adapted colony forms, prepared close/field geometry and baked
+maps for browser delivery.
+
+Modular Pipes (local Cinematic preview, ship interior)
+Kuutti Siitonen, Poly Haven, CC0 1.0: https://polyhaven.com/a/modular_pipes
+ARTYX selected the metal valves and tubes, resized them for the interior and
+placed them in the coordinates of the existing ship.
+
+Moon jelly / Лунная медуза (local Cinematic preview)
+Innerscene Corp, Moon Jelly, CC0 1.0:
+https://www.innerscene.com/tools/library/3d-parts/moon-jelly-4bb68f4c
+ARTYX adapted the rim and marginal tentacle geometry and retained its own
+animated bell, interior organs and runtime deformation.
+
+ArcticDEM, Version 4.1 (local Cinematic preview, distant coastline)
+Claire Porter et al., Polar Geospatial Center: https://doi.org/10.7910/DVN/3VDC4W
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+DEMs provided by the Polar Geospatial Center under NSF-OPP awards 1043681,
+1559691, 1542736, 1810976, and 2129685. ARTYX cropped and resampled tile
+34_51_32m_v4.1 and compressed it into the existing decorative horizon.
+
+Mountainside (local Cinematic preview, rift ledges)
+Dario Barresi and Rico Cilliers, Poly Haven, CC0 1.0:
+https://polyhaven.com/a/mountainside
+ARTYX cropped and adapted rock fragments, reduced terrestrial vegetation
+colour and fitted the relief to the walls of the existing rift.
+
 Humpback whale song / Пение горбача (audio/humpback-song.ogg)
 Edda E. Magnúsdóttir and Rangyn Lim. © 2019 Magnúsdóttir, Lim.
 “Subarctic singers”, S1 Acoustic File, PLOS ONE 14(1), e0210057.

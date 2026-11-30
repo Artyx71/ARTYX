@@ -105,11 +105,14 @@ const authoredForms = [
 ];
 
 
-function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldModels: Object3D) {
+function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldModels: Object3D, scans?: Object3D) {
 	models.updateMatrixWorld(true);
 	fieldModels.updateMatrixWorld(true);
+	scans?.updateMatrixWorld(true);
 	const variants = [models, fieldModels].flatMap((model, tier) => authoredForms.map(({ name, motion, pores }) => {
-		const mesh = faunaPart(model, `${name}_${tier === 0 ? "lod0" : "field"}`);
+		const part = `${name}_${tier === 0 ? "lod0" : "field"}`;
+		const source = scans?.getObjectByName(part) ? scans : undefined;
+		const mesh = faunaPart(source ?? model, part);
 		const geometry = geometryInLocalSpace(mesh);
 		geometry.computeBoundingBox();
 		const bounds = geometry.boundingBox!.clone().expandByScalar(.10);
@@ -124,11 +127,13 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldMod
 				? MathUtils.smoothstep(Math.hypot(positions.getX(i), positions.getZ(i)), .07, .43)
 				: MathUtils.smoothstep(y, name === "anemone" ? .34 : .04, maxY);
 			tissue[3 * i] = span;
-			tissue[3 * i + 1] = pores;
+			tissue[3 * i + 1] = source ? 0 : pores;
 			tissue[3 * i + 2] = motion;
 		}
 		geometry.setAttribute("tissue", new Float32BufferAttribute(tissue, 3));
-		return { name, geometry, bounds, material: colonyMaterial(clock, mesh.material) };
+		const material = colonyMaterial(clock, mesh.material);
+		if (source && name === "gorgonian") material.color.setRGB(.82, .62, .48);
+		return { name, geometry, bounds, material };
 	}));
 	const placements = variants.map(() => [] as Placement[]);
 
@@ -244,8 +249,8 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldMod
 }
 
 export default function Benthos({ balanced, time, position }: { balanced: boolean; time: Clock; position: number }) {
-	const [close, compact] = useLoader(FaunaLoader, seabedFaunaLodPaths);
-	const field = useMemo(() => colonyField(balanced, time, close.scene, compact.scene), [balanced, time, close, compact]);
+	const [close, compact, scans] = useLoader(FaunaLoader, seabedFaunaLodPaths);
+	const field = useMemo(() => colonyField(balanced, time, close.scene, compact.scene, scans?.scene), [balanced, time, close, compact, scans]);
 	useEffect(() => () => field.dispose(), [field]);
 	const visible = position > 2.55;
 	useFrame(({ camera, gl, scene }) => {
