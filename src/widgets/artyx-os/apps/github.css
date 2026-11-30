@@ -1,0 +1,109 @@
+.artyx-github {
+	padding: 18px;
+	overflow: auto;
+	block-size: 100%;
+}
+
+.artyx-github-profile {
+	display: grid;
+	align-items: center;
+	grid-template-columns: auto 1fr auto;
+	gap: 12px;
+	padding-bottom: 15px;
+	border-bottom: 1px solid var(--artyx-line);
+}
+
+.artyx-github-profile img {
+	border-radius: 12px;
+}
+
+.artyx-github h2,
+.artyx-github h3,
+.artyx-github p {
+	margin-block: 0 7px;
+}
+
+.artyx-github-profile time {
+	color: var(--artyx-muted);
+	font-size: 12px;
+}
+
+.artyx-github-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+	padding-block: 13px;
+}
+
+.artyx-github-filters input {
+	flex: 1 1 180px;
+	min-inline-size: 0;
+}
+
+.artyx-github :is(button, input, select) {
+	border: 1px solid var(--artyx-line);
+	border-radius: 7px;
+	padding: 5px 8px;
+	color: inherit;
+	background: var(--artyx-glass-strong);
+	font: inherit;
+}
+
+.artyx-github :is(a, button[aria-pressed="true"]) {
+	color: var(--artyx-accent);
+}
+
+.artyx-github-repos {
+	display: grid;
+	grid-template-columns: minmax(110px, 1fr) minmax(0, 3fr);
+	gap: 14px;
+}
+
+.artyx-github-repos nav {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.artyx-github-repos nav button {
+	text-align: left;
+}
+
+.artyx-github-repos section {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.artyx-github-repos ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px 11px;
+	padding: 0;
+	list-style: none;
+	font-size: 12px;
+	color: var(--artyx-muted);
+}
+
+.artyx-github-repos section button {
+	display: block;
+	margin-block-start: 9px;
+}
+
+@media (max-width: 580px) {
+	.artyx-github-profile {
+		grid-template-columns: auto 1fr;
+	}
+
+	.artyx-github-profile time {
+		grid-column: 2;
+	}
+
+	.artyx-github-repos {
+		grid-template-columns: 1fr;
+	}
+
+	.artyx-github-repos nav {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+}

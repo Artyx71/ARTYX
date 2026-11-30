@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "fetchedAt": "2026-11-30T21:02:08.642Z",
+  "profile": {
+    "login": "Artyx71",
+    "url": "https://github.com/Artyx71",
+    "name": "Andrey Gabaraty",
+    "bio": "Chill Developer",
+    "avatar": "/textures/weight-of-silence/github-avatar-4ae4069ef426.png",
+    "avatarSource": "https://avatars.githubusercontent.com/u/46446380?v=4&s=256",
+    "avatarSha256": "4ae4069ef4266575e6c711bae04c1f5e2af2f7960d9a485e5785900c237ac3f0",
+    "source": "https://api.github.com/users/Artyx71"
+  },
+  "repositories": [
+    {
+      "name": "ARTYX",
+      "url": "https://github.com/Artyx71/ARTYX",
+      "source": "https://api.github.com/repos/Artyx71/ARTYX",
+      "description": "Интерактивное портфолио Андрея Габараева · Полярное погружение",
+      "updatedAt": "2026-11-30T09:29:38Z",
+      "languages": [
+        {
+          "name": "Python",
+          "bytes": 704996
+        },
+        {
+          "name": "TypeScript",
+          "bytes": 420477
+        },
+        {
+          "name": "JavaScript",
+          "bytes": 346191
+        },
+        {
+          "name": "CSS",
+          "bytes": 12013
+        },
+        {
+          "name": "Shell",
+          "bytes": 860
+        }
+      ],
+      "license": null
+    },
+    {
+      "name": "livestylesync",
+      "url": "https://github.com/Artyx71/livestylesync",
+      "source": "https://api.github.com/repos/Artyx71/livestylesync",
+      "description": "Edit styles in the browser. Changes go straight to your source files.",
+      "updatedAt": "2026-07-04T18:28:36Z",
+      "languages": [
+        {
+          "name": "TypeScript",
+          "bytes": 161022
+        },
+        {
+          "name": "Astro",
+          "bytes": 43757
+        },
+        {
+          "name": "CSS",
+          "bytes": 10023
+        },
+        {
+          "name": "JavaScript",
+          "bytes": 2340
+        },
+        {
+          "name": "SCSS",
+          "bytes": 431
+        },
+        {
+          "name": "HTML",
+          "bytes": 356
+        }
+      ],
+      "license": "MIT"
+    },
+    {
+      "name": "DomVisDiff",
+      "url": "https://github.com/Artyx71/DomVisDiff",
+      "source": "https://api.github.com/repos/Artyx71/DomVisDiff",
+      "description": "A developer tool for comparing two versions of a webpage.",
+      "updatedAt": "2026-06-23T19:43:33Z",
+      "languages": [
+        {
+          "name": "TypeScript",
+          "bytes": 66030
+        },
+        {
+          "name": "CSS",
+          "bytes": 4106
+        },
+        {
+          "name": "JavaScript",
+          "bytes": 2439
+        },
+        {
+          "name": "HTML",
+          "bytes": 359
+        }
+      ],
+      "license": "MIT"
+    },
+    {
+      "name": "vim-odyssey",
+      "url": "https://github.com/Artyx71/vim-odyssey",
+      "source": "https://api.github.com/repos/Artyx71/vim-odyssey",
+      "description": "Vim Odyssey is an interactive web game designed for learning and practicing Vim editor commands. The project turns the mastery of this powerful text editor into an engaging journey through worlds of increasing difficulty.",
+      "updatedAt": "2026-05-21T10:38:20Z",
+      "languages": [
+        {
+          "name": "JavaScript",
+          "bytes": 162297
+        },
+        {
+          "name": "CSS",
+          "bytes": 26049
+        },
+        {
+          "name": "HTML",
+          "bytes": 860
+        }
+      ],
+      "license": null
+    }
+  ],
+  "examples": [
+    {
+      "repository": "livestylesync",
+      "path": "packages/overlay/src/components/BreadcrumbNav.tsx",
+      "commit": "fd56f98a2445617a1f11612846b5e87cce7a58f6",
+      "url": "https://github.com/Artyx71/livestylesync/blob/fd56f98a2445617a1f11612846b5e87cce7a58f6/packages/overlay/src/components/BreadcrumbNav.tsx",
+      "code": "import { getAncestorPath, elLabel } from \"../css\";\n\ninterface Props {\n\tselected: Element;\n\tonSelect: (el: Element) => void;\n}\n\nexport function BreadcrumbNav({ selected, onSelect }: Props) {\n\treturn (\n\t\t<div style={{ display: \"flex\", flexWrap: \"wrap\", gap: 2, margin: \"8px 0 6px\", alignItems: \"center\" }}>\n\t\t\t{getAncestorPath(selected).map((ancestor, i, arr) => (\n\t\t\t\t<span key={i} style={{ display: \"flex\", alignItems: \"center\", gap: 2 }}>\n\t\t\t\t\t<button\n\t\t\t\t\t\tonClick={() => onSelect(ancestor)}\n\t\t\t\t\t\tstyle={{\n\t\t\t\t\t\t\tbackground: ancestor === selected ? \"#2d2d4e\" : \"transparent\",\n\t\t\t\t\t\t\tborder: `1px solid ${ancestor === selected ? \"#7C3AED\" : \"transparent\"}`,\n\t\t\t\t\t\t\tborderRadius: 3,\n\t\t\t\t\t\t\tcolor: ancestor === selected ? \"#7C3AED\" : \"#555\",\n\t\t\t\t\t\t\tcursor: \"pointer\",\n\t\t\t\t\t\t\tfontFamily: \"monospace\",\n\t\t\t\t\t\t\tfontSize: 10,\n\t\t\t\t\t\t\tpadding: \"1px 4px\",\n\t\t\t\t\t\t}}\n\t\t\t\t\t>\n\t\t\t\t\t\t{elLabel(ancestor)}\n\t\t\t\t\t</button>\n\t\t\t\t\t{i < arr.length - 1 && <span style={{ color: \"#333\", fontSize: 10 }}>›</span>}\n\t\t\t\t</span>\n\t\t\t))}\n\t\t</div>\n\t);\n}\n",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/Artyx71/livestylesync/blob/fd56f98a2445617a1f11612846b5e87cce7a58f6/LICENSE",
+      "licenseText": "MIT License\n\nCopyright (c) 2026 Andrew Gabaraev\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    {
+      "repository": "DomVisDiff",
+      "path": "src/lib/treeToFlow.ts",
+      "commit": "6ca9c4d13566d0e199c26836676fc032b32d3e5c",
+      "url": "https://github.com/Artyx71/DomVisDiff/blob/6ca9c4d13566d0e199c26836676fc032b32d3e5c/src/lib/treeToFlow.ts",
+      "code": "import type { Node, Edge } from '@xyflow/react';\nimport type { DomTreeNode } from './parseHtmlToTree';\n\nconst NODE_WIDTH = 220;\nconst NODE_HEIGHT = 80;\nconst X_GAP = 40;\nconst Y_GAP = 100;\n\nexport function treeToFlow(root: DomTreeNode | null, startX = 0, startY = 0): { nodes: Node[], edges: Edge[] } {\n    if (!root) return { nodes: [], edges: [] };\n\n    const nodes: Node[] = [];\n    const edges: Edge[] = [];\n\n    // Recursive function that returns the total width of the subtree\n    function traverse(node: DomTreeNode, depth: number, currentX: number): number {\n        const y = startY + depth * (NODE_HEIGHT + Y_GAP);\n\n        if (!node.children || node.children.length === 0) {\n            nodes.push({\n                id: node.id,\n                type: 'domNode',\n                position: { x: currentX, y },\n                data: { node }\n            });\n            return NODE_WIDTH;\n        }\n\n        let nextX = currentX;\n        let totalChildrenWidth = 0;\n        const childPositions: number[] = [];\n\n        for (const child of node.children) {\n            const childWidth = traverse(child, depth + 1, nextX);\n            childPositions.push(nextX + childWidth / 2);\n\n            edges.push({\n                id: `e-${node.id}-${child.id}`,\n                source: node.id,\n                target: child.id,\n                type: 'smoothstep',\n                animated: node.status === 'modified' || child.status === 'modified' || child.status === 'added' || child.status === 'removed',\n                style: { stroke: getEdgeColor(child.status) }\n            });\n\n            nextX += childWidth + X_GAP;\n            totalChildrenWidth += childWidth + X_GAP;\n        }\n\n        totalChildrenWidth -= X_GAP;\n\n        const startChildX = childPositions[0] - NODE_WIDTH / 2;\n        const endChildX = childPositions[childPositions.length - 1] + NODE_WIDTH / 2;\n        const parentX = startChildX + (endChildX - startChildX) / 2 - NODE_WIDTH / 2;\n\n        nodes.push({\n            id: node.id,\n            type: 'domNode',\n            position: { x: parentX, y },\n            data: { node }\n        });\n\n        return Math.max(NODE_WIDTH, totalChildrenWidth);\n    }\n\n    traverse(root, 0, startX);\n    return { nodes, edges };\n}\n\nfunction getEdgeColor(status?: string) {\n    switch (status) {\n        case 'added': return '#2ecc71';\n        case 'removed': return '#e74c3c';\n        case 'modified': return '#f39c12';\n        default: return '#3f3f46';\n    }\n}\n",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/Artyx71/DomVisDiff/blob/6ca9c4d13566d0e199c26836676fc032b32d3e5c/LICENSE",
+      "licenseText": "MIT License\n\nCopyright (c) 2026 Artyx\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    }
+  ]
+}
