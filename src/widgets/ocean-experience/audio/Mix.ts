@@ -2,6 +2,7 @@ import { Euler, Vector3 } from "three";
 import { cameraPose } from "../scene/camera/route";
 import { prepareAudio } from "./assets";
 import { ExpeditionAudio, type AudioPreferences } from "./expedition";
+import { GainRamp } from "./GainRamp";
 import { expeditionTime } from "../model/expedition";
 import { expeditionCameraPose } from "../scene/camera/expedition";
 import { ascentPose } from "../scene/camera/ascent";
@@ -16,11 +17,11 @@ export class Mix {
 	private ctx = new AudioContext();
 	private master = this.ctx.createGain();
 	private legacy = this.ctx.createGain();
+	private legacyRamp = new GainRamp(this.legacy.gain);
 	private legacyMusic = this.ctx.createGain();
 	private legacyEffects = this.ctx.createGain();
 	private expedition = new ExpeditionAudio(this.ctx, this.master);
 	private desktop = false;
-	private legacyTarget = -1;
 	private audioPreferences: AudioPreferences = { master: 1, music: 1, effects: 1, muted: false };
 	private filter = this.ctx.createBiquadFilter();
 	private windLevel = this.ctx.createGain();
@@ -247,12 +248,7 @@ export class Mix {
 		const seconds = !bridge && !ascending ? expeditionTime(position) : 0;
 		this.expedition.update(seconds);
 		const fade = Math.max(0, Math.min(1, seconds / 8));
-		const legacyTarget = this.desktop ? 0 : 1 - fade;
-		if (legacyTarget !== this.legacyTarget) {
-			this.legacyTarget = legacyTarget;
-			this.legacy.gain.cancelAndHoldAtTime(t);
-			this.legacy.gain.linearRampToValueAtTime(legacyTarget, t + legacyFade);
-		}
+		this.legacyRamp.set(this.desktop ? 0 : 1 - fade, t, legacyFade);
 		if (!ascending && seconds > 0) expeditionCameraPose(seconds, innerWidth / innerHeight, this.eye, this.forward);
 		else if (!ascending) cameraPose(
 			position,

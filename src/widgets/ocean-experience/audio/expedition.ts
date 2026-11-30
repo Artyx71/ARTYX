@@ -1,4 +1,5 @@
 import { assetPath } from "../../../shared/asset";
+import { GainRamp } from "./GainRamp";
 
 export const musicTracks = [
 	{ id: "descent", title: "Long Note Three", author: "Kevin MacLeod", license: "CC BY 4.0", source: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100424", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" },
@@ -39,12 +40,13 @@ class Loop {
 	private next = 0;
 	private offset = 0;
 	private active = false;
-	private target = -1;
+	private ramp: GainRamp;
 	private stopAt = Infinity;
 	readonly output: GainNode;
 	constructor(private ctx: AudioContext, readonly buffer: AudioBuffer, destination: AudioNode) {
 		this.output = ctx.createGain();
 		this.output.gain.value = 0;
+		this.ramp = new GainRamp(this.output.gain);
 		this.output.connect(destination);
 	}
 	position() {
@@ -62,12 +64,8 @@ class Loop {
 		if (this.active && this.ctx.currentTime + .5 >= this.next) this.spawn(Math.max(this.next, this.ctx.currentTime), 0);
 	}
 	level(value: number, fade = .2) {
-		if (value === this.target) return;
-		this.target = value;
-		this.stopAt = value === 0 ? this.ctx.currentTime + fade : Infinity;
-		const gain = this.output.gain;
-		gain.cancelAndHoldAtTime(this.ctx.currentTime);
-		gain.linearRampToValueAtTime(value, this.ctx.currentTime + fade);
+		const time = this.ctx.currentTime;
+		if (this.ramp.set(value, time, fade)) this.stopAt = value === 0 ? time + fade : Infinity;
 	}
 	stop() {
 		this.offset = this.position();
@@ -107,6 +105,7 @@ export class ExpeditionAudio {
 	private buffers: AudioBuffer[] = [];
 	private music: GainNode;
 	private effects: GainNode;
+	private effectsRamp: GainRamp;
 	private preferences: AudioPreferences = { master: 1, music: 1, effects: 1, muted: false };
 	private listeners = new Set<() => void>();
 	private selected = 4;
@@ -116,13 +115,13 @@ export class ExpeditionAudio {
 	private second = 0;
 	private timer: ReturnType<typeof setInterval> | undefined;
 	private closed = false;
-	private effectsTarget = -1;
 	private lastEvents = new Map<number, number>();
 	private events = new Map<AudioBufferSourceNode, () => void>();
 	private snapshot: MusicSnapshot = { track: 4, playing: false, position: 0, duration: 0, enabled: false, volume: 1, muted: false, desktop: false };
 	readonly ready: Promise<void>;
 	constructor(private ctx: AudioContext, destination: AudioNode) {
 		this.music = ctx.createGain(); this.effects = ctx.createGain();
+		this.effectsRamp = new GainRamp(this.effects.gain);
 		this.music.connect(destination); this.effects.connect(destination);
 		this.ready = prepareExpeditionAudio().then(bytes => Promise.all(bytes.map(value => ctx.decodeAudioData(value.slice(0))))).then(buffers => {
 			if (this.closed) return;
@@ -178,11 +177,7 @@ export class ExpeditionAudio {
 	private reconcile() {
 		const quiet = !this.desktop && this.second >= 167 && this.second <= 176;
 		const effectsTarget = this.enabled && !quiet && (this.desktop || this.second > 0) ? this.preferences.effects : 0;
-		if (effectsTarget !== this.effectsTarget) {
-			this.effectsTarget = effectsTarget;
-			this.effects.gain.cancelAndHoldAtTime(this.ctx.currentTime);
-			this.effects.gain.linearRampToValueAtTime(effectsTarget, this.ctx.currentTime + .12);
-		}
+		this.effectsRamp.set(effectsTarget, this.ctx.currentTime, .12);
 		const gains = this.desktop ? musicTracks.map((_, index) => this.playing && index === this.selected ? 1 : 0) : expeditionGains(this.second);
 		const active = this.enabled && (this.desktop || this.second > 0);
 		const water = smooth(this.second, 0, 8) * (1 - smooth(this.second, 157, 167));
