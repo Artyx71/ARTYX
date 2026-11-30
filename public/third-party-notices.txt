@@ -145,6 +145,11 @@ The following sources are CC0 1.0: https://creativecommons.org/publicdomain/zero
   https://polyhaven.com/a/rock_face_02
   ARTYX fit the scanned surfaces around the walls of the submerged rift and
   adapted the colour and texture resolution.
+- Coastal Cliff 01 — Rob Tuytel and Rico Cilliers, Poly Haven
+  https://polyhaven.com/a/coastal_cliff_01
+- Coastal Cliff 02 — Rob Tuytel, Poly Haven
+  https://polyhaven.com/a/coastal_cliff_02
+  ARTYX reduced and fitted the scanned cliff faces to the western ledge.
 - Rusty Metal Sheet — Amal Kumar, Poly Haven
   https://polyhaven.com/a/rusty_metal_sheet
   ARTYX resized and packed the scanned colour and roughness for hull corrosion.

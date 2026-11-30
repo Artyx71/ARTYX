@@ -1,0 +1,13 @@
+{
+  "phase": "AR-05",
+  "status": "verified",
+  "input": "4a14e37",
+  "evidence": [
+    "docs/asset-redesign/AR-05.md",
+    "review/asset-redesign/AR-05/comparison-wide.jpg",
+    "review/asset-redesign/AR-05/comparison-tall.jpg",
+    "review/asset-redesign/AR-05/clearance-foundation.json",
+    "review/asset-redesign/AR-05/clearance-packed-scans.json"
+  ],
+  "independentReview": "Исполнитель marine подтвердил шесть пар ракурсов и зазоры. На финальной бровке непрерывный скан убирает плоскую плиту и сохраняет проток, медузу и действия. На подходе 8.650e часть удалённых от камеры граней исходного массива по-прежнему заметна."
+}

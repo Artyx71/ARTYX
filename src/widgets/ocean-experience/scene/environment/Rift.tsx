@@ -16,8 +16,8 @@ import { floorHeight } from "./layout";
 
 type Clock = { value: number };
 type Props = { balanced:boolean; position: number; bridge: boolean; time: Clock };
-const rockFile = assetPath("/models/rift.glb");
-export const riftDetailsPath = assetPath("/models/asset-redesign/rift-faces.glb");
+export const riftFoundationPath = assetPath(cinematicPreview ? "/models/asset-redesign/rift-foundation.glb" : "/models/rift.glb");
+export const riftDetailsPath = assetPath("/models/asset-redesign/rift-wall-scans.glb");
 
 function basaltTint(material: MeshStandardMaterial) {
 	material.color.setRGB(.46, .52, .53);
@@ -98,7 +98,7 @@ function RiftBlooms({time,active}: {time: Clock; active:boolean}) {
 }
 
 function RiftStone({time}:{time:Clock}) {
-	const gltf = useLoader(MeshoptModelLoader, rockFile);
+	const gltf = useLoader(MeshoptModelLoader, riftFoundationPath);
 	const scan = useLoader(MeshoptModelLoader, assetPath("/models/coastal-shelf.glb"));
 	const gl = useThree(s=>s.gl);
 	const crown = useMemo(()=>{
@@ -170,11 +170,6 @@ function RiftStone({time}:{time:Clock}) {
 				node.getMatrixAt(index, matrix);
 				const world = new Matrix4().multiplyMatrices(node.matrixWorld, matrix);
 				return {matrix,bounds:node.geometry.boundingBox!.clone().applyMatrix4(world)};
-			}).filter(({ matrix }) => {
-				if (!cinematicPreview || !node.name.includes("stratum")) return true;
-				const [, , , , , , , , , , , , x, y, z] = matrix.elements;
-				// Ближнюю линию пластов заменяет непрерывный скан. Дальние стены и осыпь остаются.
-				return x < 38.3 || x > 44.1 || y < -125.8 || y > -116 || z < -8.5 || z > 8.5;
 			});
 			node.frustumCulled = false;
 			node.instanceMatrix.setUsage(DynamicDrawUsage);

@@ -31,7 +31,7 @@ import { Surface, type SurfaceState } from "./scene/Surface";
 import { legacyShaftFadeEnd, UnderIceShafts } from "./scene/environment/underIce";
 import { updateCinematicVolume } from "./scene/environment/cinematic-water";
 import { CinematicParticles } from "./scene/environment/CinematicParticles";
-import { Rift, riftDetailsPath } from "./scene/environment/Rift";
+import { Rift, riftDetailsPath, riftFoundationPath } from "./scene/environment/Rift";
 import { Environment } from "./scene/environment/Environment";
 import { Krill } from "./scene/environment/Krill";
 import { DriftIce } from "./scene/environment/DriftIce";
@@ -45,7 +45,7 @@ import { wreckKeelPose } from "./scene/wreck/preview";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
-const packedModels = [buoyModelPath, iceModelPath, wreckHullPath, wreckMachineryPath, bridgeFittingsPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
+const packedModels = [buoyModelPath, iceModelPath, wreckHullPath, wreckMachineryPath, bridgeFittingsPath, riftFoundationPath, ...["coastal-shelf","wreck-exterior","wreck-interior"]
 	.map(name=>assetPath("/models/"+name+".glb")),
 	...(cinematicPreview ? [wreckPipesPath, riftDetailsPath] : [])];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
