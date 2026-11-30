@@ -1,0 +1,20 @@
+{
+  "phase": "AR-08",
+  "status": "verified",
+  "input": "f8ea2de1eecf41aa30f045289004d49c615e4ed4",
+  "buildId": "YWFswgC99NBtYgbOjT6Cc",
+  "staticBuildId": "XY7a-eSnjWQjlKdPZsXuk",
+  "checks": {
+    "unit": "13/13",
+    "playwrightProduction": "20/20",
+    "playwrightStaticExport": "8/8",
+    "validatedGlbWithoutErrors": 12
+  },
+  "evidence": [
+    "docs/asset-redesign/AR-08.md",
+    "review/asset-redesign/AR-08/runtime-delivery.json",
+    "review/asset-redesign/AR-08/e2e.log",
+    "review/asset-redesign/AR-08/static-e2e.log"
+  ],
+  "independentReview": "Исполнитель marine сверил ID обеих сборок, HTTP и байты всех 15 изменённых файлов с Git. Подтверждены три успешных прогона, оба офлайн-маршрута и отсутствие обязательных запросов после готовности."
+}
