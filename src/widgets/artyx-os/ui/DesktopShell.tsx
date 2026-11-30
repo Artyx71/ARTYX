@@ -149,11 +149,22 @@ export function DesktopShell({ windows, preferences, interactionEnabled = true, 
 	const locale = preferences.locale;
 	useEffect(() => {
 		const shell = shellRef.current;
-		if (!interactionEnabled || !shell || foregroundApp === "terminal") return;
+		if (!interactionEnabled || !shell) return;
 		const foreground = foregroundApp ? shell.querySelector(`[data-app="${foregroundApp}"]`) : null;
-		if (foreground?.contains(document.activeElement)) return;
-		const recipient = foreground?.querySelector<HTMLElement>(".artyx-window-titlebar") ?? shell.querySelector<HTMLElement>(".artyx-brand");
-		recipient?.focus({ preventScroll: true });
+		const title = foreground?.querySelector<HTMLElement>(".artyx-window-titlebar");
+		const preferred = foreground?.querySelector<HTMLElement>("[data-window-focus]");
+		const target = preferred ?? title ?? shell.querySelector<HTMLElement>(".artyx-brand");
+		let retries = 3;
+		let frame = requestAnimationFrame(transfer);
+		function transfer() {
+			if (foreground?.contains(document.activeElement)) return;
+			// Браузер снимает ограничения inert после обновления дерева взаимодействия.
+			target?.focus({ preventScroll: true });
+			if (target === document.activeElement) return;
+			if (retries-- > 0) frame = requestAnimationFrame(transfer);
+			else title?.focus({ preventScroll: true });
+		}
+		return () => cancelAnimationFrame(frame);
 	}, [foregroundApp, interactionEnabled]);
 	const refreshArea = useCallback(() => {
 		const node = workRef.current;

@@ -10,7 +10,6 @@ import "./terminal.css";
 type Props = {
 	fs: VirtualFileSystem;
 	locale: Locale;
-	active: boolean;
 	onOpen: (app: AppId, path?: string) => void;
 	onClose: () => void;
 };
@@ -18,7 +17,7 @@ type Props = {
 type TranscriptRow = { id: number; prompt: string; input: string; output?: string; error?: boolean };
 export const initialTerminalLine = "Still becoming";
 
-export function Terminal({ fs, locale, active, onOpen, onClose }: Props) {
+export function Terminal({ fs, locale, onOpen, onClose }: Props) {
 	const [cwd, setCwd] = useState(homePath);
 	const [input, setInput] = useState("");
 	const [transcript, setTranscript] = useState<TranscriptRow[]>([]);
@@ -27,16 +26,9 @@ export function Terminal({ fs, locale, active, onOpen, onClose }: Props) {
 	const [suggestions, setSuggestions] = useState<string[]>([]);
 	const [showInitial, setShowInitial] = useState(true);
 	const rowId = useRef(0);
-	const field = useRef<HTMLInputElement>(null);
 	const scroll = useRef<HTMLDivElement>(null);
 	const displayPath = cwd === homePath || cwd.startsWith(homePath + "/") ? "~" + cwd.slice(homePath.length) : cwd;
 	const prompt = `visitor@artyx:${displayPath}$`;
-
-	useEffect(() => {
-		if (!active) return;
-		const focus = requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
-		return () => cancelAnimationFrame(focus);
-	}, [active]);
 
 	useEffect(() => {
 		if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
@@ -100,7 +92,7 @@ export function Terminal({ fs, locale, active, onOpen, onClose }: Props) {
 		<form className="artyx-terminal-input" onSubmit={submit}>
 			<span className="artyx-terminal-prompt" aria-hidden="true">{prompt}</span>
 			<input
-				ref={field}
+				data-window-focus="true"
 				type="text"
 				aria-label={locale === "ru" ? "Ввод команд" : "Command input"}
 				autoComplete="off"

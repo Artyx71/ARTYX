@@ -46,7 +46,7 @@ export function ExpeditionDesktop({ mode, projection, reducedMotion, metrics, ge
 		switch (app) {
 			case "github": return <GitHub locale={locale} path={path} onOpen={onOpen} />;
 			case "finder": return <Finder fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} />;
-			case "terminal": return <Terminal fs={fs} locale={locale} active={active} onOpen={onOpen} onClose={onClose} />;
+			case "terminal": return <Terminal fs={fs} locale={locale} onOpen={onOpen} onClose={onClose} />;
 			case "editor": return <Editor fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} sourceUrl={sourceForPath} />;
 			case "research": return <ResearchLab locale={locale} active={active} reducedMotion={reducedMotion || preferences.motion === "reduced"}
 				onSource={source => onOpen("editor", source)} />;
