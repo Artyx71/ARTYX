@@ -53,7 +53,8 @@ def corrosion():
     return entries
 
 
-names = ["rock_face_01", "rock_face_02", "utility_box_02", "vintage_radio_transceiver", "life_jacket"]
+names = ["rock_face_01", "rock_face_02", "utility_box_02", "vintage_radio_transceiver", "life_jacket",
+         "industrial_wall_lamp"]
 with ThreadPoolExecutor(max_workers=len(names) + 2) as pool:
     pending = [pool.submit(polyhaven, name) for name in names] + [pool.submit(tevy), pool.submit(corrosion)]
     sources = [entry for task in pending for entry in task.result()]

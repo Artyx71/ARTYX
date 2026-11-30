@@ -7,8 +7,8 @@ import { pathToFileURL } from "node:url";
 import { Matrix4, Vector3 } from "three";
 
 const [modules, part, input, output] = process.argv.slice(2);
-assert(modules && ["exterior", "interior", "hull"].includes(part) && input && output,
-	"Нужны node_modules glTF Transform, тип узла exterior/interior/hull, исходный GLB и файл результата");
+assert(modules && ["exterior", "interior", "hull", "bridge-lamp"].includes(part) && input && output,
+	"Нужны node_modules glTF Transform, тип узла exterior/interior/hull/bridge-lamp, исходный GLB и файл результата");
 const config = createRequire(resolve(modules, "@gltf-transform/cli/package.json"));
 const imported = name => import(pathToFileURL(config.resolve(name)));
 const { NodeIO } = await imported("@gltf-transform/core");
@@ -22,7 +22,7 @@ const jsonSize = old.readUInt32LE(12);
 const gltf = JSON.parse(old.toString("utf8", 20, 20 + jsonSize));
 const sections = [old.subarray(28 + jsonSize)];
 const decoded = await io.read(input);
-const nodeName = part === "interior" ? "wreck-interior fittings" : "HF05 exterior static base";
+const nodeName = part === "interior" || part === "bridge-lamp" ? "wreck-interior fittings" : "HF05 exterior static base";
 const node = decoded.getRoot().listNodes().find(item => item.getName() === nodeName);
 const mesh = gltf.meshes[gltf.nodes.find(item => item.name === node.getName()).mesh];
 const matrix = new Matrix4().fromArray(node.getWorldMatrix());
@@ -40,6 +40,8 @@ const inVolume = (vertex, min, max) => vertex.x >= min[0] && vertex.x <= max[0] 
 	vertex.y >= min[1] && vertex.y <= max[1] && vertex.z >= min[2] && vertex.z <= max[2];
 const volume = part === "hull" ? [
 	{ name: "oldHull", materials: ["Hull", "Marine paint", "Red lead"], test: shellVertex },
+] : part === "bridge-lamp" ? [
+	{ name: "oldPilotLamp", materials: ["Pilot lamp", "Brass", "Gunmetal"], min: [-2.382, 2.145, -2.843], max: [-2.058, 2.585, -2.517] },
 ] : part === "exterior" ? [
 	{ name: "radar", materials: ["Porcelain", "Gunmetal"], min: [-.31, 3.61, -.94], max: [2.02, 3.84, -.65] },
 	{ name: "drum", materials: ["Plate", "Gunmetal", "Rubber"], min: [3.64, .028, 2.15], max: [5.25, 1.43, 3.45] },

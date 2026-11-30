@@ -6,7 +6,8 @@
     "docs/asset-redesign/AR-06.md",
     "review/asset-redesign/AR-06/fit-comparison.jpg",
     "review/asset-redesign/AR-06/first/manifest.json",
-    "review/asset-redesign/AR-06/hull-validation.log"
+    "review/asset-redesign/AR-06/hull-validation.log",
+    "review/asset-redesign/AR-06/lamp-compare.jpg"
   ],
-  "independentReview": "Исполнитель rift сверил равные камеры раскрытия, подхода, люка и кормы, просмотрел стык палубы и округлённый силуэт. Заметной щели и перекрытия не обнаружено. В манифесте пробной сборки оба всплытия и пустой список ошибок."
+  "independentReview": "Исполнитель rift сверил равные камеры раскрытия, подхода, люка и кормы, просмотрел стык палубы и округлённый силуэт. Заметной щели и перекрытия не обнаружено. В манифесте пробной сборки оба всплытия и пустой список ошибок. По парным кадрам рубки и CRT подтверждено, что новый настенный светильник виден и не перекрывает рабочие элементы."
 }

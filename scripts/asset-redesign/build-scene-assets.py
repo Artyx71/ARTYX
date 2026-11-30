@@ -155,6 +155,14 @@ for obj in polyhaven("life_jacket"):
     if obj.type == "MESH":
         place(obj, (-1.045, 1.78, 1.27), math.pi / 2, .85)
         gear.append(obj)
+for obj in polyhaven("industrial_wall_lamp"):
+    if obj.type == "MESH":
+        place(obj, (-2.22, 2.34, -2.82), scale=.82)
+        glass = next(material for material in obj.data.materials if material.name.endswith("_glass"))
+        light = next(node for node in glass.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+        light.inputs["Emission Color"].default_value = (.82, .33, .092, 1)
+        light.inputs["Emission Strength"].default_value = .68
+        gear.append(obj)
 for obj in polyhaven("vintage_radio_transceiver"):
     if obj.type != "MESH":
         continue

@@ -156,3 +156,7 @@ The following sources are CC0 1.0: https://creativecommons.org/publicdomain/zero
 - Life Jacket — PierreB3D, Poly Haven
   https://polyhaven.com/a/life_jacket
   ARTYX fitted the jacket to a hook in the ship passage and resized its maps.
+- Industrial Wall Lamp — Kuutti Siitonen, Poly Haven
+  https://polyhaven.com/a/industrial_wall_lamp
+  ARTYX placed the lamp on the bridge bulkhead and matched its glass emission
+  to the existing light.

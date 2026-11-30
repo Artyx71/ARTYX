@@ -41,7 +41,8 @@
 |---|---|---|
 | [Utility Box 02 · James Ray Cock](https://polyhaven.com/a/utility_box_02), CC0 | Выступающие крышки, рамки и крепёж, PBR. | **Выбран** для монтажной коробки на переборке, с уменьшением до полуметрового прибора. |
 | [Vintage Radio Transceiver · Mateusz Sadek](https://polyhaven.com/a/vintage_radio_transceiver), CC0 | Раздельные рация, циферблат, микрофон, кабели и динамик. PBR с потёртой краской и рифлением ручек. | **Выбран** для поста связи слева от CRT. Полевая антенна и телеграфный ключ исключены. |
-| [Industrial Pipe Lamp · Mateusz Sadek](https://polyhaven.com/a/industrial_pipe_lamp), CC0 | Основание на болтах, патрон, стекло и карта эмиссии. | Модель проверена в Blender. У существующей подвесной лампы лучше читается связь с освещением рубки. |
+| [Industrial Wall Lamp · Kuutti Siitonen](https://polyhaven.com/a/industrial_wall_lamp), CC0 | Литой кронштейн, клетка и стекло с раздельными материалами. | **Выбран** для переборки у приборов. Размер и направление света проверены из рубки и у CRT. |
+| [Industrial Pipe Lamp · Mateusz Sadek](https://polyhaven.com/a/industrial_pipe_lamp), CC0 | Основание на болтах, патрон и стекло. | Модель проверена в Blender. Настольное крепление требует переделки для переборки. |
 | [Hanging Industrial Lamp · Kuutti Siitonen](https://polyhaven.com/a/hanging_industrial_lamp), CC0 | Защитная клетка, стекло, кабель, длинная подвеска. | Полный габарит мешает низкому проходу. Резерв, если есть подходящая короткая сборка. |
 | [Television 01 · Poly Haven](https://polyhaven.com/a/television_01), CC0 | Детализированная рамка и стекло, деревянный корпус. | Ориентир по пропорциям стекла. Существующий CRT связан с HTML и имеет подходящий промышленный кожух. |
 
