@@ -10,9 +10,9 @@ type UnknownProps = { elapsed: { readonly current: number }; balanced: boolean }
 
 // Колонии видны на разных дистанциях и проявляются из одного объёма воды.
 const remnants = [
-	{ position: [127, -217, -226], scale: [11, 5, 5], phase: .37, strength: .61, window: [92, 101, 109, 118] },
-	{ position: [165, -225, -255], scale: [15, 5, 6], phase: .68, strength: .72, window: [100, 114, 125, 136] },
-	{ position: [155, -209, -271], scale: [9, 3.8, 4], phase: .91, strength: .47, window: [105, 117, 129, 137] },
+	{ position: [127, -217, -226], scale: [11, 5, 5], phase: .37, strength: .82, glow: 2.8, window: [92, 97, 109, 118] },
+	{ position: [165, -225, -255], scale: [15, 5, 6], phase: .68, strength: .90, glow: 2.5, window: [100, 114, 125, 136] },
+	{ position: [155, -209, -271], scale: [9, 3.8, 4], phase: .91, strength: .47, glow: 1, window: [105, 117, 129, 137] },
 ] as const;
 const guideWindow = [129, 138, 156, 164] as const;
 
@@ -59,9 +59,9 @@ function tissueGeometry(balanced: boolean) {
 }
 
 const vertexShader = `
-attribute vec3 bioluminescence;
+attribute vec4 bioluminescence;
 uniform float expeditionSecond;
-varying vec3 vEmission;
+varying vec4 vEmission;
 varying vec3 vTissue;
 varying vec3 vTissueNormal;
 varying vec3 vEye;
@@ -84,7 +84,7 @@ void main() {
 }`;
 
 const fragmentShader = `
-varying vec3 vEmission;
+varying vec4 vEmission;
 varying vec3 vTissue;
 varying vec3 vTissueNormal;
 varying vec3 vEye;
@@ -107,7 +107,9 @@ void main() {
 	vec3 tissue = vec3(.0039, .019, .027);
 	vec3 lumen = mix(vec3(.034, .131, .155), vec3(.054, .186, .207), vEmission.z);
 	float density = min(.86, vEmission.x * contour * (.24 + 1.32 * light));
-	gl_FragColor = vec4(tissue + lumen * light * veil, density);
+	// При сближении дополнительное свечение плавно возвращается к базовому уровню.
+	float glow = 1. + (vEmission.w - 1.) * smoothstep(2500., 11025., dot(vEye, vEye));
+	gl_FragColor = vec4(tissue + lumen * light * veil * glow, density);
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
 	#include <fog_fragment>
@@ -127,7 +129,7 @@ export function createUnknown(balanced: boolean) {
 	const geometry = tissueGeometry(balanced);
 	const distant = balanced ? remnants.slice(0, 2) : remnants;
 	const capacity = distant.length + 1;
-	const emission = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(DynamicDrawUsage);
+	const emission = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(DynamicDrawUsage);
 	geometry.setAttribute("bioluminescence", emission);
 	const material = new ShaderMaterial({
 		uniforms: { ...UniformsUtils.clone(UniformsLib.fog), expeditionSecond: { value: 0 } },
@@ -160,7 +162,7 @@ export function createUnknown(balanced: boolean) {
 			instance.scale.fromArray(form.scale);
 			instance.updateMatrix();
 			mesh.setMatrixAt(shown, instance.matrix);
-			emission.setXYZ(shown, fade * form.strength * pulse(elapsed, form.phase), form.phase, 0);
+			emission.setXYZW(shown, fade * form.strength * pulse(elapsed, form.phase), form.phase, 0, form.glow);
 			shown++;
 		}
 
@@ -177,7 +179,7 @@ export function createUnknown(balanced: boolean) {
 			instance.scale.set(21 - 5 * course, 9.2, 8);
 			instance.updateMatrix();
 			mesh.setMatrixAt(shown, instance.matrix);
-			emission.setXYZ(shown, fade * .88 * pulse(elapsed, .23), .23, 1);
+			emission.setXYZW(shown, fade * .88 * pulse(elapsed, .23), .23, 1, 1);
 			shown++;
 		}
 
