@@ -2,14 +2,16 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "The Weight of Silence",
-  "status": "ready",
+  "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-00",
+  "currentPhase": "WS-01",
   "currentTask": null,
-  "acceptedPhases": [],
-  "lastAcceptedCommit": null,
+  "acceptedPhases": [
+    "WS-00"
+  ],
+  "lastAcceptedCommit": "480a9916c1cc11293fb273be8a71793d850c222d",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
   "activeAgents": [],
   "blockers": [],
-  "nextAction": "После отдельной команды /goal начать WS-00-001. Зафиксировать воспроизводимый baseline AR-09 до изменений приложения."
+  "nextAction": "Начать WS-01-001. Продолжить действующую камеру после 115 м и собрать весь маршрут в блокинге."
 }

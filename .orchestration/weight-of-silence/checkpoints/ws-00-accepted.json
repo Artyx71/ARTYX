@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-30T19:03:04.276799+00:00",
+  "head": "480a9916c1cc11293fb273be8a71793d850c222d",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "The Weight of Silence",
+    "status": "running",
+    "branch": "feat/the-weight-of-silence",
+    "currentPhase": "WS-01",
+    "currentTask": null,
+    "acceptedPhases": [
+      "WS-00"
+    ],
+    "lastAcceptedCommit": "480a9916c1cc11293fb273be8a71793d850c222d",
+    "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
+    "activeAgents": [],
+    "blockers": [],
+    "nextAction": "Начать WS-01-001. Продолжить действующую камеру после 115 м и собрать весь маршрут в блокинге."
+  },
+  "tasks": [
+    {
+      "id": "WS-00-001",
+      "status": "accepted",
+      "attempts": 1,
+      "evidence": [
+        "docs/weight-of-silence/BASELINE.md",
+        "docs/weight-of-silence/TEST_PLAN.md",
+        "docs/weight-of-silence/ACCEPTANCE.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md",
+        "review/WS-00/baseline/build.log",
+        "review/WS-00/baseline/check.log",
+        "review/WS-00/baseline/production-e2e.json",
+        "review/WS-00/preflight/static-e2e.log",
+        "review/WS-00/baseline/desktop/manifest.json",
+        "review/WS-00/baseline/portrait/manifest.json",
+        "review/WS-00/baseline/profile/summary.json",
+        "review/WS-00/baseline/profile/camera-comparison.json",
+        "review/WS-00/baseline/resources/desktop-baseline.json",
+        "review/WS-00/baseline/resources/portrait-baseline.json",
+        "review/WS-00/baseline/independent-review.md"
+      ],
+      "resultingCommit": "480a9916c1cc11293fb273be8a71793d850c222d"
+    },
+    {
+      "id": "WS-01-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-02-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-11-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-12-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-13-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-14-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/weight-of-silence/DECISIONS.md",
+  "knownIssues": ".orchestration/weight-of-silence/BLOCKERS.md"
+}
