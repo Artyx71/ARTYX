@@ -54,6 +54,7 @@ const exteriorWeathering = new Set([...hullPlates, ...exposedFittings, "Chequer 
 const interiorWeathering = new Set(["Marine paint", "Console enamel", "Plate", "Chequer deck", ...exposedFittings, "Nickel"]);
 export const wreckPipesPath = cinematicAsset("ship-pipes-v3.glb");
 export const wreckMachineryPath = assetPath("/models/asset-redesign/ship-machinery.glb");
+export const wreckHullPath = assetPath("/models/asset-redesign/trawler-hull.glb");
 export const bridgeFittingsPath = assetPath("/models/asset-redesign/bridge-fittings.glb");
 export const wreckCorrosionPath = assetPath("/textures/wreck/hull-corrosion.webp");
 const shipBasis = new Matrix3().setFromMatrix4(
@@ -254,7 +255,7 @@ function InteriorPipes() {
 	return <primitive object={scene} />;
 }
 
-function ShipFittings({ file, time, water }: { file: string; time: ShipClock; water?: CinematicWater }) {
+function ShipFittings({ file, time, water, patina }: { file: string; time: ShipClock; water?: CinematicWater; patina?: Texture }) {
 	const { scene } = useLoader(MeshoptModelLoader, file);
 	const { root, finishes } = useMemo(() => {
 		const root = scene.clone();
@@ -263,7 +264,7 @@ function ShipFittings({ file, time, water }: { file: string; time: ShipClock; wa
 			const existing = finishes.get(source);
 			if (existing) return existing;
 			const material = source.clone();
-			material.name = water ? "Piping" : "Console enamel";
+			material.name = source.name === "Trawler hull finish" ? "Hull" : water ? "Piping" : "Console enamel";
 			material.color.multiply(water ? new Color(.75, .88, .88) : new Color(.64, .78, .76));
 			material.roughness = Math.max(material.roughness, .64);
 			finishes.set(source, material);
@@ -278,9 +279,9 @@ function ShipFittings({ file, time, water }: { file: string; time: ShipClock; wa
 		return { root, finishes };
 	}, [scene, water]);
 	useLayoutEffect(() => {
-		const restore = [...finishes.values()].map(material => projectWaterLight(material, time, water));
+		const restore = [...finishes.values()].map(material => projectWaterLight(material, time, water, patina));
 		return () => restore.forEach(reset => reset());
-	}, [finishes, time, water]);
+	}, [finishes, time, water, patina]);
 	useEffect(() => () => finishes.forEach(material => material.dispose()), [finishes]);
 	return <primitive object={root} />;
 }
@@ -368,6 +369,7 @@ export default function Wreck({ position, bridge, time, warming, cinematicWater 
 				<group visible={bridge && position > 5.85}><WindowWater time={time} /></group>
 				<MooringLine time={time} position={warming ? -1 : position} />
 					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} water={cinematicWater} patina={patina} />
+				<ShipFittings file={wreckHullPath} time={time} water={cinematicWater} patina={patina} />
 				<group visible={position > 3.9}>
 					<ShipFittings file={wreckMachineryPath} time={time} water={cinematicWater} />
 				</group>

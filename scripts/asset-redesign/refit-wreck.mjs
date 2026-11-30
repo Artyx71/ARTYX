@@ -7,8 +7,8 @@ import { pathToFileURL } from "node:url";
 import { Matrix4, Vector3 } from "three";
 
 const [modules, part, input, output] = process.argv.slice(2);
-assert(modules && ["exterior", "interior"].includes(part) && input && output,
-	"Нужны node_modules glTF Transform, тип отсека exterior/interior, исходный GLB и файл результата");
+assert(modules && ["exterior", "interior", "hull"].includes(part) && input && output,
+	"Нужны node_modules glTF Transform, тип узла exterior/interior/hull, исходный GLB и файл результата");
 const config = createRequire(resolve(modules, "@gltf-transform/cli/package.json"));
 const imported = name => import(pathToFileURL(config.resolve(name)));
 const { NodeIO } = await imported("@gltf-transform/core");
@@ -22,11 +22,25 @@ const jsonSize = old.readUInt32LE(12);
 const gltf = JSON.parse(old.toString("utf8", 20, 20 + jsonSize));
 const sections = [old.subarray(28 + jsonSize)];
 const decoded = await io.read(input);
-const nodeName = part === "exterior" ? "HF05 exterior static base" : "wreck-interior fittings";
+const nodeName = part === "interior" ? "wreck-interior fittings" : "HF05 exterior static base";
 const node = decoded.getRoot().listNodes().find(item => item.getName() === nodeName);
 const mesh = gltf.meshes[gltf.nodes.find(item => item.name === node.getName()).mesh];
 const matrix = new Matrix4().fromArray(node.getWorldMatrix());
-const volume = part === "exterior" ? [
+const stations = [[-14, .07, 1.4], [-13, 1.35, 1.08], [-11, 2.65, .72], [-8, 3.62, .32],
+	[-5, 3.9, .1], [1, 4, 0], [7, 3.9, 0], [10.5, 3.25, .15], [12, 2.4, .36]];
+const oldRings = stations.flatMap(([x, beam, sheer]) => [
+	[x, sheer, beam],
+	[x, -.58 + sheer * .72, beam * .975],
+	[x, -2.3 + sheer * .75, beam * .80],
+	[x, -3.22 + sheer * .8, beam * .37],
+]);
+const shellVertex = vertex => oldRings.some(([x, y, z]) =>
+	Math.abs(x - vertex.x) < .002 && Math.abs(y - vertex.y) < .002 && Math.abs(z - Math.abs(vertex.z)) < .002);
+const inVolume = (vertex, min, max) => vertex.x >= min[0] && vertex.x <= max[0] &&
+	vertex.y >= min[1] && vertex.y <= max[1] && vertex.z >= min[2] && vertex.z <= max[2];
+const volume = part === "hull" ? [
+	{ name: "oldHull", materials: ["Hull", "Marine paint", "Red lead"], test: shellVertex },
+] : part === "exterior" ? [
 	{ name: "radar", materials: ["Porcelain", "Gunmetal"], min: [-.31, 3.61, -.94], max: [2.02, 3.84, -.65] },
 	{ name: "drum", materials: ["Plate", "Gunmetal", "Rubber"], min: [3.64, .028, 2.15], max: [5.25, 1.43, 3.45] },
 ] : [
@@ -45,10 +59,8 @@ node.getMesh().listPrimitives().forEach((primitive, index) => {
 	const coordinates = [];
 	for (let id = 0; id < mask.length; id++) {
 		vertex.fromArray(position.getElement(id, coordinates)).applyMatrix4(matrix);
-		mask[id] = candidates.reduce((bits, { min, max }, bit) =>
-			vertex.x >= min[0] && vertex.x <= max[0] &&
-			vertex.y >= min[1] && vertex.y <= max[1] &&
-			vertex.z >= min[2] && vertex.z <= max[2] ? bits | (1 << bit) : bits, 0);
+		mask[id] = candidates.reduce((bits, { min, max, test }, bit) =>
+			(test ? test(vertex) : inVolume(vertex, min, max)) ? bits | (1 << bit) : bits, 0);
 	}
 	const remaining = [];
 	for (let i = 0; i < indices.length; i += 3) {
@@ -75,6 +87,13 @@ node.getMesh().listPrimitives().forEach((primitive, index) => {
 	offset += added.length + padding.length;
 });
 assert(Object.values(removed).every(count => count > 0), JSON.stringify(removed));
+if (part === "hull") {
+	assert.equal(removed.oldHull, 124, "Палуба и соседняя геометрия должны остаться в экспорте");
+	const replaced = gltf.nodes.flatMap((item, index) => item.mesh !== undefined &&
+		/^(HF05 welded shell relief|HF05 reusable weld bead)/.test(gltf.meshes[item.mesh].name) ? [index] : []);
+	assert.equal(replaced.length, 3, "Нужны исходный рельеф борта и два семейства сварных швов");
+	for (const scene of gltf.scenes) scene.nodes = scene.nodes.filter(index => !replaced.includes(index));
+}
 mesh.primitives = mesh.primitives.filter((_, index) => !emptyPrimitives.has(index));
 gltf.buffers[0].byteLength = offset;
 const json = Buffer.from(JSON.stringify(gltf));

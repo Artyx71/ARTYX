@@ -40,12 +40,12 @@ import { CoastalShelf } from "./scene/environment/CoastalShelf";
 import CabinCurrent from "./scene/environment/CabinCurrent";
 import { surfaceGust } from "./scene/water/wind";
 import Creatures from "./scene/creatures/Creatures";
-import Wreck, { bridgeFittingsPath, wreckCorrosionPath, wreckMachineryPath, wreckPipesPath } from "./scene/wreck/Wreck";
+import Wreck, { bridgeFittingsPath, wreckCorrosionPath, wreckHullPath, wreckMachineryPath, wreckPipesPath } from "./scene/wreck/Wreck";
 import { wreckKeelPose } from "./scene/wreck/preview";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
-const packedModels = [buoyModelPath, iceModelPath, wreckMachineryPath, bridgeFittingsPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
+const packedModels = [buoyModelPath, iceModelPath, wreckHullPath, wreckMachineryPath, bridgeFittingsPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
 	.map(name=>assetPath("/models/"+name+".glb")),
 	...(cinematicPreview ? [wreckPipesPath, riftDetailsPath] : [])];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
