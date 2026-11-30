@@ -72,6 +72,7 @@ type Props = {
 	onBootStage:(stage:"materials"|"turn"|"ready")=>void;
 	introVideo:Ref<HTMLVideoElement|null>; ascent:Ref<number|null>; ascentOrigin:Ref<AscentOrigin>;
 };
+type RenderQuality = { balanced: boolean; onDprReduced: (ratio: number) => void };
 function Failure({ report }: { report: () => void }) {
 	useEffect(() => {
 		report();
@@ -88,7 +89,7 @@ class Boundary extends Component<{ children: ReactNode; report: () => void }, { 
 	}
 }
 
-function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, ascent, ascentOrigin, surface, balanced }: Props & {surface:SurfaceState;balanced:boolean}) {
+function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, ascent, ascentOrigin, surface, balanced, onDprReduced }: Props & RenderQuality & {surface:SurfaceState}) {
 	const { gl, scene, size } = useThree();
 	const {reflection, turn, water, worldMounted, drawBuoy}=surface;
 	const time=surface.uniforms.time;
@@ -105,6 +106,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const turnStart=useRef<number|null>(null);
 	const turnQueuedAt=useRef<number|null>(null);
 	const launched=useRef(false);
+	const resolution = useRef({ slowSeconds: 0, reduced: false });
 	const controls=useRef({onFailure,onBootStage});
 	controls.current={onFailure,onBootStage};
 	const work=useMemo(()=>({compiled:new Set<string>(),uploaded:new WeakSet<Object3D>(),started:-1,settled:-1,finished:false}),[]);
@@ -127,6 +129,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		if (process.env.NEXT_PUBLIC_SCENE_TEST !== "1") return null;
 		const params = new URLSearchParams(location.search);
 		return {
+			fixedTime: params.has("time"),
 			matchedReveal: params.get("camera") === "matched",
 			unoccluded: params.get("volume") === "unoccluded",
 			previewCamera: cinematicPreview ? params.get("camera") : null,
@@ -282,9 +285,24 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		const key = cameraPosition.toFixed(3) + (bridge ? "b" : "e");
 		if (gl.domElement.dataset.pose !== key) gl.domElement.dataset.pose = key;
 	}, -2);
-	useFrame(({camera})=>{
+	useFrame(({camera, setDpr, viewport}, delta)=>{
 		if(!(camera instanceof PerspectiveCamera)) return;
 		if(!warming){
+			const quality = resolution.current;
+			if (launched.current && !fixture?.fixedTime && !quality.reduced) {
+				// После фоновой паузы начинаем измерять заново. Короткий сбой не меняет размер буфера.
+				if (document.hidden || delta > .25) quality.slowSeconds = 0;
+				else {
+					const pressure = delta >= .038 ? Math.min(delta, .08) : -2 * delta;
+					quality.slowSeconds = Math.max(0, quality.slowSeconds + pressure);
+				}
+				if (quality.slowSeconds >= 1.6) {
+					quality.reduced = true;
+					const nextDpr = viewport.dpr * .82;
+					setDpr(nextDpr);
+					onDprReduced(nextDpr);
+				}
+			}
 			gl.render(scene,camera);
 			return;
 		}
@@ -375,7 +393,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	);
 }
 
-function Voyage(props:Props & {balanced:boolean}){
+function Voyage(props:Props & RenderQuality){
 	const gl=useThree(s=>s.gl);
 	const small=props.balanced || gl.capabilities.maxTextureSize<8192;
 	const start=useCallback(()=>fetchAssets(small),[small]);
@@ -392,13 +410,14 @@ function Voyage(props:Props & {balanced:boolean}){
 
 export default function Ocean(props: Props) {
 	const [balanced]=useState(()=>window.innerWidth<760);
+	const [reducedDpr, setReducedDpr] = useState<number>();
 	const failure=useMemo(()=>()=>{clearAssets();props.onFailure();},[props.onFailure]);
 	return (
 		<Boundary report={failure}>
 			<Canvas
 				shadows={{ type: PCFShadowMap, autoUpdate: false }}
 				camera={{ near: 0.045, far: 510, position: [0, 2, 18], fov: 48 }}
-				dpr={balanced ? [1,1.5] : [1,2]}
+				dpr={reducedDpr ?? (balanced ? [1,1.5] : [1,2])}
 				onCreated={({gl})=>{
 					useLoader.preload(MeshoptModelLoader,buoyModelPath);
 					useLoader.preload(HDRLoader,lightMapPath);
@@ -408,7 +427,7 @@ export default function Ocean(props: Props) {
 				gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
 			>
 				<Suspense fallback={null}>
-					<Voyage {...props} balanced={balanced} onFailure={failure} />
+					<Voyage {...props} balanced={balanced} onDprReduced={setReducedDpr} onFailure={failure} />
 				</Suspense>
 			</Canvas>
 		</Boundary>
