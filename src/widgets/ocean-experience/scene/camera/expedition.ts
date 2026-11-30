@@ -19,6 +19,7 @@ const keys: readonly Key[] = [
 	{ second: 25, eye: [56, -194, -40], target: [48, -212, -83], fov: 52 },
 	{ second: 35, eye: [58, -218, -59], target: [51, -229, -89], fov: 52 },
 	{ second: 45, eye: [58, -229, -78], target: hand, fov: 49 },
+	{ second: 51.5, eye: [64, -225, -68], target: [47, -226.5, -102], fov: 69 },
 	{ second: 58, eye: [54, -220, -85], target: [48, -214, -101], fov: 48 },
 	{ second: 70, eye: [48, -208.5, -87], target: face, fov: 46 },
 	{ second: 80, eye: [47, -208, -89], target: face, fov: 43 },
@@ -58,6 +59,7 @@ function prepareFrames(aspect: number) {
 		target[0] += 6 * narrow * opening;
 		const monoliths = MathUtils.smoothstep(key.second, 18, 24) * (1 - MathUtils.smoothstep(key.second, 32, 41));
 		target[0] -= 6.5 * narrow * monoliths;
+		if (key.second === 51.5) eye[2] += 4 * narrow;
 		if (key.second === 195) eye[2] += 1.5 * narrow;
 		if (key.second === 210) eye[2] += 1.6 * narrow;
 		if (key.second === 218) eye[2] += 1.1 * narrow;

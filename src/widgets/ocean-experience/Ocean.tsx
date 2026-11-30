@@ -31,6 +31,7 @@ import { expeditionCameraPose } from "./scene/camera/expedition";
 import { expeditionLookStrength, useExpeditionLook } from "./scene/camera/expedition-look";
 import { expeditionReading, expeditionTime } from "./model/expedition";
 import { ExpeditionGreybox, expeditionGuardianPath, expeditionMarkPath, expeditionMonolithsPath } from "./scene/weight-of-silence/Greybox";
+import { expeditionIslandPath, expeditionWorkspacePath } from "./scene/weight-of-silence/QuietWorkspace";
 import { expeditionLayout } from "./scene/weight-of-silence/layout";
 import { Surface, type SurfaceState } from "./scene/Surface";
 import { legacyShaftFadeEnd, UnderIceShafts } from "./scene/environment/underIce";
@@ -51,7 +52,8 @@ import { wreckKeelPose } from "./scene/wreck/preview";
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
 const packedModels = [buoyModelPath, iceModelPath, wreckHullPath, wreckMachineryPath, bridgeFittingsPath, riftFoundationPath, riftDetailsPath,
-	expeditionMonolithsPath, expeditionGuardianPath, ...["coastal-shelf","wreck-exterior","wreck-interior"]
+	expeditionMonolithsPath, expeditionGuardianPath, expeditionWorkspacePath, expeditionIslandPath,
+	...["coastal-shelf","wreck-exterior","wreck-interior"]
 	.map(name=>assetPath("/models/"+name+".glb")),
 	...(cinematicPreview ? [wreckPipesPath] : [])];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
@@ -451,7 +453,8 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<Wreck position={position} bridge={bridge} time={uniforms.time} cinematicWater={uniforms.cinematicWater}
 				warming={warming || risingPosition!==null}/>
 			<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
-			<ExpeditionGreybox elapsed={expeditionElapsed} backdrop={uniforms.expeditionBackdrop} />
+			<ExpeditionGreybox elapsed={expeditionElapsed} backdrop={uniforms.expeditionBackdrop}
+				clock={uniforms.time} balanced={balanced} />
 		</>
 	);
 }
