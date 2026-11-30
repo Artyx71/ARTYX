@@ -2,10 +2,10 @@ import { AnimationClip, AnimationMixer, AnimationUtils, Group, MathUtils, Mesh, 
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { assetPath } from "../../../../shared/asset";
-import { cinematicPreview } from "../assets/cinematic-preview";
+import { cinematicAsset, cinematicPreview } from "../assets/cinematic-preview";
 import { animateGull } from "./gull-motion";
 
-export const gullLodPaths = [assetPath(cinematicPreview ? "/cinematic-preview/gull-v3.glb" : "/models/fauna/gull-lod0.glb")];
+export const gullLodPaths = [cinematicPreview ? cinematicAsset("gull-v3.glb") : assetPath("/models/fauna/gull-lod0.glb")];
 
 function joint(group: Object3D, name: string) {
 	const object = group.getObjectByName(name);

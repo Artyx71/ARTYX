@@ -22,7 +22,7 @@ import { underIceLight } from "../environment/underIce";
 import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
 import { WindowWater } from "./WindowWater";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
-import { cinematicPreview } from "../assets/cinematic-preview";
+import { cinematicAsset, cinematicPreview } from "../assets/cinematic-preview";
 import { wreckExteriorFinish, wreckInteriorFinish, wreckWeathering, wreckWeatheringNormal } from "./weathering";
 
 export const SHIP_ORIGIN: [number, number, number] = [0, -49, -6];
@@ -47,7 +47,7 @@ const hullPlates = new Set(["Marine paint", "Hull", "Red lead", "Plate", "Edges"
 const exposedFittings = new Set(["Edges", "Brass", "Gunmetal", "Piping"]);
 const exteriorWeathering = new Set([...hullPlates, ...exposedFittings, "Chequer deck", "Nickel"]);
 const interiorWeathering = new Set(["Marine paint", "Console enamel", "Plate", "Chequer deck", ...exposedFittings, "Nickel"]);
-export const wreckPipesPath = assetPath("/cinematic-preview/ship-pipes-v3.glb");
+export const wreckPipesPath = cinematicAsset("ship-pipes-v3.glb");
 const shipBasis = new Matrix3().setFromMatrix4(
 	new Matrix4().makeRotationFromEuler(new Euler(...SHIP_ROTATION)),
 ).transpose();

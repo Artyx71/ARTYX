@@ -2,7 +2,7 @@ import { BufferAttribute, type BufferGeometry, type LoadingManager, Mesh, MeshSt
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { assetPath } from "../../../../shared/asset";
-import { cinematicPreview } from "./cinematic-preview";
+import { cinematicAsset, cinematicPreview } from "./cinematic-preview";
 
 export class MeshoptModelLoader extends GLTFLoader {
 	constructor(manager?: LoadingManager) {
@@ -17,14 +17,13 @@ export const whaleLodPaths = [
 	assetPath("/models/fauna/humpback-rigged.glb"),
 ];
 
-const fishDirectory = cinematicPreview ? "/cinematic-preview/" : "/models/fauna/";
 export const fishLodPaths = ["silver-fish-lod0.glb", "polar-cod-lod0.glb", "silver-fish-field.glb"]
-	.map(name => assetPath(fishDirectory + name));
+	.map(name => cinematicPreview ? cinematicAsset(name) : assetPath(`/models/fauna/${name}`));
 
 export const seabedFaunaLodPaths = [
 	assetPath("/models/fauna/benthos-krill-lod0.glb"),
 	assetPath("/models/fauna/benthos-krill-field.glb"),
-	...(cinematicPreview ? [assetPath("/cinematic-preview/colonies-v3.glb")] : []),
+	...(cinematicPreview ? [cinematicAsset("colonies-v3.glb")] : []),
 ];
 
 export function faunaPart(root: Object3D, name: string): Mesh<BufferGeometry, MeshStandardMaterial> {

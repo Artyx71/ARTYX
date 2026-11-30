@@ -63,8 +63,12 @@ test("Звук запускается жестом и выдерживает п�
 	);
 });
 test("Отказ загрузки льда оставляет рабочий HTML и контакты", async ({ page }) => {
-	await page.route("**/models/iceberg.glb", (r) => r.abort());
+	const iceberg = /\/models\/(?:cinematic\/iceberg-v3|iceberg)\.glb$/;
+	await page.route(iceberg, (request) => request.abort());
+	const interrupted = page.waitForEvent("requestfailed", { predicate: request => iceberg.test(request.url()) });
 	await page.goto("./#whale");
+	await interrupted;
+	await expect(page.locator("main")).toHaveAttribute("data-boot", "failed");
 	await expect(page.locator("main")).toHaveAttribute("data-chapter", "S2");
 	await page.getByRole("button", { name: "Контакты" }).click();
 	await expect(page.getByRole("dialog").locator("a")).toHaveCount(3);

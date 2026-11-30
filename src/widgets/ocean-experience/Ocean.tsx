@@ -31,7 +31,7 @@ import { Surface, type SurfaceState } from "./scene/Surface";
 import { legacyShaftFadeEnd, UnderIceShafts } from "./scene/environment/underIce";
 import { updateCinematicVolume } from "./scene/environment/cinematic-water";
 import { CinematicParticles } from "./scene/environment/CinematicParticles";
-import { Rift } from "./scene/environment/Rift";
+import { Rift, riftDetailsPath } from "./scene/environment/Rift";
 import { Environment } from "./scene/environment/Environment";
 import { Krill } from "./scene/environment/Krill";
 import { DriftIce } from "./scene/environment/DriftIce";
@@ -47,7 +47,7 @@ const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/clea
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
 const packedModels = [buoyModelPath, iceModelPath, ...["coastal-shelf","wreck-exterior","wreck-interior","rift"]
 	.map(name=>assetPath("/models/"+name+".glb")),
-	...(cinematicPreview ? [wreckPipesPath, assetPath("/cinematic-preview/rift-detail-v3.glb")] : [])];
+	...(cinematicPreview ? [wreckPipesPath, riftDetailsPath] : [])];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
 const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.webp" : "/textures/polar-sky.webp");
 

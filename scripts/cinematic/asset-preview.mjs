@@ -95,7 +95,9 @@ function installProbe() {
 				});
 				probe.ship = [...materials].flatMap((material) => {
 					const key = material.customProgramCacheKey();
-					return /\/port-light-v4\/[01]{4}1(?:\/|$)/.test(key) ? [{ name: material.name, key }] : [];
+					return /\/port-light-v4\/[01]{4}1(?:\/|$)|\/port-light-v5\/[01]11[01]{2}(?:\/|$)/.test(key)
+						? [{ name: material.name, key }]
+						: [];
 				});
 			}
 			if (probe.record === "gull" && probe.last.timestamp >= nextBoneSample) {

@@ -9,7 +9,7 @@ import {
 import { jellyLodFactory, jellyLodPaths } from "../creatures/jelly-lod";
 import { jellyStroke } from "../creatures/jelly";
 import { FaunaLoader, MeshoptModelLoader } from "../assets/fauna-loader";
-import { cinematicPreview } from "../assets/cinematic-preview";
+import { cinematicAsset, cinematicPreview } from "../assets/cinematic-preview";
 import { useClockUniform } from "./optics";
 import { lightRock, RiftGlow } from "./RiftGlow";
 import { floorHeight } from "./layout";
@@ -17,7 +17,7 @@ import { floorHeight } from "./layout";
 type Clock = { value: number };
 type Props = { balanced:boolean; position: number; bridge: boolean; time: Clock };
 const rockFile = assetPath("/models/rift.glb");
-const detailFile = assetPath("/cinematic-preview/rift-detail-v3.glb");
+export const riftDetailsPath = cinematicAsset("rift-detail-v3.glb");
 
 function basaltTint(material: MeshStandardMaterial) {
 	material.color.setRGB(.46, .52, .53);
@@ -209,7 +209,7 @@ function RiftStone({time}:{time:Clock}) {
 }
 
 function RiftScannedDetails({time}: {time: Clock}) {
-	const source = useLoader(MeshoptModelLoader, detailFile);
+	const source = useLoader(MeshoptModelLoader, riftDetailsPath);
 	const {root, materials} = useMemo(() => {
 		const root = source.scene.clone(true);
 		root.name = "Фрагменты скана разлома";

@@ -1,6 +1,5 @@
 import { assetPath } from "../../../../shared/asset";
 
-export const cinematicPreview = process.env.NEXT_PUBLIC_CINEMATIC_PREVIEW === "1";
-export const iceModelPath = assetPath(cinematicPreview
-	? "/cinematic-preview/iceberg-v3.glb"
-	: "/models/iceberg.glb");
+export const cinematicPreview = process.env.NEXT_PUBLIC_CINEMATIC_PREVIEW !== "0";
+export const cinematicAsset = (name: string) => assetPath(`/models/cinematic/${name}`);
+export const iceModelPath = cinematicPreview ? cinematicAsset("iceberg-v3.glb") : assetPath("/models/iceberg.glb");
