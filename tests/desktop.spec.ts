@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const evidence = new URL(`../review/WS-07/desktop-qa/${sha.slice(0, 7)}/`, import.meta.url);
+const researchEvidence = new URL("../../../WS-09/browser/", evidence);
 const stops = ["Спуск", "Монолиты", "Страж", "Лицо Стража", "Бездна", "Проводник", "Невозможная поверхность", "Тихий берег", "Растворение", "Рабочий стол"];
 const dockApps = ["GitHub", "Файлы", "Терминал", "Редактор", "Исследования", "Резюме", "Музыка", "Контакты", "Настройки", "Монитор"];
 const appContent: Record<string, string> = {
@@ -220,16 +221,42 @@ test("Файл проекта открывает назначенный репо
 	await openDockApp(page, "GitHub");
 	await github.getByRole("button", { name: "DomVisDiff", exact: true }).click();
 	await github.getByRole("searchbox", { name: "Поиск репозитория" }).fill("DomVisDiff");
-	const openProject = async () => {
+	const observations: unknown[] = [];
+	const openProject = async (attempt: string) => {
 		const files = await openDockApp(page, "Файлы");
 		await files.getByRole("button", { name: "Проекты", exact: true }).click();
-		await files.getByRole("button", { name: "Файл: LiveStyleSync.md" }).dblclick();
+		await files.getByRole("button", { name: "Файл: livestylesync.md", exact: true }).dblclick();
 		await expect(page.locator(".artyx-window.is-focused")).toHaveAttribute("aria-label", "GitHub");
-		await expect(github.getByRole("button", { name: "LiveStyleSync", exact: true })).toHaveAttribute("aria-pressed", "true");
+		const state = await github.evaluate(element => {
+		type Fiber = { type?: { name?: string; displayName?: string } | ((...args: never[]) => unknown) | string; key?: string | null; memoizedProps?: Record<string, unknown>; return?: Fiber | null };
+			const reactFiberKey = Object.keys(element).find(key => key.startsWith("__reactFiber$"));
+			let fiber = reactFiberKey ? (element as unknown as Record<string, Fiber>)[reactFiberKey] : undefined;
+			let component: Fiber | undefined;
+			while (fiber) {
+				const typeName = typeof fiber.type === "function" ? fiber.type.name : typeof fiber.type === "object" ? fiber.type?.name ?? fiber.type?.displayName : fiber.type;
+				if (typeName === "GitHub") { component = fiber; break; }
+				fiber = fiber.return ?? undefined;
+			}
+			return {
+				requestPath: component?.memoizedProps?.path ?? null,
+				requestKey: component?.key ?? null,
+				searchValue: element.querySelector<HTMLInputElement>("input[type='search']")?.value ?? null,
+				repositoryButtons: [...element.querySelectorAll<HTMLButtonElement>("nav[aria-label='Репозитории'] button")].map(button => ({ name: button.textContent, pressed: button.getAttribute("aria-pressed") })),
+				heading: element.querySelector("section h3")?.textContent ?? null,
+				status: element.querySelector("[role='status']")?.textContent ?? null,
+			};
+		});
+		observations.push({ attempt, ...state });
 	};
-	await openProject();
+	await openProject("первая заявка из Finder");
 	await github.getByRole("button", { name: "DomVisDiff", exact: true }).click();
-	await openProject();
+	await openProject("повторная заявка из Finder");
+	await writeFile(new URL("github-finder-request-probe.json", evidence), JSON.stringify({ sha, observations }, null, 2) + "\n");
+	for (const state of observations as Array<{ searchValue: string | null; repositoryButtons: Array<{ name: string | null; pressed: string | null }>; heading: string | null }>) {
+		expect(state.searchValue).toBe("");
+		expect(state.repositoryButtons).toContainEqual({ name: "livestylesync", pressed: "true" });
+		expect(state.heading).toBe("LiveStyleSync");
+	}
 });
 
 test("Настройки применяются к общему звуку и сохраняются после выхода и повтора входа", async ({ page }) => {
@@ -271,4 +298,184 @@ test("Настройки применяются к общему звуку и с
 	const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("artyx.os.workspace") ?? "{}"));
 	expect(stored.preferences.audio.muted).toBe(true);
 	expect(stored.preferences.audio.music).toBe(.42);
+});
+
+test("Research Lab обновляет Canvas, сохраняет паузу и воспроизводит косяк по seed", async ({ page }) => {
+	await page.addInitScript(() => {
+		type Trace = Array<[string, ...number[]]>;
+		const prototype = CanvasRenderingContext2D.prototype as unknown as Record<string, (this: CanvasRenderingContext2D, ...args: number[]) => void>;
+		let current: Trace = [];
+		let previous: Trace = [];
+		let pixelBaseline: Uint8ClampedArray | null = null;
+		for (const name of ["fillRect", "moveTo", "lineTo", "translate", "rotate"] as const) {
+			const original = prototype[name];
+			if (!original) continue;
+			prototype[name] = function (this: CanvasRenderingContext2D, ...args: number[]) {
+				if (this.canvas.matches(".artyx-lab canvas")) {
+					if (name === "fillRect" && current.length) { previous = current; current = []; }
+					current.push([name, ...args]);
+				}
+				return original.apply(this, args);
+			};
+		}
+		const probe = {
+			commands: () => structuredClone(current.length ? current : previous),
+			setPixelBaseline: (canvas: HTMLCanvasElement) => { pixelBaseline = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data.slice() ?? null; },
+			pixelDiff: (canvas: HTMLCanvasElement) => {
+				const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+				if (!pixels || !pixelBaseline || pixels.length !== pixelBaseline.length) return null;
+				const difference = new Uint8Array(pixels.length);
+				let changed = 0, oneLevel = 0, over16 = 0, max = 0;
+				for (let index = 0; index < difference.length; index++) {
+					const delta = Math.abs(pixels[index]! - pixelBaseline[index]!);
+					difference[index] = delta;
+					if (delta) changed++;
+					if (delta === 1) oneLevel++;
+					if (delta > 16) over16++;
+					if (delta > max) max = delta;
+				}
+				let binary = "";
+				for (let offset = 0; offset < difference.length; offset += 0x8000) binary += String.fromCharCode(...difference.subarray(offset, Math.min(offset + 0x8000, difference.length)));
+				return { base64: btoa(binary), bytes: difference.length, changed, oneLevel, over16, max };
+			},
+		};
+		Object.defineProperty(window, "__artyxLabCanvasProbe", { value: probe });
+	});
+	await enterDesktop(page);
+	await mkdir(researchEvidence, { recursive: true });
+	const labWindow = await openDockApp(page, "Исследования");
+	const lab = labWindow.locator(".artyx-lab");
+	const canvas = lab.locator("canvas");
+	const canvasFrame = () => canvas.evaluate(element => {
+		const node = element as HTMLCanvasElement;
+		return { dataUrl: node.toDataURL(), width: node.width, height: node.height };
+	});
+	const commands = () => canvas.evaluate(() => {
+		const probe = (window as unknown as { __artyxLabCanvasProbe: { commands: () => Array<[string, ...number[]]> } }).__artyxLabCanvasProbe;
+		return probe.commands();
+	});
+	const commandDigest = (frame: Array<[string, ...number[]]>) => {
+		const serialized = JSON.stringify(frame);
+		let hash = 2166136261;
+		for (let index = 0; index < serialized.length; index++) hash = Math.imul(hash ^ serialized.charCodeAt(index), 16777619);
+		return hash >>> 0;
+	};
+	await expect(canvas).toHaveAttribute("aria-label", "Волны");
+	await expect(lab.getByRole("button", { name: "Продолжить" })).toBeVisible();
+	await expect.poll(() => canvas.evaluate(element => (element as HTMLCanvasElement).width)).toBeGreaterThan(300);
+	await expect.poll(() => canvas.evaluate(element => (element as HTMLCanvasElement).height)).toBeGreaterThan(150);
+	await lab.getByRole("button", { name: "Сброс" }).click();
+	await page.waitForTimeout(100);
+	const waveFrame = await canvasFrame();
+	const waveCommands = await commands();
+	const waveDigest = commandDigest(waveCommands);
+	await canvas.evaluate(element => {
+		const probe = (window as unknown as { __artyxLabCanvasProbe: { setPixelBaseline: (canvas: HTMLCanvasElement) => void } }).__artyxLabCanvasProbe;
+		probe.setPixelBaseline(element as HTMLCanvasElement);
+	});
+	await writeFile(new URL("research-lab-waves-initial-native.png", researchEvidence), Buffer.from(waveFrame.dataUrl.split(",")[1]!, "base64"));
+	await canvas.screenshot({ path: new URL("research-lab-waves-initial.png", researchEvidence).pathname });
+	await lab.getByRole("button", { name: "Продолжить" }).click();
+	let runningCommands = waveCommands;
+	await expect.poll(async () => {
+		runningCommands = await commands();
+		return commandDigest(runningCommands);
+	}, { timeout: 3000 }).not.toBe(waveDigest);
+	await canvas.screenshot({ path: new URL("research-lab-waves-running.png", researchEvidence).pathname });
+	await lab.getByRole("button", { name: "Пауза" }).click();
+	await expect(lab.getByRole("button", { name: "Продолжить" })).toBeVisible();
+	await page.waitForTimeout(100);
+	const pausedCommands = await commands();
+	const pausedDigest = commandDigest(pausedCommands);
+	await canvas.screenshot({ path: new URL("research-lab-waves-paused.png", researchEvidence).pathname });
+	await page.waitForTimeout(300);
+	const settledPausedDigest = commandDigest(await commands());
+	expect(settledPausedDigest).toBe(pausedDigest);
+
+	await lab.getByRole("button", { name: "Сброс" }).click();
+	await page.waitForTimeout(100);
+	const resetWaveFrame = await canvasFrame();
+	const resetWaveCommands = await commands();
+	const resetWaveDigest = commandDigest(resetWaveCommands);
+	const wavePixelDiff = await canvas.evaluate(element => {
+		const probe = (window as unknown as { __artyxLabCanvasProbe: { pixelDiff: (canvas: HTMLCanvasElement) => { base64: string; bytes: number; changed: number; oneLevel: number; over16: number; max: number } | null } }).__artyxLabCanvasProbe;
+		return probe.pixelDiff(element as HTMLCanvasElement);
+	});
+	if (wavePixelDiff) await writeFile(new URL("research-lab-wave-pixel-diff.bin", researchEvidence), Buffer.from(wavePixelDiff.base64, "base64"));
+	await writeFile(new URL("research-lab-waves-reset-native.png", researchEvidence), Buffer.from(resetWaveFrame.dataUrl.split(",")[1]!, "base64"));
+	await canvas.screenshot({ path: new URL("research-lab-waves-reset.png", researchEvidence).pathname });
+	await writeFile(new URL("research-lab-wave-frame-probe.json", researchEvidence), JSON.stringify({
+		sha, size: { width: waveFrame.width, height: waveFrame.height },
+		initialDigest: waveDigest, runningDigest: commandDigest(runningCommands),
+		pausedDigest, settledPausedDigest, resetDigest: resetWaveDigest,
+		resetMatchesInitial: resetWaveDigest === waveDigest,
+		pixelDiff: wavePixelDiff && { bytes: wavePixelDiff.bytes, changed: wavePixelDiff.changed, oneLevel: wavePixelDiff.oneLevel, over16: wavePixelDiff.over16, max: wavePixelDiff.max },
+	}, null, 2) + "\n");
+	await writeFile(new URL("research-lab-wave-commands.json", researchEvidence), JSON.stringify({ initial: waveCommands, running: runningCommands, paused: pausedCommands, reset: resetWaveCommands }, null, 2) + "\n");
+
+	await lab.getByRole("button", { name: "Косяк" }).click();
+	await expect(canvas).toHaveAttribute("aria-label", "Косяк");
+	const seedInput = lab.getByRole("spinbutton", { name: "Seed" });
+	await seedInput.fill("7319");
+	const countInput = lab.locator("label.artyx-lab-control").filter({ hasText: "Число особей" }).locator("input[type='range']");
+	await expect(countInput).toBeVisible();
+	await countInput.focus();
+	await countInput.press("Home", { timeout: 5000 });
+	for (let step = 0; step < 4; step++) await countInput.press("ArrowRight", { timeout: 5000 });
+	await expect(seedInput).toHaveValue("7319");
+	await expect(countInput).toHaveValue("24");
+	await expect.poll(() => canvas.evaluate(element => (element as HTMLCanvasElement).width)).toBeGreaterThan(300);
+	await lab.getByRole("button", { name: "Сброс" }).click();
+	await page.waitForTimeout(100);
+	await canvasFrame();
+	const swarmCommands = await commands();
+	const swarmDigest = commandDigest(swarmCommands);
+	await canvas.screenshot({ path: new URL("research-lab-swarm-initial.png", researchEvidence).pathname });
+	await lab.getByRole("button", { name: "Продолжить" }).click();
+	let swarmRunCommands = swarmCommands;
+	await expect.poll(async () => {
+		swarmRunCommands = await commands();
+		return commandDigest(swarmRunCommands);
+	}, { timeout: 3000 }).not.toBe(swarmDigest);
+	await canvas.screenshot({ path: new URL("research-lab-swarm-running.png", researchEvidence).pathname });
+	await lab.getByRole("button", { name: "Пауза" }).click();
+	await lab.getByRole("button", { name: "Сброс" }).click();
+	await page.waitForTimeout(100);
+	const swarmResetDigest = commandDigest(await commands());
+	await canvas.screenshot({ path: new URL("research-lab-swarm-reset.png", researchEvidence).pathname });
+	await writeFile(new URL("research-lab-swarm-commands.json", researchEvidence), JSON.stringify({
+		seed: 7319, count: 24, initial: swarmCommands, running: swarmRunCommands,
+		reset: await commands(),
+	}, null, 2) + "\n");
+
+	await lab.getByRole("button", { name: "Оптика" }).click();
+	const distance = lab.locator("label.artyx-lab-control").filter({ hasText: "Длина пути, м" }).locator("input[type='range']");
+	await distance.focus();
+	await distance.press("Home", { timeout: 5000 });
+	await expect(distance).toHaveValue("0");
+	const rgb = lab.locator(".artyx-lab-samples");
+	await expect(rgb).toHaveText("R 100% · G 100% · B 100%");
+	await expect(canvas).toHaveAttribute("aria-label", "Оптика");
+	await canvas.screenshot({ path: new URL("research-lab-optics-zero-meters.png", researchEvidence).pathname });
+	const contract = {
+		sha, browser: page.context().browser()?.version(), viewport: page.viewportSize(), reducedMotion: true,
+		waves: {
+			size: { width: waveFrame.width, height: waveFrame.height },
+			initialDigest: waveDigest, runningDigest: commandDigest(runningCommands),
+			changedWhileRunning: commandDigest(runningCommands) !== waveDigest,
+			stableWhilePaused: settledPausedDigest === pausedDigest,
+			reproducedOnReset: resetWaveDigest === waveDigest,
+			pixelDiff: wavePixelDiff && { bytes: wavePixelDiff.bytes, changed: wavePixelDiff.changed, oneLevel: wavePixelDiff.oneLevel, over16: wavePixelDiff.over16, max: wavePixelDiff.max },
+		},
+		swarm: {
+			seed: 7319, count: 24, initialDigest: swarmDigest, runningDigest: commandDigest(swarmRunCommands),
+			changedWhileRunning: commandDigest(swarmRunCommands) !== swarmDigest,
+			reproducedOnReset: swarmResetDigest === swarmDigest,
+		},
+		optics: { distanceMeters: 0, rgb: await rgb.innerText() },
+	};
+	await writeFile(new URL("research-lab-contract.json", researchEvidence), JSON.stringify(contract, null, 2) + "\n");
+	expect(contract.waves.reproducedOnReset).toBe(true);
+	expect(contract.swarm.reproducedOnReset).toBe(true);
+	expect(contract.optics.rgb).toBe("R 100% · G 100% · B 100%");
 });
