@@ -15,6 +15,7 @@ JOURNAL = ROOT / ".orchestration"
 EDITIONS = {
     "feat/high-fidelity": (JOURNAL, "HF", 14),
     "feat/cinematic-edition": (JOURNAL / "cinematic", "CR", 11),
+    "feat/the-weight-of-silence": (JOURNAL / "weight-of-silence", "WS", 15),
 }
 STATUSES = {"pending", "in_progress", "review", "accepted", "failed", "blocked", "skipped"}
 SHA = re.compile(r"[a-f0-9]{40}")

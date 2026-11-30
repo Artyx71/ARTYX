@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-30T18:47:41.645325+00:00",
+  "head": "095d2494697b9c931393fccda224609d3a3296ca",
+  "state": {
+    "schemaVersion": 1,
+    "project": "ARTYX",
+    "release": "The Weight of Silence",
+    "status": "ready",
+    "branch": "feat/the-weight-of-silence",
+    "currentPhase": "WS-00",
+    "currentTask": null,
+    "acceptedPhases": [],
+    "lastAcceptedCommit": null,
+    "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
+    "activeAgents": [],
+    "blockers": [],
+    "nextAction": "После отдельной команды /goal начать WS-00-001. Зафиксировать воспроизводимый baseline AR-09 до изменений приложения."
+  },
+  "tasks": [
+    {
+      "id": "WS-00-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-01-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-02-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-03-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-04-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-05-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-06-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-07-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-08-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-09-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-10-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-11-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-12-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-13-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-14-001",
+      "status": "pending",
+      "attempts": 0,
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ],
+  "decisions": ".orchestration/weight-of-silence/DECISIONS.md",
+  "knownIssues": ".orchestration/weight-of-silence/BLOCKERS.md"
+}

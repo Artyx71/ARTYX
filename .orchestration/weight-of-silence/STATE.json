@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "project": "ARTYX",
+  "release": "The Weight of Silence",
+  "status": "ready",
+  "branch": "feat/the-weight-of-silence",
+  "currentPhase": "WS-00",
+  "currentTask": null,
+  "acceptedPhases": [],
+  "lastAcceptedCommit": null,
+  "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
+  "activeAgents": [],
+  "blockers": [],
+  "nextAction": "После отдельной команды /goal начать WS-00-001. Зафиксировать воспроизводимый baseline AR-09 до изменений приложения."
+}

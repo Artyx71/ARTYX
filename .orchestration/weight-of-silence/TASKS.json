@@ -1,0 +1,753 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "WS-00-001",
+      "phase": "WS-00",
+      "title": "Зафиксировать базу AR-09",
+      "role": "hf-performance-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Воспроизвести сборки, сценарии и сопоставимые замеры исходного океана на подтверждённом дереве.",
+      "dependencies": [],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        ".orchestration/asset-redesign/AR-09.json",
+        "docs/asset-redesign/REPORT.md",
+        "docs/weight-of-silence/BASELINE.md"
+      ],
+      "allowedPaths": [
+        "scripts/weight-of-silence/",
+        "docs/weight-of-silence/BASELINE.md",
+        "docs/weight-of-silence/TEST_PLAN.md",
+        "docs/weight-of-silence/ACCEPTANCE.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md",
+        "review/WS-00/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Зафиксированы SHA, ID сборок, обе глубины, обе ветки и возвраты, RU/EN, контактный CRT, fallback и offline.",
+        "Сняты реперные кадры и замеры холодного входа, готовности и p50/p95 с параметрами среды и воспроизводимыми командами."
+      ],
+      "requiredEvidence": [
+        "review/WS-00/",
+        "docs/weight-of-silence/BASELINE.md",
+        "docs/weight-of-silence/TEST_PLAN.md",
+        "docs/weight-of-silence/ACCEPTANCE.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md"
+      ],
+      "requiredSkills": [
+        "artyx-orchestration",
+        "artyx-performance",
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-01-001",
+      "phase": "WS-01",
+      "title": "Поставить весь маршрут в блокинге",
+      "role": "hf-cinematic-director",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Продлить действующую камеру от 115 м и проверить масштаб, просвет, ритм, обе среды и входной ракурс ноутбука.",
+      "dependencies": [
+        "WS-00-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/model/route.ts",
+        "src/widgets/ocean-experience/scene/camera/route.ts",
+        "docs/SCENE.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/model/",
+        "src/widgets/ocean-experience/scene/camera/",
+        "src/widgets/ocean-experience/scene/weight-of-silence/",
+        "src/widgets/ocean-experience/Experience.tsx",
+        "src/widgets/ocean-experience/Ocean.tsx",
+        "tests/",
+        "docs/weight-of-silence/ART_BIBLE.md",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md",
+        "review/WS-01/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Начало совпадает с позой 115 м для широкого и портретного кадра, обратный скролл детерминирован.",
+        "Блокинг подтверждает рост Стража 30–40 м, читаемость глав, свободный коридор и ориентир 3–4 минуты при обычном скролле."
+      ],
+      "requiredEvidence": [
+        "review/WS-01/",
+        "docs/weight-of-silence/ART_BIBLE.md",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md"
+      ],
+      "requiredSkills": [
+        "artyx-cinematic",
+        "artyx-environment",
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-02-001",
+      "phase": "WS-02",
+      "title": "Получить исходники и проверить право поставки",
+      "role": "hf-asset-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Сверить реальные кандидаты для камня, статуи, фауны, рабочего места и звука, выбрать доступные легальные источники.",
+      "dependencies": [
+        "WS-01-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "art/ASSET_REGISTER.md",
+        "public/third-party-notices.txt",
+        "docs/asset-redesign/ASSET_SOURCES.md"
+      ],
+      "allowedPaths": [
+        "art/weight-of-silence/",
+        "scripts/weight-of-silence/",
+        "docs/weight-of-silence/ASSET_CATALOGUE.md",
+        "docs/weight-of-silence/ASSET_SOURCES.md",
+        "docs/weight-of-silence/SOUND_BIBLE.md",
+        "docs/weight-of-silence/AUDIO_SOURCES.md",
+        "review/WS-02/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Подтверждены файлы, права, хэши, атрибуция, разрешённое распространение и причины исключения кандидатов.",
+        "Сравнены доступные пригодные варианты Стража, прослушаны музыкальные и звуковые кандидаты."
+      ],
+      "requiredEvidence": [
+        "review/WS-02/",
+        "docs/weight-of-silence/ASSET_CATALOGUE.md",
+        "docs/weight-of-silence/ASSET_SOURCES.md",
+        "docs/weight-of-silence/SOUND_BIBLE.md",
+        "docs/weight-of-silence/AUDIO_SOURCES.md"
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-asset-optimization",
+        "artyx-audio"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-03-001",
+      "phase": "WS-03",
+      "title": "Интегрировать спуск, монолиты и Стража",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Довести кромку спуска, масштаб, свет, геометрию, фактуру и постановку встречи до браузерной приёмки.",
+      "dependencies": [
+        "WS-01-001",
+        "WS-02-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/scene/environment/Rift.tsx",
+        "src/widgets/ocean-experience/scene/environment/optics.ts",
+        "docs/asset-redesign/AR-05.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/weight-of-silence/",
+        "src/widgets/ocean-experience/scene/camera/",
+        "art/weight-of-silence/",
+        "public/models/weight-of-silence/",
+        "public/textures/weight-of-silence/",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "review/WS-03/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "V01–V06 подтверждают сохранение исходного кадра, монументальный масштаб, контакт со скалой и неподвижность фигуры.",
+        "Кисть раскрывается первой, лицо читается в ближнем кадре без HUD."
+      ],
+      "requiredEvidence": [
+        "review/WS-03/",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md"
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-cinematic",
+        "artyx-shaders",
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-04-001",
+      "phase": "WS-04",
+      "title": "Поставить Бездну и невозможную поверхность",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Создать пустое пространство, редкие биолюминесцентные структуры и локальную границу среды с непрерывной оптикой.",
+      "dependencies": [
+        "WS-01-001",
+        "WS-02-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/scene/environment/optics.ts",
+        "src/widgets/ocean-experience/scene/water/Water.tsx"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/weight-of-silence/",
+        "src/widgets/ocean-experience/scene/camera/",
+        "src/widgets/ocean-experience/model/",
+        "art/weight-of-silence/",
+        "public/models/weight-of-silence/",
+        "public/textures/weight-of-silence/",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md",
+        "review/WS-04/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "V07–V10 показывают читаемую пустоту, далёкий силуэт, согласованную ватерлинию снизу и сверху.",
+        "Потеря сигнала и 0 м после пересечения воспроизводятся при прямой и обратной прокрутке."
+      ],
+      "requiredEvidence": [
+        "review/WS-04/",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md"
+      ],
+      "requiredSkills": [
+        "artyx-environment",
+        "artyx-fauna",
+        "artyx-shaders",
+        "artyx-cinematic"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-05-001",
+      "phase": "WS-05",
+      "title": "Собрать Quiet Beyond и рабочее место",
+      "role": "hf-asset-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Посадить рабочее место на каменный островок, поставить лампу, зеркальную воду и экран уже открытого ноутбука.",
+      "dependencies": [
+        "WS-01-001",
+        "WS-02-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/scene/water/Water.tsx",
+        "art/ASSET_REGISTER.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/scene/weight-of-silence/",
+        "art/weight-of-silence/",
+        "public/models/weight-of-silence/",
+        "public/textures/weight-of-silence/",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "docs/weight-of-silence/ASSET_SOURCES.md",
+        "review/WS-05/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "V11–V12 подтверждают материалы, отражение, формулы из проекта, знак и читаемый включённый дисплей.",
+        "Ведущему переданы размеры, UV и четыре угла плоскости экрана с проверкой в браузере."
+      ],
+      "requiredEvidence": [
+        "review/WS-05/",
+        "docs/weight-of-silence/DIRECTOR_SCRIPT.md",
+        "docs/weight-of-silence/ASSET_SOURCES.md"
+      ],
+      "requiredSkills": [
+        "artyx-blender",
+        "artyx-shaders",
+        "artyx-visual-review"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-06-001",
+      "phase": "WS-06",
+      "title": "Собрать ядро ARTYX OS",
+      "role": "hf-frontend-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Реализовать собственную Abyss Glass оболочку, окна, VFS, app registry и versioned persistence.",
+      "dependencies": [
+        "WS-01-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "docs/ARCHITECTURE.md",
+        "src/shared/portfolio.tsx"
+      ],
+      "allowedPaths": [
+        "src/widgets/artyx-os/",
+        "tests/",
+        "docs/weight-of-silence/OS_DESIGN.md",
+        "docs/weight-of-silence/VFS_SPEC.md",
+        "review/WS-06/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Окна открываются, фокусируются, перемещаются, меняют размер и статус с проверкой границ, клавиатуры и мобильного layout.",
+        "Один VFS обеспечивает защищённую read-only область и ограниченные локальные записи с проверкой хранения и reset."
+      ],
+      "requiredEvidence": [
+        "review/WS-06/",
+        "docs/weight-of-silence/OS_DESIGN.md",
+        "docs/weight-of-silence/VFS_SPEC.md"
+      ],
+      "requiredSkills": [
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-07-001",
+      "phase": "WS-07",
+      "title": "Подключить приложения портфолио",
+      "role": "hf-frontend-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Реализовать GitHub, Finder, Terminal, Code Editor, Resume и Contacts на действующем публичном контенте.",
+      "dependencies": [
+        "WS-06-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/shared/portfolio.tsx",
+        "src/shared/contacts.ts"
+      ],
+      "allowedPaths": [
+        "src/widgets/artyx-os/",
+        "scripts/weight-of-silence/",
+        "tests/",
+        "docs/weight-of-silence/APP_CONTRACTS.md",
+        "review/WS-07/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Шесть приложений проходят основные сценарии RU/EN, клавиатуру и обработку пустых и ошибочных состояний.",
+        "GitHub использует валидированный локальный snapshot с датой и ссылками, Finder и Terminal используют один VFS, команды из §10 безопасно ограничены."
+      ],
+      "requiredEvidence": [
+        "review/WS-07/",
+        "docs/weight-of-silence/APP_CONTRACTS.md"
+      ],
+      "requiredSkills": [
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-08-001",
+      "phase": "WS-08",
+      "title": "Подключить системные приложения",
+      "role": "hf-audio-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Связать Music, Settings и System Monitor с реальными аудио, настройками и измерениями приложения.",
+      "dependencies": [
+        "WS-06-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/audio/Mix.ts",
+        "docs/AUDIO.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/artyx-os/",
+        "src/widgets/ocean-experience/audio/",
+        "tests/",
+        "docs/weight-of-silence/APP_CONTRACTS.md",
+        "review/WS-08/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Music воспроизводит разрешённые треки через общий сервис, настройки реально меняют поведение и сохраняются.",
+        "Монитор показывает доступные показатели с состоянием и временем замера, остановленные сцены и ресурсы приложений."
+      ],
+      "requiredEvidence": [
+        "review/WS-08/",
+        "docs/weight-of-silence/APP_CONTRACTS.md"
+      ],
+      "requiredSkills": [
+        "artyx-audio",
+        "artyx-performance",
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-09-001",
+      "phase": "WS-09",
+      "title": "Реализовать три эксперимента Research Lab",
+      "role": "hf-simulation-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Переиспользовать проверяемые части волн, оптики и стаи или документировать отличия учебных моделей.",
+      "dependencies": [
+        "WS-06-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/scene/water/waves.ts",
+        "src/widgets/ocean-experience/scene/environment/optics.ts",
+        "src/widgets/ocean-experience/scene/creatures/school.ts"
+      ],
+      "allowedPaths": [
+        "src/widgets/artyx-os/",
+        "tests/",
+        "docs/weight-of-silence/APP_CONTRACTS.md",
+        "docs/weight-of-silence/RESEARCH_LAB.md",
+        "review/WS-09/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Волны, затухание света и стая интерактивны, имеют параметры, pause/reset и двуязычные пояснения.",
+        "Численные тесты покрывают инварианты, изменение параметров и вырожденные случаи."
+      ],
+      "requiredEvidence": [
+        "review/WS-09/",
+        "docs/weight-of-silence/APP_CONTRACTS.md",
+        "docs/weight-of-silence/RESEARCH_LAB.md"
+      ],
+      "requiredSkills": [
+        "artyx-fauna",
+        "artyx-shaders",
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-10-001",
+      "phase": "WS-10",
+      "title": "Связать экран с OS и вернуть посетителя к бую",
+      "role": "hf-graphics-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Интегрировать Dissolution, вход после экспедиции, передачу ввода и добровольный возврат с сохранением исходного океана.",
+      "dependencies": [
+        "WS-05-001",
+        "WS-06-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/Experience.tsx",
+        "src/widgets/ocean-experience/model/ascent.ts",
+        "docs/weight-of-silence/OS_DESIGN.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/",
+        "src/widgets/artyx-os/",
+        "tests/",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md",
+        "review/WS-10/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "V13–V16 показывают совпадение дисплея с DOM, канонический терминал, десять приложений и возврат.",
+        "До входа работает обратная прокрутка, после входа ввод принадлежит OS, возврат идемпотентен и обходится без reload и loader."
+      ],
+      "requiredEvidence": [
+        "review/WS-10/",
+        "docs/weight-of-silence/TECHNICAL_DESIGN.md"
+      ],
+      "requiredSkills": [
+        "artyx-cinematic",
+        "artyx-shaders",
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-11-001",
+      "phase": "WS-11",
+      "title": "Поставить полную звуковую партитуру",
+      "role": "hf-audio-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Расставить музыкальные и пространственные cue от 115 м до OS и обратно, согласовать их с Music.",
+      "dependencies": [
+        "WS-02-001",
+        "WS-08-001",
+        "WS-10-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "src/widgets/ocean-experience/audio/Mix.ts",
+        "docs/AUDIO.md",
+        "docs/weight-of-silence/SOUND_BIBLE.md"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/audio/",
+        "src/widgets/artyx-os/apps/music/",
+        "art/weight-of-silence/",
+        "public/audio/weight-of-silence/",
+        "tests/",
+        "docs/weight-of-silence/CUE_SHEET.md",
+        "docs/weight-of-silence/AUDIO_SOURCES.md",
+        "review/WS-11/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Слышны кульминация и затихание Стража, пауза второй ватерлинии, фортепиано, электроника и возврат волн.",
+        "Проверены быстрый и обратный скролл, mute, browser autoplay, вкладка и повтор. Источники не дублируются."
+      ],
+      "requiredEvidence": [
+        "review/WS-11/",
+        "docs/weight-of-silence/CUE_SHEET.md",
+        "docs/weight-of-silence/AUDIO_SOURCES.md"
+      ],
+      "requiredSkills": [
+        "artyx-audio",
+        "artyx-cinematic",
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-12-001",
+      "phase": "WS-12",
+      "title": "Измерить полный маршрут и исправить регрессии",
+      "role": "hf-performance-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Снять сопоставимые показатели, проверить загрузку, графические профили, офлайн-готовность и три полных цикла.",
+      "dependencies": [
+        "WS-10-001",
+        "WS-11-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "docs/weight-of-silence/BASELINE.md",
+        "src/widgets/ocean-experience/scene/warmup.ts"
+      ],
+      "allowedPaths": [
+        "src/widgets/ocean-experience/",
+        "src/widgets/artyx-os/",
+        "scripts/weight-of-silence/",
+        "tests/",
+        "docs/weight-of-silence/PERFORMANCE.md",
+        "review/WS-12/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Сопоставлены холодный старт, готовность, p50/p95, ресурсы и геометрия по контрольному профилю.",
+        "Полный маршрут и основные приложения работают без сети после готовности, активные ресурсы стабилизируются после повторов."
+      ],
+      "requiredEvidence": [
+        "review/WS-12/",
+        "docs/weight-of-silence/PERFORMANCE.md"
+      ],
+      "requiredSkills": [
+        "artyx-performance",
+        "artyx-asset-optimization",
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-13-001",
+      "phase": "WS-13",
+      "title": "Принять итоговую сборку независимо",
+      "role": "hf-reviewer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Проверить фактические кадры, запись, старые и новые сценарии, публичные данные, лицензии, доступность и профиль.",
+      "dependencies": [
+        "WS-12-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "docs/weight-of-silence/TEST_PLAN.md",
+        "docs/weight-of-silence/PERFORMANCE.md",
+        "public/third-party-notices.txt"
+      ],
+      "allowedPaths": [
+        "docs/weight-of-silence/ACCEPTANCE.md",
+        "review/WS-13/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Независимо просмотрены V01–V16 и записи, воспроизведены сценарии десяти приложений и обеих старых веток на принимаемом SHA.",
+        "Подтверждённые дефекты устранены исполнителями, затронутые проверки повторены, ограничения зафиксированы с доказательствами."
+      ],
+      "requiredEvidence": [
+        "review/WS-13/",
+        "docs/weight-of-silence/ACCEPTANCE.md"
+      ],
+      "requiredSkills": [
+        "artyx-visual-review",
+        "artyx-regression",
+        "artyx-performance"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    },
+    {
+      "id": "WS-14-001",
+      "phase": "WS-14",
+      "title": "Подготовить локальный статический выпуск",
+      "role": "hf-qa-engineer",
+      "priority": 1,
+      "status": "pending",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "required": true,
+      "objective": "Проверить производственный экспорт, обновить подтверждённые материалы проекта и передать локальный кандидат владельцу.",
+      "dependencies": [
+        "WS-13-001"
+      ],
+      "relevantFiles": [
+        "docs/weight-of-silence/MASTER_SPEC.md",
+        "next.config.mjs",
+        "docs/cinematic/RELEASE_NOTES.md",
+        "docs/weight-of-silence/ACCEPTANCE.md"
+      ],
+      "allowedPaths": [
+        "README.md",
+        "art/ASSET_REGISTER.md",
+        "public/third-party-notices.txt",
+        "src/app/(ru)/work/artyx/",
+        "src/app/(en)/en/work/artyx/",
+        "docs/weight-of-silence/FINAL_REPORT.md",
+        "review/WS-14/"
+      ],
+      "prohibitedModifications": [
+        "Публикация, push и изменение GitHub Pages.",
+        "Правки за пределами назначения ведущего и ослабление приёмочных проверок."
+      ],
+      "acceptance": [
+        "Чистый локальный экспорт работает под /ARTYX/, в поставке отсутствуют тестовые точки входа, пути и лицензии сверены.",
+        "Итоговый отчёт связывает SHA, локальный запуск, тесты, профиль, V01–V16, видео, источники и известные ограничения."
+      ],
+      "requiredEvidence": [
+        "review/WS-14/",
+        "docs/weight-of-silence/FINAL_REPORT.md"
+      ],
+      "requiredSkills": [
+        "artyx-release",
+        "artyx-regression"
+      ],
+      "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
+      "evidence": [],
+      "resultingCommit": null
+    }
+  ]
+}
