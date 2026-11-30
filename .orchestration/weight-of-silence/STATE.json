@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "The Weight of Silence",
-  "status": "running",
+  "status": "complete",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-11",
-  "currentTask": "WS-11-001",
+  "currentPhase": "WS-14",
+  "currentTask": null,
   "acceptedPhases": [
     "WS-00",
     "WS-01",
@@ -17,11 +17,15 @@
     "WS-07",
     "WS-08",
     "WS-09",
-    "WS-10"
+    "WS-10",
+    "WS-11",
+    "WS-12",
+    "WS-13",
+    "WS-14"
   ],
-  "lastAcceptedCommit": "9a8ac6e713bf6f3ce03e10e5f251dd23103eff47",
+  "lastAcceptedCommit": "6bcaed64784cadbadfff57bb48bc34f55fcc138f",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
   "activeAgents": [],
   "blockers": [],
-  "nextAction": "Сверить полный маршрут со звуком, источник всплеска при возврате и итоговое прослушивание."
+  "nextAction": "Локальный выпуск принят. Выкладка на GitHub Pages разрешена владельцем отдельной командой."
 }

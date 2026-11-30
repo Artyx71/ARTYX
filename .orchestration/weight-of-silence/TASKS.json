@@ -700,7 +700,7 @@
       "title": "Поставить полную звуковую партитуру",
       "role": "hf-audio-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 1,
       "maxAttempts": 3,
       "required": true,
@@ -746,10 +746,16 @@
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
       "evidence": [
-        "review/WS-11/independent-817db69.md",
-        "review/WS-11/video/RESULT.json"
+        "review/WS-11/owner-audition.json",
+        "review/WS-11/video/route-6bcaed6/analysis.json",
+        "review/WS-11/video/route-6bcaed6/playback.json",
+        "review/WS-11/video/return-6bcaed6/README.md",
+        "review/WS-11/real-visibility/result.json",
+        "review/WS-13/audio-route-6bcaed6-cpu.json",
+        "docs/weight-of-silence/CUE_SHEET.md",
+        "docs/weight-of-silence/AUDIO_SOURCES.md"
       ],
-      "resultingCommit": null
+      "resultingCommit": "6bcaed64784cadbadfff57bb48bc34f55fcc138f"
     },
     {
       "id": "WS-12-001",
@@ -757,8 +763,8 @@
       "title": "Измерить полный маршрут и исправить регрессии",
       "role": "hf-performance-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Снять сопоставимые показатели, проверить загрузку, графические профили, офлайн-готовность и три полных цикла.",
@@ -797,8 +803,14 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/weight-of-silence/PERFORMANCE.md",
+        "review/WS-12/independent-paired.md",
+        "review/WS-12/paired/summary.json",
+        "review/WS-12/final-offline/result.json",
+        "review/WS-12/final-offline/route-result.json"
+      ],
+      "resultingCommit": "6bcaed64784cadbadfff57bb48bc34f55fcc138f"
     },
     {
       "id": "WS-13-001",
@@ -806,8 +818,8 @@
       "title": "Принять итоговую сборку независимо",
       "role": "hf-reviewer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Проверить фактические кадры, запись, старые и новые сценарии, публичные данные, лицензии, доступность и профиль.",
@@ -842,8 +854,13 @@
         "artyx-performance"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/WS-13/final-independent.md",
+        "docs/weight-of-silence/VISUAL_EVIDENCE.md",
+        "review/WS-14/candidate-6bcaed6/playwright.json",
+        "review/WS-14/candidate-6bcaed6/check.log"
+      ],
+      "resultingCommit": "6bcaed64784cadbadfff57bb48bc34f55fcc138f"
     },
     {
       "id": "WS-14-001",
@@ -851,8 +868,8 @@
       "title": "Подготовить локальный статический выпуск",
       "role": "hf-qa-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Проверить производственный экспорт, обновить подтверждённые материалы проекта и передать локальный кандидат владельцу.",
@@ -891,8 +908,14 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/weight-of-silence/FINAL_REPORT.md",
+        "review/WS-14/candidate-6bcaed6/build.log",
+        "review/WS-14/candidate-6bcaed6/playwright.json",
+        "review/WS-13/static-6bcaed6-audit.json",
+        "review/WS-13/http-6bcaed6-audit.json"
+      ],
+      "resultingCommit": "6bcaed64784cadbadfff57bb48bc34f55fcc138f"
     }
   ]
 }
