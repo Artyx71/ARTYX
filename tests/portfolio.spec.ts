@@ -9,7 +9,7 @@ test("Локализованные страницы открываются по 
 		["/en/work/artyx", "en", "ARTYX — technical case"],
 		["/en/resume", "en", "Résumé — Andrey Gabaraev"],
 	] as const) {
-		await page.goto(path);
+		await page.goto(`.${path}`);
 		await expect(page.locator("html")).toHaveAttribute("lang", lang);
 		await expect(page).toHaveTitle(title);
 	}
@@ -20,7 +20,7 @@ test("Локализованные страницы открываются по 
 });
 
 test("Список работ сохраняет исходные внешние ссылки и доступные локальные описания", async ({ page }) => {
-	await page.goto("/work");
+	await page.goto("./work");
 	await expect(page.locator(".works > ul > li > a")).toHaveCount(3);
 	await page.screenshot({ path: "review/HF-11/frontend/work-ru-desktop.png", fullPage: true });
 	expect(await page.locator(".works > ul > li > a").evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual([
@@ -32,18 +32,18 @@ test("Список работ сохраняет исходные внешние
 	await details.getByRole("link", { name: /LiveStyleSync/ }).focus();
 	await expect(details.getByRole("link", { name: /LiveStyleSync/ })).toBeFocused();
 	await page.keyboard.press("Enter");
-	await expect(page).toHaveURL(/\/work\/livestylesync$/);
+	await expect(page).toHaveURL(/\/work\/livestylesync\/?$/);
 });
 
 test("Прямые ссылки открывают только подтверждённые описания проектов", async ({ page }) => {
 	for (const prefix of ["", "/en"]) {
 		for (const [slug, title] of [["livestylesync", "LiveStyleSync"], ["domvisdiff", "DomVisDiff"], ["vimodyssey", "Vim Odyssey"]]) {
-			const response = await page.goto(`${prefix}/work/${slug}`);
+			const response = await page.goto(`.${prefix}/work/${slug}`);
 			expect(response?.status()).toBe(200);
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 		}
 		for (const slug of ["unknown-project", "constructor"]) {
-			const response = await page.goto(`${prefix}/work/${slug}`);
+			const response = await page.goto(`.${prefix}/work/${slug}`);
 			expect(response?.status()).toBe(404);
 		}
 	}
@@ -55,7 +55,7 @@ test("Портретная страница кейса открывает вид
 	page.on("request", (request) => {
 		if (request.url().endsWith("artyx-showreel.mp4")) videoRequests.push(request.url());
 	});
-	await page.goto("/work/artyx");
+	await page.goto("./work/artyx");
 	await page.screenshot({ path: "review/HF-11/frontend/case-ru-portrait.png", fullPage: true });
 	const video = page.locator("video");
 	await expect(video).toHaveAttribute("preload", "none");
