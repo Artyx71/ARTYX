@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "Cinematic Edition",
-  "status": "running",
+  "status": "complete",
   "branch": "feat/cinematic-edition",
   "currentPhase": "CR-10",
-  "currentTask": "CR-10-001",
+  "currentTask": null,
   "acceptedPhases": [
     "CR-00",
     "CR-01",
@@ -16,11 +16,12 @@
     "CR-06",
     "CR-07",
     "CR-08",
-    "CR-09"
+    "CR-09",
+    "CR-10"
   ],
-  "lastAcceptedCommit": "773e6aa74de4e1fafb9cbb6e45530792e0ec0498",
+  "lastAcceptedCommit": "6ad86d4f20a1b61ec8f0a54e82f8f29c61c9f423",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
   "activeAgents": [],
   "blockers": [],
-  "nextAction": "Собрать showreel из точного прохода 773e6aa, проверить статический экспорт /ARTYX и подготовить локальный архив."
+  "nextAction": "Локальный выпуск 6ad86d4 принят. Обычная сборка и экспорт открываются на локальных адресах. Публикация требует отдельного решения владельца."
 }

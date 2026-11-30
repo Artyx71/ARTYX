@@ -615,7 +615,10 @@
       "evidence": [
         "docs/cinematic/CR08_PROFILE.md",
         "review/CR-09/profile/desktop-profile.json",
-        "review/CR-09/profile/portrait-profile.json"
+        "review/CR-09/profile/portrait-profile.json",
+        "review/CR-09/ac-control",
+        "review/CR-09/memory/desktop-baseline.json",
+        "review/CR-09/memory/portrait-baseline.json"
       ],
       "resultingCommit": "773e6aa74de4e1fafb9cbb6e45530792e0ec0498"
     },
@@ -669,7 +672,7 @@
       "title": "Проверить локальный выпуск и подготовить комплект материалов.",
       "role": "hf-qa-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 1,
       "maxAttempts": 4,
       "required": true,
@@ -699,8 +702,23 @@
         "artyx-release"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/RELEASE_NOTES.md",
+        "review/CR-10/check.log",
+        "review/CR-10/build.log",
+        "review/CR-10/export.log",
+        "review/CR-10/export-check.json",
+        "review/CR-10/export-browser.log",
+        "review/CR-09/e2e.log",
+        "review/CR-09/motion/timeline.json",
+        "review/CR-10/showreel/final/edit-manifest.json",
+        "review/CR-10/reel-check.json",
+        "review/CR-10/high-fidelity-comparison.jpg",
+        "review/CR-10/release/manifest.json",
+        "review/CR-10/release/SHA256SUMS",
+        "review/CR-10/release/artyx-cinematic-6ad86d4.tar.gz"
+      ],
+      "resultingCommit": "6ad86d4f20a1b61ec8f0a54e82f8f29c61c9f423"
     }
   ]
 }
