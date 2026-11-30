@@ -1,0 +1,22 @@
+{
+  "phase": "AR-09",
+  "status": "verified-local",
+  "input": "e7ab523",
+  "runtimeCommit": "f8ea2de1eecf41aa30f045289004d49c615e4ed4",
+  "frameBaseline": "773e6aa74de4e1fafb9cbb6e45530792e0ec0498",
+  "buildId": "YWFswgC99NBtYgbOjT6Cc",
+  "staticBuildId": "XY7a-eSnjWQjlKdPZsXuk",
+  "captures": {
+    "desktop": 20,
+    "portrait": 20,
+    "matchedPairs": 30
+  },
+  "evidence": [
+    "docs/asset-redesign/REPORT.md",
+    "review/asset-redesign/AR-09/desktop/manifest.json",
+    "review/asset-redesign/AR-09/portrait/manifest.json",
+    "review/asset-redesign/AR-09/performance-summary.json",
+    "review/asset-redesign/AR-09/baseline-battery/desktop-profile.json"
+  ],
+  "independentReview": "Исполнители marine и rift подтвердили читаемость корпуса, рубки, CRT и разлома. Сверены одинаковые условия 30 пар и ноль ошибок браузера. Подтверждены сокращение геометрии на десктопе и остаточный рост нагрузки на GPU у судна при том же p95 кадров. Ограничения холодного входа и количества новых кадров у судна приведены в отчёте."
+}

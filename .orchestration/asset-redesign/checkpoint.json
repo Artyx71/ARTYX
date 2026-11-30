@@ -3,19 +3,22 @@
   "branch": "feat/open-asset-redesign",
   "status": "verified-local",
   "baselineCommit": "6f67571ac62764dcc6790de3a1cefbb60d8867d5",
+  "runtimeCommit": "f8ea2de1eecf41aa30f045289004d49c615e4ed4",
   "verifiedTrees": {
-    "src": "0f570e3086f74e5a1971306b3eced8381a345f17",
-    "public": "fc14083baffdadf116d0ea52bcf62ede9bc1e904",
+    "src": "4c4364ed23b5cec92c8a2f037ab46c44766393be",
+    "public": "bdcbbbffa2c151bf97aeb536d39dc31aa234d1f1",
     "tests": "bb3aec2ecb8a4fb8c94f8e0aa240eec6171db2c6"
   },
-  "buildId": "SYLj6FlshYCJZxj-f3HZm",
+  "buildId": "YWFswgC99NBtYgbOjT6Cc",
+  "staticBuildId": "XY7a-eSnjWQjlKdPZsXuk",
   "checks": {
     "unit": "13/13",
     "playwrightProduction": "20/20",
     "playwrightStaticExport": "8/8",
-    "matchedScenePairs": 15
+    "matchedScenePairs": 30,
+    "validatedGlbWithoutErrors": 12
   },
   "report": "docs/asset-redesign/REPORT.md",
   "sources": "docs/asset-redesign/ASSET_SOURCES.md",
-  "evidence": "review/asset-redesign/"
+  "evidence": "review/asset-redesign/AR-09/"
 }
