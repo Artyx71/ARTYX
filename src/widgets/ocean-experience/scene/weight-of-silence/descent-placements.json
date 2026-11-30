@@ -1,0 +1,12 @@
+{
+  "asset": "/models/asset-redesign/rift-wall-scans.glb",
+  "axis": "Y_UP",
+  "placements": [
+    {"id": "entry-east", "node": "Scan east scarp", "position": [64.5, -147, -9], "halfExtents": [5.4, 19, 14.4], "rotation": [0.27, 0.2, -0.16]},
+    {"id": "entry-west", "node": "Coastal scan west crown", "position": [40, -154, -15], "halfExtents": [8.2, 13, 22], "rotation": [0.23, -0.08, -0.02]},
+    {"id": "slope-east", "node": "Scan east buttress", "position": [70.8, -174, -37], "halfExtents": [6.8, 19.5, 17.4], "rotation": [0.13, -0.31, -0.24]},
+    {"id": "slope-west", "node": "Coastal scan downstream bedding", "position": [40.4, -199, -53], "halfExtents": [7.6, 15.2, 25], "rotation": [-0.34, 0.21, -0.2]},
+    {"id": "monolith-east-fracture", "node": "Scan east scarp", "position": [76, -210, -72], "halfExtents": [6.3, 18.5, 13], "rotation": [0.22, 0.51, 0.09]},
+    {"id": "monolith-shelf", "node": "Coastal scan downstream bedding", "position": [58, -240, -79], "halfExtents": [5.8, 11, 28], "rotation": [0.05, 1.15, 0.94]}
+  ]
+}

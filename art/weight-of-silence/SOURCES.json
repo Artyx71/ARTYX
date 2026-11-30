@@ -476,7 +476,7 @@
     "id": "ARTYX-ENGINEERING-NOTEBOOK",
     "status": "CANDIDATE",
     "recipe": "art/weight-of-silence/workspace-notebook/build.py",
-    "mark": "art/weight-of-silence/workspace-notebook/mark.svg",
+    "mark": "public/textures/weight-of-silence/mark.svg",
     "resolution": [
       1600,
       1080

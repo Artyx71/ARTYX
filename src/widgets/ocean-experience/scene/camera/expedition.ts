@@ -56,6 +56,8 @@ function prepareFrames(aspect: number) {
 		const opening = 1 - MathUtils.smoothstep(key.second, 0, 25);
 		eye[2] += 4.2 * narrow * opening;
 		target[0] += 6 * narrow * opening;
+		const monoliths = MathUtils.smoothstep(key.second, 18, 24) * (1 - MathUtils.smoothstep(key.second, 32, 41));
+		target[0] -= 6.5 * narrow * monoliths;
 		if (key.second === 195) eye[2] += 1.5 * narrow;
 		if (key.second === 210) eye[2] += 1.6 * narrow;
 		if (key.second === 218) eye[2] += 1.1 * narrow;

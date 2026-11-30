@@ -1,5 +1,6 @@
 import { Camera, Group, Light, Material, Mesh, MeshStandardMaterial, Object3D, Scene, WebGLRenderer } from "three";
 import { guardDirectLights } from "./assets/direct-light";
+import { expeditionStart, expeditionViewportRate } from "../model/expedition";
 
 // Точки по обе стороны смены света, тени и состава видимых планов.
 export const warmShots: ReadonlyArray<readonly [number, boolean, number?]> = [
@@ -9,6 +10,7 @@ export const warmShots: ReadonlyArray<readonly [number, boolean, number?]> = [
 	// Боковые ракурсы всплытия показывают обратные стороны уступов и приборов.
 	[8,true,.12],[8,true,.30],[8,true,.52],[8,true,.71],[8,true,.86],
 	[9,false,.18],[9,false,.32],[9,false,.43],[9,false,.51],[9,false,.65],[9,false,.80],[9,false,.89],
+	[expeditionStart + 32 * expeditionViewportRate,false],
 ];
 
 export function compileVisible(gl:WebGLRenderer, scene:Scene, camera:Camera, compiled:Set<string>) {

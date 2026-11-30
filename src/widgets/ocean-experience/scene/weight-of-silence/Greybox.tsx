@@ -1,33 +1,30 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
-	BoxGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, MathUtils,
-	MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SpotLight, Vector3,
+	BoxGeometry, Color, CylinderGeometry, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, MathUtils, Matrix4,
+	Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SpotLight,
+	SRGBColorSpace, TextureLoader, Vector3, type Vector4,
 } from "three";
-import { expeditionTime } from "../../model/expedition";
+import { assetPath } from "../../../../shared/asset";
+import { MeshoptModelLoader } from "../assets/fauna-loader";
+import { DescentRock } from "./DescentRock";
 import { expeditionLayout } from "./layout";
 
 type Point = readonly [number, number, number];
 type Mass = [position: Point, scale: Point, rotation?: Point];
 
-const descent: Mass[] = [
-	[[24, -152, -9], [20, 32, 24], [.1, -.4, -.1]],
-	[[80, -161, -21], [17, 35, 29], [.25, -.1, .2]],
-	[[25, -188, -43], [18, 30, 30], [.3, .7, .1]],
-	[[79, -196, -59], [15, 30, 24], [-.3, .25, .1]],
-	[[40, -236, -46], [28, 17, 28], [.05, .2, -.1]],
-	[[69, -252, -80], [30, 13, 30], [-.26, -.4, 0]],
-	[[34, -222, -77], [12, 19, 18], [-.2, -.4, .3]],
-];
+export const expeditionMonolithsPath = assetPath("/models/weight-of-silence/monoliths.glb");
+export const expeditionGuardianPath = assetPath("/models/weight-of-silence/guardian.glb");
+export const expeditionMarkPath = assetPath("/textures/weight-of-silence/mark.svg");
 
-const monoliths: Mass[] = [
-	[[40, -202, -52], [8, 24, 5], [.1, -.35, -.19]],
-	[[72, -218, -54], [7, 42, 8], [-.11, .26, .07]],
-	[[34, -215, -72], [10, 58, 8], [.32, .3, -.21]],
-	[[80, -219, -86], [14, 30, 9], [.15, -.5, .15]],
-	[[27, -229, -104], [13, 54, 7], [0, -.26, -.24]],
-	[[86, -245, -111], [12, 38, 13], [-.3, .3, .13]],
-];
+// Площадка знака на WS_Monolith_05 остаётся открытой между скальными стенами.
+const slabNormal = new Vector3(-.2593442, .0279268, .9653811).normalize();
+const slabUp = new Vector3(.0072455, .9996099, -.0269705).normalize();
+const markPosition = new Vector3(32.0055771, -222.7999725, -100.2128525).addScaledVector(slabNormal, .014);
+const markRotation = new Quaternion().setFromRotationMatrix(
+	new Matrix4().makeBasis(new Vector3().crossVectors(slabUp, slabNormal).normalize(), slabUp, slabNormal),
+);
+const markTint = new Color(2.4, 2.2, 2);
 
 const distantForms: Mass[] = [
 	[[104, -231, -168], [5.4, .56, .74], [0, -.3, -.32]],
@@ -52,26 +49,8 @@ const leadingFragments: Mass[] = [
 	[[3.48, -1.32, -1.66], [1.38, .32, .44], [.39, .63, -.51]],
 ];
 
-function makeGuardianHead() {
-	const geometry = new IcosahedronGeometry(1, 2);
-	const positions = geometry.getAttribute("position");
-	for (let index = 0; index < positions.count; index++) {
-		const y = positions.getY(index);
-		const jaw = Math.max(0, Math.min(1, (y + 1) / .77));
-		const cheek = .62 + .38 * jaw;
-		const z = positions.getZ(index);
-		positions.setX(index, positions.getX(index) * cheek);
-		if (z > 0) positions.setZ(index, Math.min(z * (.87 + .13 * jaw), .8 + y * .065));
-	}
-	geometry.computeVertexNormals();
-	return geometry;
-}
-
 function makePalette() {
 	const materials = {
-		wall: new MeshStandardMaterial({ color: "#28373b", roughness: .88, flatShading: true }),
-		slab: new MeshStandardMaterial({ color: "#353d3c", roughness: .82, flatShading: true }),
-		statue: new MeshStandardMaterial({ color: "#414947", roughness: .76, flatShading: true }),
 		island: new MeshStandardMaterial({ color: "#282421", roughness: .92, flatShading: true, alphaHash: true }),
 		water: new MeshStandardMaterial({
 			color: "#091018", emissive: "#162839", emissiveIntensity: .16,
@@ -92,9 +71,7 @@ function makePalette() {
 	const geometries = {
 		stone: new IcosahedronGeometry(1, 1),
 		body: new IcosahedronGeometry(1, 2),
-		head: makeGuardianHead(),
 		box: new BoxGeometry(),
-		slab: new CylinderGeometry(.48, .63, 1, 5),
 		cylinder: new CylinderGeometry(.5, .5, 1, 12),
 		shade: new CylinderGeometry(.27, .5, 1, 14, 1, false),
 		plane: new PlaneGeometry(),
@@ -103,63 +80,6 @@ function makePalette() {
 }
 
 type Palette = ReturnType<typeof makePalette>;
-
-function limb(from: Point, to: Point, width: number, depth: number) {
-	const direction = new Vector3(...to).sub(new Vector3(...from));
-	return {
-		position: new Vector3(...from).addScaledVector(direction, .5),
-		quaternion: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.clone().normalize()),
-		scale: [width, direction.length() * .69, depth] as Point,
-	};
-}
-
-const limbs = [
-	limb([44, -228, -105], [43, -225.6, -92], 3.9, 3.7),
-	limb([52, -228, -105], [53, -225, -92.5], 4.2, 4),
-	limb([43, -225.5, -92], [41.5, -237.7, -93], 3, 3.2),
-	limb([53, -225, -92.5], [54, -237.7, -93], 3.3, 3.4),
-	limb([41.3, -215, -107], [39.1, -223.6, -100.6], 2.8, 2.7),
-	limb([39.1, -223.6, -100.6], [41.4, -225.8, -93], 2.5, 2.4),
-	limb([54.6, -215.2, -105.5], [56.2, -222.6, -99.3], 2.8, 2.9),
-	limb([56.2, -222.6, -99.3], [52.3, -224.7, -91.9], 2.3, 2.45),
-	limb([48, -215.2, -105.4], [48, -210, -103.8], 2.4, 2.55),
-];
-
-const seatedForm: Mass[] = [
-	[[48, -226.3, -106], [7.5, 5, 7]],
-	[[48, -218.2, -106.1], [6.9, 9.5, 5.5], [.26, 0, -.045]],
-	[[51.8, -214.1, -105.6], [4.1, 3.65, 4.4], [.2, -.2, 0]],
-	[[43.9, -213.6, -106.3], [4.3, 3.7, 4.45], [.22, .1, 0]],
-	[expeditionLayout.guardian.hand, [2.42, 1.25, 2.55], [.3, -.26, .32]],
-	[[40.8, -225.8, -92], [2.4, 1.3, 2.25], [.26, .2, -.2]],
-	[[41, -238, -90.9], [3.5, 1.8, 4.2], [0, .1, .03]],
-	[[54.4, -238.2, -91.4], [3.85, 1.95, 4.35], [0, -.1, -.02]],
-];
-
-function Guardian({ palette, target }: { palette: Palette; target: Object3D }) {
-	const { materials, geometries } = palette;
-	const [baseX, baseY, baseZ] = expeditionLayout.guardian.base;
-	const hand = expeditionLayout.guardian.hand;
-	const [faceX, faceY, faceZ] = expeditionLayout.guardian.face;
-	return <>
-		<mesh position={[baseX - 3, baseY - 5, baseZ - 3]} scale={[18, 10, 16]} rotation={[.15, -.1, .08]} geometry={geometries.stone} material={materials.wall} />
-		<mesh position={[baseX - 9, baseY + 6, baseZ - 10]} scale={[14, 16, 11]} rotation={[.3, .1, .41]} geometry={geometries.stone} material={materials.wall} />
-		{limbs.map((shape, index) => <mesh key={index} {...shape} geometry={geometries.body} material={materials.statue} />)}
-		{seatedForm.map(([position, scale, rotation], index) => (
-			<mesh key={index} position={position} scale={scale} rotation={rotation} geometry={geometries.body} material={materials.statue} />
-		))}
-		<mesh position={[faceX, faceY, faceZ - 2.08]} scale={[3.42, 4, 3.7]} rotation={[.37, -.055, .045]}
-			geometry={geometries.head} material={materials.statue} />
-		{[0, 1, 2, 3].map(index => (
-			<mesh key={index} position={[hand[0] - 1.55 + index * .93, hand[1] - .65, hand[2] + 1.37 - index * .16]}
-				scale={[.52, .6, 1.42 - index * .14]} rotation={[.12, -.19, .23]}
-				geometry={geometries.body} material={materials.statue} />
-		))}
-		<mesh position={[hand[0] + 1.6, hand[1] - .4, hand[2] + .5]} scale={[.69, .65, 1.13]}
-			rotation={[.3, .66, -.36]} geometry={geometries.body} material={materials.statue} />
-		<spotLight position={[53, -185, -83]} target={target} color="#c7d7d2" intensity={1000} distance={71} angle={.53} penumbra={1} />
-	</>;
-}
 
 const chairLegs = [[-.18, -.18], [-.18, .18], [.18, -.18], [.18, .18]] as const;
 const deskLegs = [[-.62, -.28], [-.62, .28], [.62, -.28], [.62, .28]] as const;
@@ -218,11 +138,42 @@ function Workspace({ palette }: { palette: Palette }) {
 	</>;
 }
 
-export function ExpeditionGreybox({ nativeProgress, active }: {
-	nativeProgress: { readonly current: number };
-	active: boolean;
+export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop }: {
+	elapsed: { readonly current: number };
+	backdrop: { readonly value: Vector4 };
 }) {
+	const monoliths = useLoader(MeshoptModelLoader, expeditionMonolithsPath);
+	const guardian = useLoader(MeshoptModelLoader, expeditionGuardianPath);
+	const mark = useLoader(TextureLoader, expeditionMarkPath);
+	mark.colorSpace = SRGBColorSpace;
 	const palette = useMemo(makePalette, []);
+	const figure = useMemo(() => {
+		const root = guardian.scene.clone();
+		const mesh = root.getObjectByName("Guardian_LOD0");
+		if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshStandardMaterial)) {
+			throw new Error("Не найден материал Стража");
+		}
+		const material = mesh.material.clone();
+		// Взвесь вокруг скульптуры рассеивает свет на дальнем плане. Ближняя кисть читается первой.
+		material.onBeforeCompile = shader => {
+			shader.uniforms.guardianBackdrop = backdrop;
+			shader.fragmentShader = shader.fragmentShader
+				.replace("#include <fog_pars_fragment>", "#include <fog_pars_fragment>\nuniform vec4 guardianBackdrop;")
+				.replace("#include <fog_fragment>", `
+					#include <fog_fragment>
+					#ifdef USE_FOG
+						float inclination = inverseTransformDirection(-vViewPosition, viewMatrix).y;
+						vec3 distantWater = guardianBackdrop.rgb * (.84 + .16 * smoothstep(-.4, .4, inclination));
+						vec3 veilingLight = mix(fogColor * .68, distantWater, guardianBackdrop.a);
+						float visibility = exp(-.15 * max(0., length(vViewPosition) - 17.5));
+						gl_FragColor.rgb = mix(veilingLight, gl_FragColor.rgb, visibility);
+					#endif
+				`);
+		};
+		mesh.material = material;
+		return { root, material };
+	}, [guardian, backdrop]);
+	useEffect(() => () => figure.material.dispose(), [figure]);
 	const guardianLightTarget = useMemo(() => {
 		const target = new Object3D();
 		target.position.set(48, -219, -102);
@@ -230,6 +181,8 @@ export function ExpeditionGreybox({ nativeProgress, active }: {
 	}, []);
 	const pathLightTarget = useMemo(() => new Object3D(), []);
 	const pathLight = useRef<SpotLight>(null);
+	const stoneFill = useRef<HemisphereLight>(null);
+	const guardianLight = useRef<SpotLight>(null);
 	const canyon = useRef<Group>(null);
 	const carving = useRef<Group>(null);
 	const voidZone = useRef<Group>(null);
@@ -240,8 +193,8 @@ export function ExpeditionGreybox({ nativeProgress, active }: {
 		Object.values(palette.geometries).forEach(geometry => geometry.dispose());
 	}, [palette]);
 	useFrame(({ camera }) => {
-		const elapsed = expeditionTime(nativeProgress.current);
-		const inExpedition = active && elapsed > 0;
+		const elapsed = elapsedRef.current;
+		const inExpedition = elapsed > 0;
 		if (canyon.current) canyon.current.visible = inExpedition && elapsed < 101;
 		if (carving.current) carving.current.visible = inExpedition && elapsed > 30 && elapsed < 113;
 		if (voidZone.current) voidZone.current.visible = inExpedition && elapsed > 92 && elapsed < 166;
@@ -259,10 +212,20 @@ export function ExpeditionGreybox({ nativeProgress, active }: {
 		if (pathLight.current && inExpedition && elapsed < 101) {
 			pathLight.current.position.copy(camera.position);
 			pathLight.current.position.y += .5;
-			const slabLight = 1 + .25 * Math.max(0, Math.min(1, (elapsed - 15) / 5, (45 - elapsed) / 5));
+			const slabLight = 1 + 1.25 * MathUtils.smoothstep(elapsed, 14, 23) * (1 - MathUtils.smoothstep(elapsed, 39, 49));
 			pathLight.current.intensity = 1150 * slabLight * Math.min(elapsed / 8, 1, Math.max(0, (62 - elapsed) / 17));
+			pathLight.current.distance = 47 + 28 * MathUtils.smoothstep(elapsed, 38, 48);
+			const handFocus = MathUtils.smoothstep(elapsed, 37, 43) * (1 - MathUtils.smoothstep(elapsed, 48, 57));
+			pathLight.current.angle = .69 - .34 * handFocus;
 			camera.getWorldDirection(pathLightTarget.position);
 			pathLightTarget.position.multiplyScalar(40).add(camera.position);
+		}
+		if (stoneFill.current) {
+			stoneFill.current.intensity = .34 * MathUtils.smoothstep(elapsed, 14, 23) * (1 - MathUtils.smoothstep(elapsed, 33, 41));
+		}
+		if (guardianLight.current) {
+			guardianLight.current.intensity = 1400 * MathUtils.smoothstep(elapsed, 39, 51) *
+				(1 - MathUtils.smoothstep(elapsed, 88, 104));
 		}
 	});
 
@@ -272,17 +235,20 @@ export function ExpeditionGreybox({ nativeProgress, active }: {
 		<group visible={false} ref={canyon}>
 			<primitive object={pathLightTarget} />
 			<spotLight ref={pathLight} target={pathLightTarget} color="#b4ccd2"
-				intensity={0} distance={90} angle={.69} penumbra={1} />
-			{descent.map(([position, scale, rotation], index) => (
-				<mesh key={index} position={position} scale={scale} rotation={rotation} geometry={geometries.stone} material={materials.wall} />
-			))}
-			{monoliths.map(([position, scale, rotation], index) => (
-				<mesh key={index} position={position} scale={scale} rotation={rotation} geometry={geometries.slab} material={materials.slab} />
-			))}
+				intensity={0} distance={90} angle={.69} penumbra={.83} />
+			<hemisphereLight ref={stoneFill} color="#8da2a9" groundColor="#20303a" intensity={0} />
+			<DescentRock />
+			<primitive object={monoliths.scene} />
+			<mesh name="Expedition monolith mark" position={markPosition} quaternion={markRotation}
+				scale={1.45} geometry={geometries.plane}>
+				<meshBasicMaterial map={mark} color={markTint} transparent opacity={.70} depthWrite={false} />
+			</mesh>
 		</group>
 		<group visible={false} ref={carving}>
 			<primitive object={guardianLightTarget} />
-			<Guardian palette={palette} target={guardianLightTarget} />
+			<primitive object={figure.root} position={expeditionLayout.guardian.base} />
+			<spotLight ref={guardianLight} position={[61, -187, -92]} target={guardianLightTarget}
+				color="#c7d7d2" intensity={0} distance={71} angle={.53} penumbra={1} />
 		</group>
 		<group visible={false} ref={voidZone}>
 			{distantForms.map(([position, scale, rotation], index) => (

@@ -28,8 +28,9 @@ import { ascentChapter, ascentPose, type AscentOrigin } from "./scene/camera/asc
 import { compileVisible, drawWarmFrame, finishUploads, warmShots } from "./scene/warmup";
 import { cameraPose } from "./scene/camera/route";
 import { expeditionCameraPose } from "./scene/camera/expedition";
-import { expeditionReading, expeditionStart, expeditionTime } from "./model/expedition";
-import { ExpeditionGreybox } from "./scene/weight-of-silence/Greybox";
+import { expeditionLookStrength, useExpeditionLook } from "./scene/camera/expedition-look";
+import { expeditionReading, expeditionTime } from "./model/expedition";
+import { ExpeditionGreybox, expeditionGuardianPath, expeditionMarkPath, expeditionMonolithsPath } from "./scene/weight-of-silence/Greybox";
 import { expeditionLayout } from "./scene/weight-of-silence/layout";
 import { Surface, type SurfaceState } from "./scene/Surface";
 import { legacyShaftFadeEnd, UnderIceShafts } from "./scene/environment/underIce";
@@ -49,15 +50,17 @@ import { wreckKeelPose } from "./scene/wreck/preview";
 
 const terrainMaps = [assetPath("/textures/firn.webp"), assetPath("/textures/cleavage.webp"), assetPath("/textures/shingle.webp")];
 const lightMapPath = assetPath("/textures/overcast-light.hdr");
-const packedModels = [buoyModelPath, iceModelPath, wreckHullPath, wreckMachineryPath, bridgeFittingsPath, riftFoundationPath, ...["coastal-shelf","wreck-exterior","wreck-interior"]
+const packedModels = [buoyModelPath, iceModelPath, wreckHullPath, wreckMachineryPath, bridgeFittingsPath, riftFoundationPath, riftDetailsPath,
+	expeditionMonolithsPath, expeditionGuardianPath, ...["coastal-shelf","wreck-exterior","wreck-interior"]
 	.map(name=>assetPath("/models/"+name+".glb")),
-	...(cinematicPreview ? [wreckPipesPath, riftDetailsPath] : [])];
+	...(cinematicPreview ? [wreckPipesPath] : [])];
 const faunaModels = [whaleLodPaths, fishLodPaths, gullLodPaths, jellyLodPaths, seabedFaunaLodPaths];
 const skyTexture = (small:boolean) => assetPath(small ? "/textures/polar-sky-2k.webp" : "/textures/polar-sky.webp");
 
 function fetchAssets(small:boolean) {
 	useLoader.preload(TextureLoader,terrainMaps);
 	useLoader.preload(TextureLoader,wreckCorrosionPath);
+	useLoader.preload(TextureLoader,expeditionMarkPath);
 	useLoader.preload(TextureLoader,skyTexture(small));
 	useLoader.preload(HDRLoader,lightMapPath);
 	for(const path of packedModels) useLoader.preload(MeshoptModelLoader,path);
@@ -66,6 +69,7 @@ function fetchAssets(small:boolean) {
 function clearAssets(){
 	useLoader.clear(TextureLoader,terrainMaps);
 	useLoader.clear(TextureLoader,wreckCorrosionPath);
+	useLoader.clear(TextureLoader,expeditionMarkPath);
 	useLoader.clear(TextureLoader,skyTexture(true));
 	useLoader.clear(TextureLoader,skyTexture(false));
 	useLoader.clear(HDRLoader,lightMapPath);
@@ -117,6 +121,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const controls=useRef({onFailure,onBootStage,onExpeditionDepth});
 	controls.current={onFailure,onBootStage,onExpeditionDepth};
 	const lastReading = useRef<string | null>("115 м");
+	const expeditionElapsed = useRef(0);
 	const work=useMemo(()=>({compiled:new Set<string>(),uploaded:new WeakSet<Object3D>(),started:-1,settled:-1,finished:false}),[]);
 	const owner=useRef<AbortController|null>(null);
 	const previousViewport=useMemo(()=>new Vector4(),[]);
@@ -159,6 +164,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		: MathUtils.smoothstep(position, 3.96, 4.54) * (1 - MathUtils.smoothstep(position, 5.12, 5.78));
 	const cabin = bridge ? MathUtils.smoothstep(position, 6, 7.5) : 0;
 	const expeditionSeconds = bridge ? 0 : expeditionTime(position);
+	const look = useExpeditionLook(expeditionSeconds > 0 && !warming && !fixture?.fixedTime);
 	const legacyLight = 1 - MathUtils.smoothstep(expeditionSeconds, 0, 29);
 	const riftLight = 1 - MathUtils.smoothstep(expeditionSeconds, 22, 34.5);
 	const legacyEnvironment = expeditionSeconds < 35;
@@ -214,7 +220,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		scene.fog=fog;
 		return ()=>{scene.fog=null;};
 	},[scene,fog]);
-	useFrame(({ camera }) => {
+	useFrame(({ camera }, delta) => {
 		if(water.current)water.current.visible=position<3.5;
 		if (!(camera instanceof PerspectiveCamera)) return;
 		const cameraPosition = warming ? position : nativeProgress.current;
@@ -231,7 +237,8 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			if(turnStart.current!==null)turn.current=skipIntro ? 1 : Math.min(1,(now-turnStart.current)/2400);
 		}
 		const rise=warming ? warmRise ?? null : ascent.current;
-		const seconds = !warming && rise === null && !bridge ? expeditionTime(cameraPosition) : 0;
+		const seconds = rise === null && !bridge ? expeditionTime(cameraPosition) : 0;
+		expeditionElapsed.current = seconds;
 		if(rise!==null){
 			const origin=warming ? warmOrigin : ascentOrigin.current;
 			nextFov=ascentPose(rise,origin,camera.aspect,camera.position,target);
@@ -272,6 +279,15 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			}
 		}
 		camera.lookAt(target);
+		if (!warming && seconds > 0 && !fixture?.fixedTime) {
+			const view = look.current;
+			const strength = expeditionLookStrength(seconds, view.reducedMotion);
+			const elapsed = Math.min(delta, .055);
+			view.yaw = MathUtils.damp(view.yaw, view.x, 6, elapsed);
+			view.pitch = MathUtils.damp(view.pitch, view.y, 6, elapsed);
+			camera.rotateY(-view.yaw * .057 * strength);
+			camera.rotateX(view.pitch * .035 * strength);
+		}
 		if (Math.abs(camera.fov - nextFov) > 0.005) {
 			camera.fov = nextFov;
 			camera.updateProjectionMatrix();
@@ -314,7 +330,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			const tint = expeditionSky.tint.copy(expeditionSky.stone).lerp(expeditionSky.void, intoVoid).lerp(expeditionSky.cave, cave);
 			backdrop.set(tint.x, tint.y, tint.z, MathUtils.smoothstep(seconds, 10, 40));
 			const reading = expeditionReading(seconds, depth, camera.position.y >= level);
-			if (lastReading.current !== reading) {
+			if (!warming && lastReading.current !== reading) {
 				lastReading.current = reading;
 				controls.current.onExpeditionDepth(reading);
 			}
@@ -403,7 +419,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 				target={shipCenter}
 				position={[-14, -24, 4]}
 				color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
-				intensity={2.1 - attenuation * .65 - 1.15 * shallows + whaleKey - .17 * whaleLight + 1.26 * wreckLight}
+				intensity={(2.1 - attenuation * .65 - 1.15 * shallows + whaleKey - .17 * whaleLight + 1.26 * wreckLight) * legacyLight}
 				castShadow
 				shadow-intensity={position > 2.65 ? 1 : 0}
 				shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
@@ -435,8 +451,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<Wreck position={position} bridge={bridge} time={uniforms.time} cinematicWater={uniforms.cinematicWater}
 				warming={warming || risingPosition!==null}/>
 			<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
-			{!warming && !liveBridge && livePosition >= expeditionStart &&
-				<ExpeditionGreybox nativeProgress={nativeProgress} active={risingPosition === null} />}
+			<ExpeditionGreybox elapsed={expeditionElapsed} backdrop={uniforms.expeditionBackdrop} />
 		</>
 	);
 }

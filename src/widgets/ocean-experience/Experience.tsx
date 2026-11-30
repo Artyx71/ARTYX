@@ -277,7 +277,8 @@ export default function Experience() {
 	}
 	return (
 		<main className={"dive scene-" + scene} data-boot={boot} data-locked={preparing || ascending} data-ascending={ascending}
-			data-chapter={"S" + scene} data-expedition={expedition === null ? undefined : expeditionCue(expedition)}>
+			data-chapter={"S" + scene} data-expedition={expedition === null ? undefined : expeditionCue(expedition)}
+			style={expedition === null ? undefined : { touchAction: "pan-y pinch-zoom" }}>
 			<div
 				className="stage"
 				style={
@@ -403,7 +404,10 @@ export default function Experience() {
 				</section>
 			))}
 			{expeditionAvailable && <div aria-hidden="true" style={{ height: `${expeditionTrackHeight}svh` }} />}
-			{(expedition === null || expeditionDepth !== null) && <footer aria-label="Глубиномер">
+			{(expedition === null || expeditionDepth !== null) && <footer aria-label="Глубиномер"
+				style={expedition !== null && expedition >= 64 && expedition < 70
+					? { opacity: (70 - expedition) / 6 }
+					: undefined}>
 				<span className="depth">
 					<i /> {ascending
 						? <span key="flight" ref={flightDepth} />
