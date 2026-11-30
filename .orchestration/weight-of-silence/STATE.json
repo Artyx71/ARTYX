@@ -4,20 +4,18 @@
   "release": "The Weight of Silence",
   "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-04",
-  "currentTask": "WS-04-001",
+  "currentPhase": "WS-05",
+  "currentTask": "WS-05-001",
   "acceptedPhases": [
     "WS-00",
     "WS-01",
     "WS-02",
-    "WS-03"
+    "WS-03",
+    "WS-04"
   ],
-  "lastAcceptedCommit": "d906b99ed6dcd8223161ad491f48d747d102b928",
+  "lastAcceptedCommit": "fa32abe2d9e95db9705b0eb64a09a4f9a2197aa4",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
-  "activeAgents": [
-    "hf-graphics-engineer",
-    "hf-audio-engineer"
-  ],
+  "activeAgents": [],
   "blockers": [],
-  "nextAction": "В WS-04 исправить читаемость ранних дальних форм на 95–125 с по V07 и подтвердить результат в обоих форматах. Продолжается подготовка рабочего стола и звука."
+  "nextAction": "В WS-05 проверить посадку рабочего места, тетрадь, отражение и совпадение проекции живого рабочего стола с четырьмя углами ноутбука в V11–V12."
 }

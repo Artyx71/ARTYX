@@ -300,7 +300,7 @@
       "title": "Поставить Бездну и невозможную поверхность",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 2,
       "maxAttempts": 3,
       "required": true,
@@ -348,9 +348,17 @@
       "evidence": [
         "review/WS-04/independent-d906b99.md",
         "review/WS-03/candidate-d906b99/desktop/manifest.json",
-        "review/WS-03/candidate-d906b99/portrait/manifest.json"
+        "review/WS-03/candidate-d906b99/portrait/manifest.json",
+        "review/WS-04/independent-early-forms.md",
+        "review/WS-04/early-forms/candidate.patch",
+        "review/WS-04/early-forms/source.sha256",
+        "review/WS-04/early-forms/candidate/capture.json",
+        "review/WS-04/early-forms/comparison.json",
+        "review/WS-04/early-forms/build.log",
+        "review/WS-04/early-forms/check-isolated.log",
+        "review/WS-04/early-forms/expedition-e2e.log"
       ],
-      "resultingCommit": null
+      "resultingCommit": "fa32abe2d9e95db9705b0eb64a09a4f9a2197aa4"
     },
     {
       "id": "WS-05-001",
@@ -358,8 +366,8 @@
       "title": "Собрать Quiet Beyond и рабочее место",
       "role": "hf-asset-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Посадить рабочее место на каменный островок, поставить лампу, зеркальную воду и экран уже открытого ноутбука.",
@@ -400,7 +408,9 @@
         "artyx-visual-review"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
+      "evidence": [
+        "review/WS-05/integration/"
+      ],
       "resultingCommit": null
     },
     {
