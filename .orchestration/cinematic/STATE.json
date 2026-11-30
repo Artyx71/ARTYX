@@ -4,8 +4,8 @@
   "release": "Cinematic Edition",
   "status": "running",
   "branch": "feat/cinematic-edition",
-  "currentPhase": "CR-08",
-  "currentTask": "CR-08-001",
+  "currentPhase": "CR-10",
+  "currentTask": "CR-10-001",
   "acceptedPhases": [
     "CR-00",
     "CR-01",
@@ -14,16 +14,13 @@
     "CR-04",
     "CR-05",
     "CR-06",
-    "CR-07"
+    "CR-07",
+    "CR-08",
+    "CR-09"
   ],
-  "lastAcceptedCommit": "6b2320e204790e804f6d096e0bd6acf3c9667914",
+  "lastAcceptedCommit": "773e6aa74de4e1fafb9cbb6e45530792e0ec0498",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
-  "activeAgents": [
-    "hf-art-director",
-    "hf-reviewer"
-  ],
-  "blockers": [
-    "CR-08-DESKTOP-GPU"
-  ],
-  "nextAction": "Снять эффект однократного снижения DPR, проверить кадры и выпуск на точной сборке."
+  "activeAgents": [],
+  "blockers": [],
+  "nextAction": "Собрать showreel из точного прохода 773e6aa, проверить статический экспорт /ARTYX и подготовить локальный архив."
 }

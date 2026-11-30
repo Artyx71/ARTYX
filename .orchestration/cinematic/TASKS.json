@@ -581,7 +581,7 @@
       "title": "Измерить и довести Balanced и Cinematic на целевых GPU.",
       "role": "hf-performance-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 2,
       "maxAttempts": 4,
       "required": true,
@@ -614,11 +614,10 @@
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
       "evidence": [
         "docs/cinematic/CR08_PROFILE.md",
-        "review/CR-08/control",
-        "review/CR-08/profile",
-        "review/CR-08/gpu-frequencies.log"
+        "review/CR-09/profile/desktop-profile.json",
+        "review/CR-09/profile/portrait-profile.json"
       ],
-      "resultingCommit": "6b2320e204790e804f6d096e0bd6acf3c9667914"
+      "resultingCommit": "773e6aa74de4e1fafb9cbb6e45530792e0ec0498"
     },
     {
       "id": "CR-09-001",
@@ -626,8 +625,8 @@
       "title": "Провести независимую визуальную и инженерную приёмку выпуска.",
       "role": "hf-reviewer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 4,
       "required": true,
       "objective": "Провести независимую визуальную и инженерную приёмку выпуска.",
@@ -656,8 +655,13 @@
         "artyx-visual-review"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/CR-09/art-direction.md",
+        "review/CR-09/engineering.md",
+        "review/CR-09/desktop/manifest.json",
+        "review/CR-09/portrait/manifest.json"
+      ],
+      "resultingCommit": "773e6aa74de4e1fafb9cbb6e45530792e0ec0498"
     },
     {
       "id": "CR-10-001",
@@ -665,8 +669,8 @@
       "title": "Проверить локальный выпуск и подготовить комплект материалов.",
       "role": "hf-qa-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "maxAttempts": 4,
       "required": true,
       "objective": "Проверить локальный выпуск и подготовить комплект материалов.",
