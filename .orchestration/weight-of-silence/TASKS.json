@@ -230,7 +230,7 @@
       "role": "hf-graphics-engineer",
       "priority": 1,
       "status": "in_progress",
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 3,
       "required": true,
       "objective": "Довести кромку спуска, масштаб, свет, геометрию, фактуру и постановку встречи до браузерной приёмки.",
@@ -279,7 +279,11 @@
         "review/WS-03/browser-production-draft/desktop/manifest.json",
         "review/WS-03/browser-production-draft/portrait/manifest.json",
         "review/WS-03/browser-production-draft/handoff.json",
-        "review/WS-03/browser-production-draft/preview-43783.json"
+        "review/WS-03/browser-production-draft/preview-43783.json",
+        "review/WS-03/candidate-64974de/desktop/manifest.json",
+        "review/WS-03/candidate-64974de/portrait/manifest.json",
+        "review/WS-03/candidate-64974de/e2e.log",
+        "review/WS-03/independent-64974de.md"
       ],
       "resultingCommit": null
     },

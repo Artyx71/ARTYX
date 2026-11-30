@@ -14,8 +14,9 @@
   "lastAcceptedCommit": "ea290f92ff92687fba3f2b6a3c43c9d4e21e444b",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
   "activeAgents": [
-    "blender_assets"
+    "hf-asset-engineer",
+    "hf-frontend-engineer"
   ],
   "blockers": [],
-  "nextAction": "Доснять проход к кисти и стык 115 м на сборке WS-03, проверить силуэт лица и провести независимую художественную приёмку. Дальние формы WS-04 готовятся отдельно."
+  "nextAction": "Исправить форму и карту нормалей Стража по независимому ревью 64974de, подтвердить общий план на 51,5 с. Параллельно готовятся сцена WS-04 и оболочка ARTYX OS."
 }
