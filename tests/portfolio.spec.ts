@@ -1,0 +1,49 @@
+import { test, expect } from "@playwright/test";
+
+test("Локализованные страницы открываются по прямым адресам и сохраняют язык документа", async ({ page }) => {
+	for (const [path, lang, title] of [
+		["/work", "ru", "Работы — ARTYX"],
+		["/work/artyx", "ru", "ARTYX — технический кейс"],
+		["/resume", "ru", "Резюме — Андрей Габараев"],
+		["/en/work", "en", "Work — ARTYX"],
+		["/en/work/artyx", "en", "ARTYX — technical case"],
+		["/en/resume", "en", "Résumé — Andrey Gabaraev"],
+	] as const) {
+		await page.goto(path);
+		await expect(page.locator("html")).toHaveAttribute("lang", lang);
+		await expect(page).toHaveTitle(title);
+	}
+});
+
+test("Список работ сохраняет исходные внешние ссылки и доступные локальные описания", async ({ page }) => {
+	await page.goto("/work");
+	await expect(page.locator(".works > ul > li > a")).toHaveCount(3);
+	await page.screenshot({ path: "review/HF-11/frontend/work-ru-desktop.png", fullPage: true });
+	expect(await page.locator(".works > ul > li > a").evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual([
+		"https://github.com/Artyx71/livestylesync",
+		"https://github.com/Artyx71/DomVisDiff",
+		"https://github.com/Artyx71/vim-odyssey",
+	]);
+	const details = page.getByRole("navigation", { name: "Подробные описания проектов" });
+	await details.getByRole("link", { name: /LiveStyleSync/ }).focus();
+	await expect(details.getByRole("link", { name: /LiveStyleSync/ })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/work\/livestylesync$/);
+});
+
+test("Портретная страница кейса открывает видео по запросу пользователя", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const videoRequests: string[] = [];
+	page.on("request", (request) => {
+		if (request.url().endsWith("artyx-showreel.mp4")) videoRequests.push(request.url());
+	});
+	await page.goto("/work/artyx");
+	await page.screenshot({ path: "review/HF-11/frontend/case-ru-portrait.png", fullPage: true });
+	const video = page.locator("video");
+	await expect(video).toHaveAttribute("preload", "none");
+	await expect(video).toHaveAttribute("controls");
+	await expect(video).toHaveAttribute("playsinline");
+	await expect(video).toHaveAttribute("aria-describedby", "showreel-description");
+	await expect(page.getByText(/поверхность, горбача, рубку, разлом и оба всплытия/)).toBeVisible();
+	expect(videoRequests).toEqual([]);
+});

@@ -264,7 +264,135 @@ dialog .copy {
 .works p {
 	color: #b5cbcf;
 }
+.portfolio {
+	max-width: 920px;
+	padding-top: max(5vh, 28px);
+}
+.portfolio-nav,
+.portfolio-internal {
+	position: static;
+	left: auto;
+	right: auto;
+	top: auto;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 8px 22px;
+	font-size: 14px;
+	text-shadow: none;
+}
+.portfolio-nav {
+	margin-bottom: 7vh;
+}
+.portfolio-internal {
+	justify-content: flex-start;
+	margin: 12px 0 36px;
+}
+.portfolio-nav a,
+.portfolio-internal a {
+	min-height: 44px;
+	display: inline-flex;
+	align-items: center;
+	text-decoration: underline;
+	text-decoration-color: #78959a;
+	text-underline-offset: 4px;
+}
+.portfolio-back {
+	margin-bottom: 32px;
+}
+.portfolio-contacts {
+	position: static;
+	left: auto;
+	right: auto;
+	bottom: auto;
+	color: inherit;
+	display: block;
+	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+	border-top: 1px solid #49656a;
+	padding-top: 20px;
+	margin-top: 64px;
+}
+.portfolio-contacts h2 {
+	margin-bottom: 12px;
+}
+.portfolio-contacts li {
+	padding: 6px 0;
+}
+.portfolio-contacts a {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+.portfolio-lede {
+	max-width: 70ch;
+	font-size: clamp(18px, 2.2vw, 24px);
+	line-height: 1.55;
+}
+.portfolio h2 {
+	font-size: clamp(21px, 3vw, 30px);
+	font-weight: 400;
+}
+.portfolio section {
+	margin: 46px 0;
+}
+.portfolio section p,
+.portfolio section li,
+.portfolio > p {
+	max-width: 75ch;
+	font-size: 17px;
+	line-height: 1.7;
+}
+.portfolio section ul {
+	padding-left: 1.35em;
+}
+.portfolio-feature {
+	border-top: 1px solid #49656a;
+	padding-top: 8px;
+}
+.portfolio-showreel video {
+	display: block;
+	width: 100%;
+	max-height: min(70vh, 680px);
+	background: #020d11;
+	border: 1px solid #49656a;
+}
+.portfolio-showreel p {
+	margin-bottom: 20px;
+}
+@media print {
+	html,
+	body {
+		background: #fff;
+		color: #111;
+	}
+	.portfolio-nav,
+	.portfolio-back {
+		display: none;
+	}
+	.works {
+		max-width: none;
+		padding: 0;
+	}
+	.works p {
+		color: #222;
+	}
+	.works a {
+		color: #111;
+		text-decoration: underline;
+	}
+}
 @media (max-width: 640px) {
+	.portfolio {
+		padding: 24px 7vw 9vh;
+	}
+	.portfolio-nav {
+		justify-content: flex-start;
+		margin-bottom: 4vh;
+		gap: 4px 16px;
+	}
+	.portfolio section {
+		margin: 34px 0;
+	}
 	header {
 		height: 66px;
 	}
