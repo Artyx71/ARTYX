@@ -1,0 +1,12 @@
+{
+  "phase": "AR-00",
+  "status": "verified",
+  "input": "4a14e379970847d9538a4fbe077645922564ec66",
+  "baseline": "6f67571ac62764dcc6790de3a1cefbb60d8867d5",
+  "evidence": [
+    "docs/asset-redesign/AUDIT.md",
+    "review/CR-09/desktop/manifest.json",
+    "review/asset-redesign/final/manifest.json"
+  ],
+  "independentReview": "Исполнитель rift сверил деревья src, public и tests, BUILD_ID, 20 кадров обеих веток и параметры сравнительных кадров. Парный визуальный аудит подтверждён на 1280×720. Портретный парный проход отнесён к финальной проверке."
+}
