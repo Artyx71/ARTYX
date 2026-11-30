@@ -185,7 +185,7 @@ void main(){
  float cinema=max(cinematicWater.x,cinematicWater.y)*immersion;
  if(cinema>0.){
    float deep=step(cinematicWater.x,cinematicWater.y);
-   vec3 faceNormal=normalize(mix(n,normalize(smoothNormal),.87));
+   vec3 faceNormal=normalize(mix(n,normalize(smoothNormal),.63));
    vec3 toEye=normalize(cameraPosition-p);
    vec3 sunDirection=normalize(vec3(.54,.61,-.63));
    float facet=max(0.,dot(faceNormal,sunDirection));
@@ -201,6 +201,7 @@ void main(){
    vec3 incident=cinemaIncident(p+faceNormal*.12,deep);
    float exposed=cinemaSunVisibility(p+faceNormal*.12);
    vec3 iceTint=mix(vec3(.24,.36,.42),vec3(.68,.73,.75),bubbleLayer);
+   iceTint*=.78+.22*folds+.11*chips-.08*line-.09*rift;
    vec3 diffuse=iceTint*(.13+.79*facet)*(.31+.69*exposed);
    vec3 scattering=vec3(.21,.34,.38)*(1.-transmittance)*(.25+.48*bubbleLayer);
    vec3 through=transmittance*vec3(.47,.65,.71)*(.13+.69*backLight+.34*edge);
@@ -211,6 +212,7 @@ void main(){
    vec3 surfaceLight=(diffuse+scattering+through)*incident;
    surfaceLight+=vec3(.41,.52,.55)*gloss*fresnel*exposed;
    surfaceLight+=vec3(.036,.077,.091)*(.29+.71*bubbleLayer)*exp(-depth*.024);
+   surfaceLight+=vec3(.019,.039,.043)*clearLayer*(.33+.67*transmittance);
    surfaceLight*=1.-.15*breakLine;
    gl_FragColor.rgb=mix(gl_FragColor.rgb,cinemaDisplay(cinemaView(surfaceLight,p,deep)),cinema);
  }
@@ -283,7 +285,7 @@ void main(){
  }
  if(cinematicWater.y>0.){
    vec3 rockRadiance=col*col*(1.6+.6*l);
-   vec3 indirect=vec3(.16,.20,.22);
+   vec3 indirect=vec3(.42,.46,.48);
    rockRadiance*=indirect+cinemaIncident(world+n*.14,1.)*(.22+.78*l);
    vec3 submerged=cinemaDisplay(cinemaView(rockRadiance,world,1.));
    gl_FragColor.rgb=mix(gl_FragColor.rgb,submerged,cinematicWater.y);

@@ -27,7 +27,7 @@ import { ascentChapter, ascentPose, type AscentOrigin } from "./scene/camera/asc
 import { compileVisible, drawWarmFrame, finishUploads, warmShots } from "./scene/warmup";
 import { cameraPose } from "./scene/camera/route";
 import { Surface, type SurfaceState } from "./scene/Surface";
-import { UnderIceShafts } from "./scene/environment/underIce";
+import { legacyShaftFadeEnd, UnderIceShafts } from "./scene/environment/underIce";
 import { updateCinematicVolume } from "./scene/environment/cinematic-water";
 import { CinematicParticles } from "./scene/environment/CinematicParticles";
 import { Rift } from "./scene/environment/Rift";
@@ -303,9 +303,9 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<directionalLight ref={shelfSun} target={shelfTarget} position={[33,29,-42]}
 				color="#b4e9f1" intensity={2.65 * shallows + 1.25 * whaleLight} castShadow
 				shadow-mapSize={balanced ? [1024,1024] : [2048,2048]}
-				shadow-camera-left={-35} shadow-camera-right={35}
-				shadow-camera-top={32} shadow-camera-bottom={-32}
-				shadow-camera-near={1} shadow-camera-far={118} shadow-normalBias={.045} shadow-bias={-.00018}
+				shadow-camera-left={-49} shadow-camera-right={49}
+				shadow-camera-top={37} shadow-camera-bottom={-62}
+				shadow-camera-near={1} shadow-camera-far={150} shadow-normalBias={.045} shadow-bias={-.00018}
 			/>
 			<primitive object={shipCenter} />
 			<directionalLight
@@ -332,7 +332,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<Environment uniforms={uniforms} balanced={balanced} reflection={reflection} />
 			<group visible={position<2.5}><DriftIce uniforms={uniforms} /></group>
 			<group visible={position>2.6}><CoastalShelf water={uniforms.cinematicWater} /></group>
-			<group visible={position>3.15 && position<5.75 && wreckLight<.71}>
+			<group visible={position>3.15 && position<5.75 && wreckLight<legacyShaftFadeEnd}>
 				<UnderIceShafts time={time} cinematicWater={uniforms.cinematicWater} />
 			</group>
 			<CinematicParticles balanced={balanced} water={uniforms.cinematicWater} visible={whaleLight+wreckLight>.01} />

@@ -3,6 +3,8 @@ import { AdditiveBlending, DoubleSide } from "three";
 import { useClockUniform } from "./optics";
 import type { CinematicWater } from "./cinematic-water";
 
+export const legacyShaftFadeEnd = .7;
+
 // Два просвета между льдинами проецируют наклонные полосы на взвесь, лёд и грунт.
 export const underIceLight = `
 float iceOpening(vec3 p,float t) {
@@ -35,7 +37,7 @@ void main() {
   const vec3 lightRay=normalize(vec3(.41,-1.,.24));
   float viewCosine=dot(lightRay,toCamera)/max(.001,cameraDistance);
   float scattering=mix(.65,1.20,smoothstep(-.20,.82,viewCosine));
-  float legacy=1.-smoothstep(.02,.71,cinematicWater.y);
+  float legacy=1.-smoothstep(.02,${legacyShaftFadeEnd},cinematicWater.y);
   gl_FragColor=vec4(mix(vec3(.11,.51,.62),vec3(.37,.78,.77),blend),.19*blend*scattering*legacy);
 }`;
 

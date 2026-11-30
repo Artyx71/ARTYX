@@ -67,7 +67,7 @@ float cinemaSunVisibility(vec3 point) {
 }
 
 vec3 cinemaLightExtinction(float deep) {
-  return mix(vec3(.063,.032,.024),vec3(.050,.026,.017),deep);
+  return mix(vec3(.063,.032,.024),vec3(.031,.025,.020),deep);
 }
 
 float cinemaSurfaceFocus(vec3 point) {
@@ -117,30 +117,34 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
   float span=min(80.,cinemaUnderwaterLength(ray,metres));
   float stride=span/cinemaLightState.y;
   vec3 delta=ray*stride;
-  // Срединная квадратура, ограниченная видимой поверхностью и пересечением ватерлинии.
-  vec3 point=cameraPosition+delta*.5;
+  // Стабильный сдвиг выборок в пределах пикселя скрывает ступени дальних теней.
+  float pixelPhase=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  float start=mix(.13,.87,pixelPhase);
+  vec3 point=cameraPosition+delta*start;
   vec3 shadow=(cinemaLightMatrix*vec4(point,1.)).xyz;
   vec3 shadowStep=(cinemaLightMatrix*vec4(delta,0.)).xyz;
   vec3 pathExtinction=mix(vec3(.049,.026,.022),vec3(.049,.022,.018),deep);
   vec3 pathToSurface=cinemaLightExtinction(deep)/max(.3,cinemaLightDirection.y);
-  vec3 transmission=exp(-pathExtinction*(stride*.5)+pathToSurface*min(point.y,0.));
+  vec3 transmission=exp(-pathExtinction*(stride*start)+pathToSurface*min(point.y,0.));
   vec3 stepTransmission=exp(-pathExtinction*stride+pathToSurface*delta.y);
   vec3 integral=vec3(0.);
   for(int i=0;i<5;i++){
     if(float(i)>=cinemaLightState.y) break;
     float incident=cinemaLightVisibility(shadow)*cinemaSurfaceFocus(point);
-    integral+=transmission*incident;
+    // В верхнем слое меньше взвеси. Крутые лучи постепенно входят в более мутную воду.
+    float localDensity=mix(.47+.53*smoothstep(7.,20.,-point.y),1.,deep);
+    integral+=transmission*(incident*localDensity);
     point+=delta;
     shadow+=shadowStep;
     transmission*=stepTransmission;
   }
   // Фазовая функция Хеньи — Гринстейна с ограниченной анизотропией.
-  const float g=.55;
+  float g=mix(.55,.39,deep);
   float phase=(1.-g*g)/pow(1.+g*g-2.*g*dot(ray,cinemaLightDirection),1.5);
-  vec3 scatterColour=mix(vec3(.0026,.0049,.0064),vec3(.0031,.0061,.0085),deep);
-  vec3 ambience=mix(vec3(.0038,.012,.021),vec3(.005,.014,.023),deep);
+  vec3 scatterColour=mix(vec3(.0026,.0049,.0064),vec3(.0029,.0036,.0042),deep);
+  vec3 ambience=mix(vec3(.0038,.012,.021),vec3(.010,.019,.026),deep);
   vec3 broadFill=ambience*(1.-exp(-pathExtinction*metres));
-  return broadFill+scatterColour*integral*stride*(.29+.71*phase);
+  return broadFill+scatterColour*integral*stride*mix(.29+.71*phase,.39+.43*phase,deep);
 }
 
 vec3 cinemaVeil(vec3 direction, float deep) {

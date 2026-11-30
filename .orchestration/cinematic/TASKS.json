@@ -101,7 +101,7 @@
       "role": "hf-graphics-engineer",
       "priority": 1,
       "status": "in_progress",
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "required": true,
       "objective": "Проверить перекрытие объёмного света, оптику и форму льда, кожу, контактные тени, планы и масштаб судна в двух эталонах.",

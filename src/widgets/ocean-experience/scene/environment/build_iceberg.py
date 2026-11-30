@@ -59,7 +59,9 @@ def ice_point(a, h):
                 ledge -= .038 * math.exp(-((h + 18.3 - 3.2 * math.cos(direction * 1.8)) / 2.6) ** 2)
                 faceted = min(faceted, (distance + slope * (h + 10.) + ledge) / facing)
         target = max(.40, faceted) * w
-        r += submerged * (min(r, target) - r)
+        # Ограниченный откол сохраняет массу, закрывающую дальний оборот горбача.
+        # Широкая плоскость меняет мезорельеф в пределах прежнего силуэта.
+        r += .12 * submerged * (min(r, target) - r)
     exposed = max(h, 0)
     x = 17.5 * r * math.cos(a) + .24 * exposed
     z = 11.8 * r * math.sin(a) - .19 * exposed
@@ -69,7 +71,7 @@ def ice_point(a, h):
     deep_guard = submerged * max(0., min(1., (h + 40.) / 3.))
     broad_layer = h + min(1., w * 3) * (.71 * math.sin(2. * a - .6)
                                      + .31 * math.cos(3. * a + .11 * h))
-    y += deep_guard * (broad_layer - y)
+    y += .12 * deep_guard * (broad_layer - y)
     y += exposed * w * (.37 * math.cos(a - 1.9) + .19 * math.sin(3 * a + .3))
     # Край откола образует почти вертикальную стенку; на гребне сохраняются отдельные зубцы льда.
     lip_height = min(1, max(0, (h - 4) / 8))
