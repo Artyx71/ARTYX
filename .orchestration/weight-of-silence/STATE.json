@@ -4,8 +4,8 @@
   "release": "The Weight of Silence",
   "status": "running",
   "branch": "feat/the-weight-of-silence",
-  "currentPhase": "WS-07",
-  "currentTask": "WS-07-001",
+  "currentPhase": "WS-09",
+  "currentTask": "WS-09-001",
   "acceptedPhases": [
     "WS-00",
     "WS-01",
@@ -13,11 +13,13 @@
     "WS-03",
     "WS-04",
     "WS-05",
-    "WS-06"
+    "WS-06",
+    "WS-07",
+    "WS-08"
   ],
-  "lastAcceptedCommit": "811680f5292243ba9f4f967faac0f68a31e57e3e",
+  "lastAcceptedCommit": "9a8ac6e713bf6f3ce03e10e5f251dd23103eff47",
   "baselineCommit": "095d2494697b9c931393fccda224609d3a3296ca",
   "activeAgents": [],
   "blockers": [],
-  "nextAction": "В WS-07 перепроверить повторное открытие адресного GitHub-проекта из Finder и принять шесть приложений портфолио, затем проверить системные приложения на интегрированной сборке."
+  "nextAction": "Принять три модели Research Lab по численным тестам, Canvas и сбросу по seed."
 }

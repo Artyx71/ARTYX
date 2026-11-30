@@ -488,7 +488,7 @@
       "title": "Подключить приложения портфолио",
       "role": "hf-frontend-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 2,
       "maxAttempts": 3,
       "required": true,
@@ -526,9 +526,13 @@
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
       "evidence": [
         "review/WS-07/independent-811680f.md",
-        "review/WS-07/desktop-qa/811680f/playwright.log"
+        "review/WS-07/desktop-qa/811680f/playwright.log",
+        "review/WS-07/independent-817db69.md",
+        "review/WS-07/desktop-qa/817db69/production-six.log",
+        "review/WS-07/desktop-qa/817db69/github-finder-request-probe.json",
+        "docs/weight-of-silence/APP_CONTRACTS.md"
       ],
-      "resultingCommit": null
+      "resultingCommit": "817db69063fca676ed07c735be1e0c77835b6f6f"
     },
     {
       "id": "WS-08-001",
@@ -536,8 +540,8 @@
       "title": "Подключить системные приложения",
       "role": "hf-audio-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Связать Music, Settings и System Monitor с реальными аудио, настройками и измерениями приложения.",
@@ -574,8 +578,13 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/WS-08/independent-9a8ac6e.md",
+        "review/WS-08/candidate-9a8ac6e/offline-music.json",
+        "review/WS-08/candidate-9a8ac6e/quality.json",
+        "review/WS-07/desktop-qa/817db69/final-playwright.log"
+      ],
+      "resultingCommit": "9a8ac6e713bf6f3ce03e10e5f251dd23103eff47"
     },
     {
       "id": "WS-09-001",
@@ -583,8 +592,8 @@
       "title": "Реализовать три эксперимента Research Lab",
       "role": "hf-simulation-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "maxAttempts": 3,
       "required": true,
       "objective": "Переиспользовать проверяемые части волн, оптики и стаи или документировать отличия учебных моделей.",
@@ -623,7 +632,9 @@
         "artyx-regression"
       ],
       "stopCondition": "Интегрированный результат и доказательства готовы к независимой проверке либо зафиксирован конкретный блокер.",
-      "evidence": [],
+      "evidence": [
+        "review/WS-09/browser/research-lab-contract.json"
+      ],
       "resultingCommit": null
     },
     {
