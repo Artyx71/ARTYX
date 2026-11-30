@@ -22,6 +22,8 @@ const cases = [
 const profileViewport = process.env.ARTYX_HF_PROFILE_VIEW;
 assert(!profileViewport || cases.some(config => config.id === profileViewport), "Размер профиля: desktop или portrait");
 const configuredCases = profileViewport ? cases.filter(config => config.id === profileViewport) : cases;
+const pinnedDpr = process.env.ARTYX_HF_PROFILE_DPR ? Number(process.env.ARTYX_HF_PROFILE_DPR) : null;
+assert(pinnedDpr === null || pinnedDpr >= .5 && pinnedDpr <= 2, "DPR профиля должен быть от 0,5 до 2");
 const shots = [
 	["surface", "0.000b"], ["waterline", "1.000b"], ["whale", "2.000b"], ["school", "3.000b"],
 	["depth", "4.000b"], ["wreck", "5.000b", "vessel"], ["hatch", "6.000b", "interior"],
@@ -63,7 +65,7 @@ async function systemSetting(path) {
 	return readFile(path, "utf8").then((value) => value.trim(), () => null);
 }
 
-function installProbe(profile) {
+function installProbe({ profile, pinnedDpr }) {
 	const probe = window.hfPerf = { boot: {}, warmShots: [], filmFrames: [], compileCalls: [], warmDraws: [], renderers: 0 };
 	const mark = (field) => probe.boot[field] ??= performance.now();
 	const syncObjects = new WeakSet();
@@ -121,6 +123,11 @@ function installProbe(profile) {
 		if (!detail.isWebGLRenderer) return;
 		probe.renderer = detail;
 		probe.renderers++;
+		if (pinnedDpr !== null) {
+			const setPixelRatio = detail.setPixelRatio.bind(detail);
+			detail.setPixelRatio = () => setPixelRatio(pinnedDpr);
+			detail.setPixelRatio(pinnedDpr);
+		}
 		if (!profile) return;
 		const gl = detail.getContext();
 		const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2");
@@ -540,7 +547,7 @@ async function measure(browser, metadata, config) {
 	const data = { ...metadata, config, mode, scenarioStartedAt: new Date().toISOString(), beforeTemperature: await temperatures(),
 		requests: network.requests, errors, shots: {}, cycles: [] };
 	try {
-		await page.addInitScript(installProbe, mode === "profile");
+		await page.addInitScript(installProbe, { profile: mode === "profile", pinnedDpr });
 		await page.goto(url.href, { waitUntil: "domcontentloaded" });
 		data.cold = await waitReady(page);
 		data.webgl = await hardware(page);
@@ -639,7 +646,7 @@ async function launch(configs) {
 			cpuGovernor: await systemSetting("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
 			cpusOnline: await systemSetting("/sys/devices/system/cpu/online"),
 			acOnline: await systemSetting("/sys/class/power_supply/ADP1/online"),
-			headless: true, deviceScaleFactor: 1, cacheDisabled: false, network: "loopback", gpu,
+			headless: true, deviceScaleFactor: 1, pinnedDpr, cacheDisabled: false, network: "loopback", gpu,
 		};
 		for (const config of configs) await measure(browser, metadata, config);
 	} finally {
