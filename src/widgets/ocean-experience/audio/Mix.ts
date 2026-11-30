@@ -1,6 +1,9 @@
 import { Euler, Vector3 } from "three";
 import { cameraPose } from "../scene/camera/route";
 import { prepareAudio } from "./assets";
+import { ExpeditionAudio, type AudioPreferences } from "./expedition";
+import { expeditionTime } from "../model/expedition";
+import { expeditionCameraPose } from "../scene/camera/expedition";
 import { ascentPose } from "../scene/camera/ascent";
 import type { AscentOrigin } from "../model/ascent";
 
@@ -12,6 +15,13 @@ const screen = new Vector3(-0.87, 1.35, -2.65).applyEuler(new Euler(0.16, 0, -0.
 export class Mix {
 	private ctx = new AudioContext();
 	private master = this.ctx.createGain();
+	private legacy = this.ctx.createGain();
+	private legacyMusic = this.ctx.createGain();
+	private legacyEffects = this.ctx.createGain();
+	private expedition = new ExpeditionAudio(this.ctx, this.master);
+	private desktop = false;
+	private legacyTarget = -1;
+	private audioPreferences: AudioPreferences = { master: 1, music: 1, effects: 1, muted: false };
 	private filter = this.ctx.createBiquadFilter();
 	private windLevel = this.ctx.createGain();
 	private crtLevel = this.ctx.createGain();
@@ -39,6 +49,9 @@ export class Mix {
 		const limiter = this.ctx.createDynamicsCompressor();
 		this.master.gain.value = 0;
 		this.master.connect(limiter).connect(this.ctx.destination);
+		this.legacy.connect(this.master);
+		this.legacyMusic.connect(this.legacy);
+		this.legacyEffects.connect(this.legacy);
 		for (let channel = 0; channel < this.noise.numberOfChannels; channel++) {
 			let previous = 0;
 			const samples = this.noise.getChannelData(channel);
@@ -51,7 +64,7 @@ export class Mix {
 		current.playbackRate.value = 0.49;
 		const submerged = this.ctx.createBiquadFilter();
 		submerged.frequency.value = 440;
-		current.connect(submerged).connect(this.deep).connect(this.master);
+		current.connect(submerged).connect(this.deep).connect(this.legacyEffects);
 		current.start(0, 0.8);
 		this.sources.push(current);
 		const wind = this.ctx.createBufferSource();
@@ -68,7 +81,7 @@ export class Mix {
 		wind.start();
 		this.sources.push(wind);
 		this.filter.type = "lowpass";
-		this.filter.connect(this.surface).connect(this.master);
+		this.filter.connect(this.surface).connect(this.legacyEffects);
 		const hum = this.ctx.createOscillator();
 		hum.type = "sine";
 		hum.frequency.value = 102;
@@ -76,7 +89,7 @@ export class Mix {
 		emitter.setPosition(screen.x,screen.y,screen.z);
 		emitter.refDistance=2;
 		this.crtLevel.gain.value=0;
-		hum.connect(this.crtLevel).connect(emitter).connect(this.master);
+		hum.connect(this.crtLevel).connect(emitter).connect(this.legacyEffects);
 		hum.start();
 		this.sources.push(hum);
 		this.under = position >= 1;
@@ -92,11 +105,12 @@ export class Mix {
 				source.buffer = buffer;
 				source.loop = true;
 				if (index === this.stems.length) source.connect(this.filter);
-				else source.connect(this.stems[index]).connect(this.master);
+				else source.connect(this.stems[index]).connect(this.legacyMusic);
 				source.start(start);
 				this.sources.push(source);
 			});
 		});
+		this.load = Promise.all([this.load, this.expedition.ready]).then(() => undefined);
 		window.addEventListener("artyx:fauna", this.fauna);
 		window.addEventListener("artyx:wind",this.wind);
 		window.addEventListener("artyx:cable",this.cable);
@@ -159,7 +173,7 @@ export class Mix {
 		space.positionY.value = point.y;
 		space.positionZ.value = point.z;
 		level.gain.value = volume;
-		source.connect(level).connect(space).connect(this.master);
+		source.connect(level).connect(space).connect(this.legacyEffects);
 		const release = () => {
 			if (!this.voices.delete(voice)) return;
 			source.disconnect();
@@ -187,7 +201,7 @@ export class Mix {
 		const now = this.ctx.currentTime;
 		env.gain.setValueAtTime(volume, now);
 		env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-		source.connect(filter).connect(env).connect(this.master);
+		source.connect(filter).connect(env).connect(this.legacyEffects);
 		source.start();
 		source.stop(now + duration);
 		source.onended = () => {
@@ -211,7 +225,7 @@ export class Mix {
 		env.gain.setValueAtTime(0.0001, now);
 		env.gain.exponentialRampToValueAtTime(volume, now + duration * .18);
 		env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-		osc.connect(env).connect(space).connect(this.master);
+		osc.connect(env).connect(space).connect(this.legacyEffects);
 		osc.start();
 		osc.stop(now + duration);
 		osc.onended = () => {
@@ -230,7 +244,17 @@ export class Mix {
 	update(position: number, bridge: boolean, ascending = false) {
 		const t = this.ctx.currentTime,
 			depth = Math.min(1, position / 5);
-		if (!ascending) cameraPose(
+		const seconds = !bridge && !ascending ? expeditionTime(position) : 0;
+		this.expedition.update(seconds);
+		const fade = Math.max(0, Math.min(1, seconds / 8));
+		const legacyTarget = this.desktop ? 0 : 1 - fade;
+		if (legacyTarget !== this.legacyTarget) {
+			this.legacyTarget = legacyTarget;
+			this.legacy.gain.cancelAndHoldAtTime(t);
+			this.legacy.gain.linearRampToValueAtTime(legacyTarget, t + .18);
+		}
+		if (!ascending && seconds > 0) expeditionCameraPose(seconds, innerWidth / innerHeight, this.eye, this.forward);
+		else if (!ascending) cameraPose(
 			position,
 			bridge,
 			window.innerWidth / window.innerHeight,
@@ -275,32 +299,66 @@ export class Mix {
 		});
 	}
 	async toggle(on: boolean) {
+		if (this.closed) return;
 		if (on) {
 			await this.ctx.resume();
 			await this.load;
 		}
 		if (this.closed) return;
 		this.enabled = on;
+		this.expedition.setEnabled(on);
 		if (on) {
 			if (!this.voiceFrame) this.trackVoices();
 		} else {
 			cancelAnimationFrame(this.voiceFrame);
 			this.voiceFrame = 0;
 		}
-		this.master.gain.setTargetAtTime(on ? 0.78 : 0, this.ctx.currentTime, 0.035);
+		this.updateMaster();
+	}
+	setDesktop(active: boolean) {
+		this.desktop = active;
+		this.expedition.setDesktop(active);
+		this.update(this.position, this.inside);
+	}
+	setDesktopAudio(preferences: AudioPreferences) {
+		const level = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+		preferences = { master: level(preferences.master), music: level(preferences.music), effects: level(preferences.effects), muted: preferences.muted };
+		this.audioPreferences = preferences;
+		this.expedition.setPreferences(preferences);
+		this.legacyMusic.gain.setTargetAtTime(preferences.music, this.ctx.currentTime, .04);
+		this.legacyEffects.gain.setTargetAtTime(preferences.effects, this.ctx.currentTime, .04);
+		this.update(this.position, this.inside);
+		this.updateMaster();
+	}
+	subscribeMusic = (listener: () => void) => this.expedition.subscribe(listener);
+	getMusicSnapshot = () => this.expedition.getSnapshot();
+	setMusicVolume(volume: number) { this.setDesktopAudio({ ...this.audioPreferences, music: volume }); }
+	setMusicMuted(muted: boolean) { this.setDesktopAudio({ ...this.audioPreferences, muted }); }
+	playMusic(on: boolean) { this.expedition.play(on); }
+	selectMusic(index: number) { this.expedition.select(index); }
+	seekMusic(seconds: number) { this.expedition.seek(seconds); }
+	click() { this.expedition.click(); }
+	private updateMaster() {
+		const { master, muted } = this.audioPreferences;
+		this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+		this.master.gain.setTargetAtTime(this.enabled && !muted ? .78 * Math.max(0, Math.min(1, master)) : 0, this.ctx.currentTime, .035);
 	}
 	private visibility = () => {
 		if (document.hidden) {
+			this.expedition.setEnabled(false);
 			cancelAnimationFrame(this.voiceFrame);
 			this.voiceFrame = 0;
 			void this.ctx.suspend();
 		} else if (this.enabled) {
+			this.expedition.setEnabled(true);
 			void this.ctx.resume();
 			if (!this.voiceFrame) this.trackVoices();
 		}
 	};
 	dispose() {
+		if (this.closed) return;
 		this.closed = true;
+		this.expedition.dispose();
 		cancelAnimationFrame(this.voiceFrame);
 		for (const voice of this.voices) {
 			voice.source.stop();

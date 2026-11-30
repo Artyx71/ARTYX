@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Проверка аудиографа ARTYX</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<button id="start">Включить звук</button><button id="desktop">Рабочий стол</button><button id="pause">Пауза</button><button id="play">Слушать</button><button id="mute">Приглушить</button>
+<script type="module">
+import { Mix } from './modules/src/widgets/ocean-experience/audio/Mix.js';
+const NativeAudioContext=window.AudioContext;
+window.contexts=[];
+window.AudioContext=class extends NativeAudioContext {
+ constructor(...args){super(...args);contexts.push(this);}
+};
+const connect=AudioNode.prototype.connect;
+window.pcmChunks=[];
+AudioNode.prototype.connect=function(destination,...args){
+ if(destination instanceof AudioDestinationNode){
+  const ctx=destination.context;
+  window.captureDestination=ctx.createMediaStreamDestination();
+  window.probe=ctx.createAnalyser();probe.fftSize=2048;
+  connect.call(this,captureDestination);
+  connect.call(this,probe);
+  const tap=ctx.createScriptProcessor(4096,2,2);
+  tap.onaudioprocess=event=>{if(window.capturePcm)pcmChunks.push({time:event.playbackTime, channels:[Array.from(event.inputBuffer.getChannelData(0)),Array.from(event.inputBuffer.getChannelData(1))]});};
+  connect.call(this,tap);connect.call(tap,destination);
+ }
+ return connect.call(this,destination,...args);
+};
+window.ready=false;
+document.querySelector('#start').onclick=async()=>{
+ window.mix ??=new Mix(9,false);
+ await mix.toggle(true);
+ window.ready=true;
+};
+document.querySelector('#desktop').onclick=()=>mix.setDesktop(true);
+document.querySelector('#pause').onclick=()=>mix.playMusic(false);
+document.querySelector('#play').onclick=()=>mix.playMusic(true);
+document.querySelector('#mute').onclick=()=>mix.setMusicMuted(true);
+window.level=()=>{const pcm=new Float32Array(probe.fftSize);probe.getFloatTimeDomainData(pcm);return Math.max(...pcm.map(Math.abs));};
+</script>

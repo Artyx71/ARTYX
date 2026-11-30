@@ -1,4 +1,5 @@
 import { assetPath } from "../../../shared/asset";
+import { prepareExpeditionAudio } from "./expedition";
 
 let stems: Promise<ArrayBuffer[]> | undefined;
 
@@ -11,5 +12,5 @@ export function prepareAudio() {
 		stems = undefined;
 		throw error;
 	});
-	return stems;
+	return Promise.all([stems, prepareExpeditionAudio()]).then(([legacy]) => legacy);
 }

@@ -1,0 +1,12 @@
+.artyx-music { height: 100%; overflow: auto; padding: 20px; color: var(--artyx-text); }
+.artyx-music h2 { margin: 0 0 8px; font-size: 19px; }
+.artyx-music p { margin: 6px 0 14px; }
+.artyx-music a { color: var(--artyx-accent); }
+.artyx-music button { color: inherit; background: var(--artyx-glass-strong); border: 1px solid var(--artyx-line); border-radius: 7px; padding: 6px 10px; font: inherit; }
+.artyx-music button[aria-pressed="true"] { color: var(--artyx-accent); }
+.artyx-music-transport { display: flex; justify-content: center; gap: 12px; margin-block: 18px; }
+.artyx-music input[type="range"] { display: block; width: 100%; accent-color: var(--artyx-accent); }
+.artyx-music-time { text-align: right; font-variant-numeric: tabular-nums; color: var(--artyx-muted); }
+.artyx-music label { display: block; margin-block: 12px; }
+.artyx-music ul { display: grid; gap: 6px; list-style: none; margin: 18px 0 0; padding: 0; }
+.artyx-music li button { width: 100%; text-align: left; }
