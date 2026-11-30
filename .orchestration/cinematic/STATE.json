@@ -4,12 +4,14 @@
   "release": "Cinematic Edition",
   "status": "running",
   "branch": "feat/cinematic-edition",
-  "currentPhase": "CR-00",
-  "currentTask": "CR-00-001",
-  "acceptedPhases": [],
-  "lastAcceptedCommit": null,
+  "currentPhase": "CR-01",
+  "currentTask": "CR-01-001",
+  "acceptedPhases": [
+    "CR-00"
+  ],
+  "lastAcceptedCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
   "activeAgents": [],
   "blockers": [],
-  "nextAction": "Зафиксировать выводы аудита и фотографии для двух эталонов."
+  "nextAction": "Снять вклад направленного света, затем проверить оптику и материалы в двух эталонах."
 }

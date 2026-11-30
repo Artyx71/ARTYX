@@ -126,6 +126,10 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const attenuation = MathUtils.smoothstep(position, 0.8, 5);
 	const whaleKey = risingPosition !== null || warmRise !== undefined ? 0
 		: .20 * MathUtils.smoothstep(position, 1.32, 1.90) * (1 - MathUtils.smoothstep(position, 2.20, 2.60));
+	const whaleLight = risingPosition !== null || warmRise !== undefined ? 0
+		: MathUtils.smoothstep(position, 1.43, 1.87) * (1 - MathUtils.smoothstep(position, 2.24, 2.66));
+	const wreckLight = risingPosition !== null || warmRise !== undefined ? 0
+		: MathUtils.smoothstep(position, 3.96, 4.54) * (1 - MathUtils.smoothstep(position, 5.12, 5.78));
 	const cabin = bridge ? MathUtils.smoothstep(position, 6, 7.5) : 0;
 	const [firn,cleavage,shingle]=useLoader(TextureLoader,terrainMaps);
 	const uniforms=useMemo(()=>{
@@ -206,7 +210,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			camera.fov = nextFov;
 			camera.updateProjectionMatrix();
 		}
-		scene.environmentIntensity = .31 - .19 * attenuation - .085 * cabin;
+		scene.environmentIntensity = .31 - .19 * attenuation - .085 * cabin - .12 * whaleLight - .034 * wreckLight;
 		const depth = Math.max(0, -camera.position.y);
 		const deepRift = bridge ? 0 : MathUtils.smoothstep(depth,60,112);
 		fog.color
@@ -273,11 +277,11 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<hemisphereLight
 				color="#d5f4fd"
 				groundColor="#274654"
-				intensity={1.27 - attenuation * .46 - cabin * .49 - .66 * shallows}
+				intensity={1.27 - attenuation * .46 - cabin * .49 - .66 * shallows - .30 * whaleLight - .31 * wreckLight}
 			/>
 			<primitive object={shelfTarget} />
 			<directionalLight ref={shelfSun} target={shelfTarget} position={[33,29,-42]}
-				color="#b4e9f1" intensity={2.65*shallows} castShadow
+				color="#b4e9f1" intensity={2.65 * shallows + 1.25 * whaleLight} castShadow
 				shadow-mapSize={balanced ? [1024,1024] : [2048,2048]}
 				shadow-camera-left={-35} shadow-camera-right={35}
 				shadow-camera-top={32} shadow-camera-bottom={-32}
@@ -288,7 +292,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 				target={shipCenter}
 				position={[-14, -24, 4]}
 				color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
-				intensity={2.1 - attenuation * .65 - 1.15 * shallows + whaleKey}
+				intensity={2.1 - attenuation * .65 - 1.15 * shallows + whaleKey - .38 * whaleLight + 1.12 * wreckLight}
 				castShadow
 				shadow-intensity={position > 2.65 ? 1 : 0}
 				shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
@@ -303,7 +307,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			<directionalLight
 				position={[4, 7, -18]}
 				color="#a8edff"
-				intensity={1.36 + attenuation * .37 - cabin * 1.5 - .78 * shallows}
+				intensity={1.36 + attenuation * .37 - cabin * 1.5 - .78 * shallows - .36 * whaleLight - .92 * wreckLight}
 			/>
 			<Environment uniforms={uniforms} balanced={balanced} reflection={reflection} />
 			<group visible={position<2.5}><DriftIce uniforms={uniforms} /></group>

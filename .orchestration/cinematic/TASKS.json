@@ -7,7 +7,7 @@
       "title": "Установить причины качества рендера и снять аппаратный baseline.",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 1,
       "maxAttempts": 4,
       "required": true,
@@ -35,8 +35,14 @@
         "artyx-shaders"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/RENDERING_AUDIT.md",
+        "review/CR-00/baseline/manifest.json",
+        "review/CR-00/baseline-contact.jpg",
+        "review/CR-00/asset-inventory.json",
+        "review/CR-00/profile"
+      ],
+      "resultingCommit": "ce33518e70466cfa689e4ff65b2416ec8537dc8e"
     },
     {
       "id": "CR-01-001",
@@ -44,8 +50,8 @@
       "title": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "maxAttempts": 4,
       "required": true,
       "objective": "Сопоставить горбача у льда и первое раскрытие корпуса при фиксированной камере.",
