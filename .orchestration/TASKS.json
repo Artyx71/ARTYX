@@ -2983,7 +2983,7 @@
       "role": "hf-frontend-engineer",
       "status": "review",
       "required": true,
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 4,
       "allowedPaths": [
         "src/app/",
@@ -3018,7 +3018,7 @@
         "review/HF-11/frontend/FACTS.md",
         "review/HF-11/portfolio/gate/manifest.txt"
       ],
-      "resultingCommit": "0f643c437ebcb6d69d7fd682d3bd973e14496d49",
+      "resultingCommit": "e153a2aec0ea53b82619a356b6c99b578e7ce1ca",
       "inputCommit": "d4b019c8f5072d54ebb49ae2fc7563084a5defc1"
     },
     {

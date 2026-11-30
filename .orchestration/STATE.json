@@ -27,6 +27,6 @@
   "blockers": [
     "HF-B05"
   ],
-  "nextAction": "Пройти production и /ARTYX export на точном SHA, проверить языки, клавиатуру, отсутствие предварительной загрузки видео и HD showreel.",
+  "nextAction": "Завершить повторную проверку точного SHA после исправлений клавиатурного имени переключателя и 404 для неизвестных проектов.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }
