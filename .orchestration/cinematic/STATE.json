@@ -4,20 +4,26 @@
   "release": "Cinematic Edition",
   "status": "running",
   "branch": "feat/cinematic-edition",
-  "currentPhase": "CR-04",
-  "currentTask": "CR-04-001",
+  "currentPhase": "CR-08",
+  "currentTask": "CR-08-001",
   "acceptedPhases": [
     "CR-00",
     "CR-01",
     "CR-02",
-    "CR-03"
+    "CR-03",
+    "CR-04",
+    "CR-05",
+    "CR-06",
+    "CR-07"
   ],
-  "lastAcceptedCommit": "8ccffb538dfc9ddccb53cbf38600c3e9be902913",
+  "lastAcceptedCommit": "6b2320e204790e804f6d096e0bd6acf3c9667914",
   "baselineCommit": "46916cde8929eaef528c965106b0ecb1da2fa809",
   "activeAgents": [
-    "hf-graphics-engineer",
-    "hf-graphics-engineer"
+    "hf-art-director",
+    "hf-reviewer"
   ],
-  "blockers": [],
-  "nextAction": "Проверить материалы CR-04 на тех же камерах и затем проверить композицию CR-05 на прежней географии."
+  "blockers": [
+    "CR-08-DESKTOP-GPU"
+  ],
+  "nextAction": "Снять эффект однократного снижения DPR, проверить кадры и выпуск на точной сборке."
 }

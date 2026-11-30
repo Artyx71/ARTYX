@@ -109,3 +109,7 @@ python3 scripts/cinematic/inventory.py public/cinematic-preview/humpback.glb pub
 | `cinematic-preview/colonies-v3.glb` | 97799 | 96194 | 6/2/6 | 0/0 | 3837148 |
 | `cinematic-preview/ship-pipes-v3.glb` | 6134 | 5286 | 6/1/3 | 0/0 | 328152 |
 | `cinematic-preview/rift-detail-v3.glb` | 37807 | 21269 | 3/1/3 | 0/0 | 1328000 |
+
+## Пути обычной сборки
+
+В CR‑06 перенесены девять файлов из таблицы кандидата с префикса `cinematic-preview/` в `models/cinematic/`. Для каждого проверено совпадение с SHA-256 в `scripts/cinematic/stage-preview.mjs`. Геометрия, карты, материалы и клипы совпадают с опубликованным выше измерением. Горбач остаётся в `models/fauna/humpback-rigged.glb`. Остальные GLB сохраняются для воспроизведения исходных сцен и испытаний. [Атрибуция в сборке](../../public/third-party-notices.txt)

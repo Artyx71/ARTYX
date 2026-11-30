@@ -403,7 +403,7 @@
       "title": "Довести материалы кожи, льда, судна, породы и рубки.",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "in_progress",
+      "status": "accepted",
       "attempts": 1,
       "maxAttempts": 4,
       "required": true,
@@ -434,8 +434,13 @@
         "artyx-shaders"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/INTEGRATION.md",
+        "review/CR-04/independent-material.md",
+        "review/CR-04/material-comparison.jpg",
+        "review/CR-04/profile"
+      ],
+      "resultingCommit": "25e69835b1e9356f02de22e0ee2c1aa4454f532b"
     },
     {
       "id": "CR-05-001",
@@ -443,8 +448,8 @@
       "title": "Усилить раскрытие объектов и планы в обеих ветках.",
       "role": "hf-cinematic-director",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 2,
       "maxAttempts": 4,
       "required": true,
       "objective": "Усилить раскрытие объектов и планы в обеих ветках.",
@@ -475,8 +480,13 @@
         "artyx-cinematic"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/INTEGRATION.md",
+        "review/CR-05/final-route-probes.json",
+        "review/CR-08/desktop/manifest.json",
+        "review/CR-08/portrait/manifest.json"
+      ],
+      "resultingCommit": "68f51a02b182e2b740826dc0a955151e0a35cf24"
     },
     {
       "id": "CR-06-001",
@@ -484,8 +494,8 @@
       "title": "Интегрировать принятый художественный подход по всему маршруту.",
       "role": "hf-graphics-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 4,
       "required": true,
       "objective": "Интегрировать принятый художественный подход по всему маршруту.",
@@ -514,8 +524,12 @@
         "artyx-shaders"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/ASSET_MASTER_REGISTER.md",
+        "review/CR-08/desktop/manifest.json",
+        "review/CR-08/e2e-retry.log"
+      ],
+      "resultingCommit": "6b2320e204790e804f6d096e0bd6acf3c9667914"
     },
     {
       "id": "CR-07-001",
@@ -523,8 +537,8 @@
       "title": "Проверить непрерывность атмосферы, движения и звука.",
       "role": "hf-simulation-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "accepted",
+      "attempts": 1,
       "maxAttempts": 4,
       "required": true,
       "objective": "Проверить непрерывность атмосферы, движения и звука.",
@@ -553,8 +567,13 @@
         "artyx-fauna"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "review/CR-07/voyage/timeline.json",
+        "review/CR-07/voyage/voyage.mp4",
+        "review/CR-08/e2e-retry.log",
+        "review/CR-09/art-motion.jpg"
+      ],
+      "resultingCommit": "6b2320e204790e804f6d096e0bd6acf3c9667914"
     },
     {
       "id": "CR-08-001",
@@ -562,8 +581,8 @@
       "title": "Измерить и довести Balanced и Cinematic на целевых GPU.",
       "role": "hf-performance-engineer",
       "priority": 1,
-      "status": "pending",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 2,
       "maxAttempts": 4,
       "required": true,
       "objective": "Измерить и довести Balanced и Cinematic на целевых GPU.",
@@ -593,8 +612,13 @@
         "artyx-performance"
       ],
       "stopCondition": "Доказательства готовы или зафиксировано конкретное препятствие.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        "docs/cinematic/CR08_PROFILE.md",
+        "review/CR-08/control",
+        "review/CR-08/profile",
+        "review/CR-08/gpu-frequencies.log"
+      ],
+      "resultingCommit": "6b2320e204790e804f6d096e0bd6acf3c9667914"
     },
     {
       "id": "CR-09-001",
