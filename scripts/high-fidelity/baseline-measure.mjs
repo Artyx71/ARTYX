@@ -463,6 +463,11 @@ async function expeditionCycles(page, context, cdp) {
 				await main.locator(".artyx-dock").getByRole("button", { name: "GitHub" }).click();
 				await main.getByRole("link", { name: "Профиль на GitHub" }).waitFor();
 				await main.getByRole("button", { name: "Закрыть: GitHub" }).click();
+				await main.locator(".artyx-dock").getByRole("button", { name: "Монитор" }).click();
+				const monitor = main.locator(".artyx-window.is-focused .artyx-system-app");
+				assert.equal(await monitor.getByRole("status").textContent(), "Приостановлен");
+				assert.ok(await monitor.locator("time").getAttribute("datetime"));
+				await main.getByRole("button", { name: "Закрыть: Монитор" }).click();
 			}
 			await main.getByRole("button", { name: "На поверхность" }).click();
 			await surface.waitFor();

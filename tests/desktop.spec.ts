@@ -3,8 +3,8 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-const evidence = new URL("../review/WS-07/desktop-qa/", import.meta.url);
 const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const evidence = new URL(`../review/WS-07/desktop-qa/${sha.slice(0, 7)}/`, import.meta.url);
 const stops = ["Спуск", "Монолиты", "Страж", "Лицо Стража", "Бездна", "Проводник", "Невозможная поверхность", "Тихий берег", "Растворение", "Рабочий стол"];
 const dockApps = ["GitHub", "Файлы", "Терминал", "Редактор", "Исследования", "Резюме", "Музыка", "Контакты", "Настройки", "Монитор"];
 const appContent: Record<string, string> = {
@@ -16,11 +16,12 @@ const appContent: Record<string, string> = {
 	"Резюме": ".artyx-portfolio-app article",
 	"Музыка": ".artyx-music",
 	"Контакты": ".artyx-contacts-list",
-	"Настройки": ".artyx-system-app fieldset",
+	"Настройки": ".artyx-system-app",
 	"Монитор": ".artyx-monitor-apps",
 };
 
 test.beforeEach(async ({ page }) => {
+	await mkdir(evidence, { recursive: true });
 	await page.setViewportSize({ width: 1280, height: 720 });
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	const errors: string[] = [];
@@ -120,6 +121,72 @@ test("Все десять приложений открываются из Dock 
 			document.activeElement?.closest(".artyx-window")?.getAttribute("aria-label") === expected, label,
 		)).toBe(true);
 	}
+});
+
+test("Управление окном мышью сохраняет границы при перемещении и восстановлении", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await enterDesktop(page);
+	const window = page.locator(".artyx-window[aria-label='Терминал']");
+	const workArea = page.locator(".artyx-work-area");
+	const states: Array<{ stage: string; window: { x: number; y: number; width: number; height: number }; workArea?: { x: number; y: number; width: number; height: number } }> = [];
+	const bounds = async () => window.evaluate(element => {
+		const rect = element.getBoundingClientRect();
+		return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+	});
+	const capture = async (stage: string) => {
+		const current = await bounds();
+		states.push({ stage, window: current });
+		return current;
+	};
+	const original = await capture("исходное окно");
+
+	const titlebar = window.locator(".artyx-window-titlebar");
+	const titleRect = await titlebar.boundingBox();
+	expect(titleRect).not.toBeNull();
+	const dragStart = { x: titleRect!.x + titleRect!.width * .9, y: titleRect!.y + titleRect!.height / 2 };
+	await page.mouse.move(dragStart.x, dragStart.y);
+	await page.mouse.down();
+	await page.mouse.move(dragStart.x + 64, dragStart.y + 36, { steps: 4 });
+	await page.mouse.up();
+	const moved = await capture("после перетаскивания пустого места заголовка");
+	expect(moved.x).toBeGreaterThan(original.x + 20);
+	expect(moved.y).toBeGreaterThan(original.y + 10);
+
+	const handle = window.locator("[data-resize='true']");
+	const handleRect = await handle.boundingBox();
+	expect(handleRect).not.toBeNull();
+	await page.mouse.move(handleRect!.x + handleRect!.width / 2, handleRect!.y + handleRect!.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(handleRect!.x + handleRect!.width / 2 + 56, handleRect!.y + handleRect!.height / 2 + 42, { steps: 4 });
+	await page.mouse.up();
+	const resized = await capture("после изменения размера за ручку");
+	expect(resized.width).toBeGreaterThan(moved.width + 30);
+	expect(resized.height).toBeGreaterThan(moved.height + 20);
+
+	await window.getByRole("button", { name: "Изменить размер: Терминал" }).click();
+	await expect(window).toHaveClass(/is-maximized/);
+	const maximized = await bounds();
+	const areaRect = await workArea.boundingBox();
+	expect(areaRect).not.toBeNull();
+	states.push({ stage: "развёрнутое окно", window: maximized, workArea: { x: areaRect!.x, y: areaRect!.y, width: areaRect!.width, height: areaRect!.height } });
+	expect(maximized.x).toBeCloseTo(areaRect!.x, 0);
+	expect(maximized.y).toBeCloseTo(areaRect!.y, 0);
+	expect(maximized.width).toBeCloseTo(areaRect!.width, 0);
+	expect(maximized.height).toBeCloseTo(areaRect!.height, 0);
+
+	await window.getByRole("button", { name: "Изменить размер: Терминал" }).click();
+	await expect(window).not.toHaveClass(/is-maximized/);
+	const restoredFromMaximize = await capture("после возврата из развёрнутого состояния");
+	for (const key of ["x", "y", "width", "height"] as const) expect(restoredFromMaximize[key]).toBeCloseTo(resized[key], 0);
+
+	await window.getByRole("button", { name: "Свернуть: Терминал" }).click();
+	await expect(window).toBeHidden();
+	await page.getByRole("navigation", { name: "Приложения" }).getByRole("button", { name: "Терминал" }).click();
+	await expect(window).toBeVisible();
+	const restoredFromMinimize = await capture("после возврата из свёрнутого состояния");
+	for (const key of ["x", "y", "width", "height"] as const) expect(restoredFromMinimize[key]).toBeCloseTo(resized[key], 0);
+
+	await writeFile(new URL("window-pointer-bounds.json", evidence), JSON.stringify({ sha, viewport: page.viewportSize(), states }, null, 2) + "\n");
 });
 
 test("Finder и Terminal изменяют один локальный каталог, Editor показывает опубликованный код", async ({ page }) => {
