@@ -3037,11 +3037,13 @@
         "HF-11-001"
       ],
       "role": "hf-reviewer",
-      "status": "pending",
+      "status": "in_progress",
       "required": true,
-      "attempts": 0,
+      "attempts": 1,
       "maxAttempts": 4,
-      "allowedPaths": [],
+      "allowedPaths": [
+        "review/HF-12/independent/"
+      ],
       "relevantFiles": [],
       "prohibitedModifications": [
         "Публикация, изменение общего Git-состояния, выход из назначенного scope, изменение маршрута и контактов."
@@ -3058,8 +3060,11 @@
         "SHA, команды и результаты, пути приложенных артефактов и остаточные ограничения."
       ],
       "stopCondition": "Любой обязательный критерий имеет FAIL или BLOCKED.",
-      "evidence": [],
-      "resultingCommit": null
+      "evidence": [
+        ".orchestration/reports/HF-11-REVIEW.md"
+      ],
+      "resultingCommit": null,
+      "inputCommit": "d1dcac9159cf97c0c8e762e8a685847ab7f27d75"
     },
     {
       "id": "HF-12-002",
