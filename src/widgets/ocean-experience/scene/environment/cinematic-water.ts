@@ -115,24 +115,25 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
     return cinemaFallbackVeil(ray,deep)*(1.-exp(-mix(vec3(.054,.034,.032),vec3(.043,.029,.026),deep)*metres));
   }
   float span=min(80.,cinemaUnderwaterLength(ray,metres));
-  float stride=span/cinemaLightState.y;
+  // Короткому лучу до близкого объекта достаточно меньшего числа шагов.
+  float steps=clamp(ceil(span/12.),2.,cinemaLightState.y);
+  float stride=span/steps;
   vec3 delta=ray*stride;
-  // Некоррелированный сдвиг скрывает ступени объёма и остаётся стабильным при неподвижной камере.
+  // Смещается только выборка границы тени. Плотность, поглощение и волна берутся в центре отрезка.
   uint pixel=uint(gl_FragCoord.x)*1973u+uint(gl_FragCoord.y)*9277u+89173u;
   pixel=(pixel^(pixel>>16))*2246822519u;
   pixel=(pixel^(pixel>>13))*3266489917u;
   float pixelPhase=float((pixel^(pixel>>16))&1023u)/1023.;
-  float start=mix(.27,.73,pixelPhase);
-  vec3 point=cameraPosition+delta*start;
-  vec3 shadow=(cinemaLightMatrix*vec4(point,1.)).xyz;
+  vec3 point=cameraPosition+delta*.5;
   vec3 shadowStep=(cinemaLightMatrix*vec4(delta,0.)).xyz;
+  vec3 shadow=(cinemaLightMatrix*vec4(point,1.)).xyz+shadowStep*mix(-.12,.12,pixelPhase);
   vec3 pathExtinction=mix(vec3(.049,.026,.022),vec3(.049,.022,.018),deep);
   vec3 pathToSurface=cinemaLightExtinction(deep)/max(.3,cinemaLightDirection.y);
-  vec3 transmission=exp(-pathExtinction*(stride*start)+pathToSurface*min(point.y,0.));
+  vec3 transmission=exp(-pathExtinction*(stride*.5)+pathToSurface*min(point.y,0.));
   vec3 stepTransmission=exp(-pathExtinction*stride+pathToSurface*delta.y);
   vec3 integral=vec3(0.);
   for(int i=0;i<5;i++){
-    if(float(i)>=cinemaLightState.y) break;
+    if(float(i)>=steps) break;
     float incident=cinemaLightVisibility(shadow)*cinemaSurfaceFocus(point);
     // В верхнем слое меньше взвеси. Крутые лучи постепенно входят в более мутную воду.
     float localDensity=mix(.47+.53*smoothstep(7.,20.,-point.y),1.,deep);
