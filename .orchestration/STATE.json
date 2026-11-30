@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "ARTYX",
   "release": "High Fidelity Update",
-  "status": "running",
+  "status": "complete",
   "branch": "feat/high-fidelity",
   "currentPhase": "HF-13",
-  "currentTask": "HF-13-001",
+  "currentTask": null,
   "acceptedPhases": [
     "HF-00",
     "HF-01",
@@ -19,14 +19,13 @@
     "HF-09",
     "HF-10",
     "HF-11",
-    "HF-12"
+    "HF-12",
+    "HF-13"
   ],
-  "lastAcceptedCommit": "253f4076fcdd9b36b0fc98123276dff9af57960a",
+  "lastAcceptedCommit": "f73be8e64fa5815fbbdeeba1cbcc4d486a9d5bfb",
   "baselineCommit": "594951c8d8dee79f9c597cb73e3f951c86d2079e",
-  "activeAgents": [
-    "/root/hf13_qa"
-  ],
+  "activeAgents": [],
   "blockers": [],
-  "nextAction": "Собрать точный production и /ARTYX export, пройти финальный gate, упаковать HD showreel и материалы выпуска.",
+  "nextAction": "HF-00–HF-13 приняты. Локальный выпуск проверен и готов в review/HF-13/ARTYX-High-Fidelity-local.zip.",
   "bootstrapReport": ".orchestration/reports/BOOTSTRAP.md"
 }

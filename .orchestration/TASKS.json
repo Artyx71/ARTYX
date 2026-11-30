@@ -3137,7 +3137,7 @@
         "HF-12-002"
       ],
       "role": "hf-qa-engineer",
-      "status": "in_progress",
+      "status": "accepted",
       "required": true,
       "attempts": 1,
       "maxAttempts": 4,
@@ -3167,9 +3167,17 @@
       ],
       "stopCondition": "Не пройдён обязательный gate, устарел независимый вердикт или отсутствует локальный артефакт.",
       "evidence": [
-        ".orchestration/reports/HF-12-REVIEW.md"
+        ".orchestration/reports/HF-12-REVIEW.md",
+        ".orchestration/reports/HF-13-RELEASE.md",
+        "review/HF-13/qa/INDEPENDENT-QA.md",
+        "review/HF-13/final/gate/gate.log",
+        "review/HF-13/final/export/e2e.log",
+        "review/HF-13/final/package.json",
+        "review/HF-13/final/package-verified.json",
+        "review/HF-13/ARTYX-High-Fidelity-local.zip",
+        "review/HF-13/release/SHA256SUMS.txt"
       ],
-      "resultingCommit": null,
+      "resultingCommit": "f73be8e64fa5815fbbdeeba1cbcc4d486a9d5bfb",
       "inputCommit": "0d36bf2638a7687898fd30ebf4a70762ccfde6ca"
     }
   ]
