@@ -1,0 +1,13 @@
+{
+  "phase": "AR-01",
+  "status": "verified",
+  "input": "ac48eec",
+  "evidence": [
+    "docs/asset-redesign/ASSET_SHORTLIST.md",
+    "docs/asset-redesign/ASSET_SOURCES.md",
+    "public/third-party-notices.txt",
+    "review/asset-redesign/AR-01/hulls.log",
+    "review/asset-redesign/reacquired/scene-source-hashes.json"
+  ],
+  "independentReview": "Исполнитель marine сверил первичные ссылки, лицензии, скачанные файлы и публичные уведомления. Разделение набора MEDEA и ссылки на метод сегментации уточнено."
+}
