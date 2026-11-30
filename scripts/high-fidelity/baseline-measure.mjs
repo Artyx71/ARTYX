@@ -9,7 +9,10 @@ const output = process.env.ARTYX_HF_PERF_DIR || "review/HF-00/performance";
 const mode = process.argv[2] || "baseline";
 assert(["baseline", "profile"].includes(mode), "Режим: baseline или profile");
 const benchmark = process.env.ARTYX_CR_BENCHMARK === "1";
+const expeditionBenchmark = process.env.ARTYX_WS_BENCHMARK === "1";
 assert(!benchmark || mode === "profile", "Профиль эталонных сцен требует режима profile");
+assert(!expeditionBenchmark || mode === "profile", "Профиль экспедиции требует режима profile");
+const expedition = expeditionBenchmark ? await import("../../src/widgets/ocean-experience/model/expedition.ts") : null;
 const shotMs = 3000;
 const settleMs = 450;
 const cases = [
@@ -23,6 +26,12 @@ const shots = [
 	["exterior", "7.000e", "vessel"], ["shelf", "8.000e", "rift"], ["rift", "9.000e", "rift"],
 	["first-hull", "4.620b", "vessel"],
 ];
+if (expedition) {
+	for (const [label, second] of [["guardian", 51.5], ["void", 118], ["second-waterline", 172], ["workspace", 206.5], ["dissolution", 222]]) {
+		const position = expedition.expeditionStart + second * expedition.expeditionViewportRate;
+		shots.push([label, `${position.toFixed(3)}e`, undefined, second]);
+	}
+}
 
 function summarize(samples) {
 	if (!samples.length) return { samples: 0 };
@@ -280,15 +289,15 @@ async function hardware(page) {
 }
 
 async function checkpoint(page, index) {
-	const [id, pose, ready] = shots[index];
-	await page.waitForFunction(({ pose, ready }) => {
+	const [id, pose, ready, second] = shots[index];
+	await page.waitForFunction(({ pose, ready, close }) => {
 		const canvas = window.hfPerf.renderer.domElement;
 		const actual = canvas.dataset.pose;
-		const atPose = pose === "4.620b"
-			? actual?.endsWith("b") && Math.abs(Number.parseFloat(actual) - 4.62) < .003
+		const atPose = close
+			? actual?.endsWith(pose.slice(-1)) && Math.abs(Number.parseFloat(actual) - Number.parseFloat(pose)) < .003
 			: actual === pose;
 		return atPose && (!ready || canvas.getAttribute(`data-${ready}-ready`) === "true");
-	}, { pose, ready });
+	}, { pose, ready, close: pose === "4.620b" || second !== undefined });
 	if (index === 8 || index === 11) {
 		const depth = await page.locator("footer .depth").textContent();
 		assert.equal(depth.trim(), index === 8 ? "049 м" : "115 м");
@@ -342,7 +351,7 @@ async function sampleShot(page, index, samples = 2) {
 		})();
 	}, { id, samples, duration: shotMs, profile: mode === "profile" });
 	return take.map((row) => {
-		if (shots[index][1] !== "4.620b") assert.equal(row.start.pose, shots[index][1]);
+		if (shots[index][1] !== "4.620b" && shots[index][3] === undefined) assert.equal(row.start.pose, shots[index][1]);
 		assert.equal(row.end.pose, row.start.pose);
 		assert.equal(row.end.contextLost, false);
 		assert(row.end.render.triangles > 0 && row.raf.frames.length > 1);
@@ -420,6 +429,55 @@ async function memory(page, cdp) {
 		returnProfile: Boolean(document.querySelector(".return-profile")),
 	}));
 	return { heap, dom, webgl, temperature: await temperatures() };
+}
+
+async function scrollExpedition(page, second) {
+	const progress = expedition.expeditionStart + expedition.expeditionViewportRate * second;
+	await page.evaluate(position => {
+		const chapter = document.querySelector(".chapter");
+		scrollTo({ top: Math.ceil(position * chapter.offsetHeight), behavior: "instant" });
+	}, progress);
+}
+
+async function expeditionCycles(page, context, cdp) {
+	const main = page.locator("main.dive");
+	const surface = page.locator('.stage canvas[data-pose="0.000b"]');
+	const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+	const initial = await memory(page, cdp);
+	const cycles = [];
+	await context.setOffline(true);
+	try {
+		for (let cycle = 0; cycle < 3; cycle++) {
+			if (cycle) {
+				await page.locator("#hatch").evaluate(chapter => chapter.scrollIntoView({ behavior: "instant" }));
+				await page.getByRole("link", { name: "Продолжить снаружи" }).click();
+				await checkpoint(page, 9);
+			}
+			await scrollExpedition(page, expedition.expeditionDuration);
+			await main.locator('.artyx-expedition-desktop[data-mode="desktop"]').waitFor();
+			const desktop = await memory(page, cdp);
+			const frame = desktop.webgl.state.render.frame;
+			await page.waitForTimeout(330);
+			assert.equal(await page.evaluate(() => window.hfPerf.renderer.info.render.frame), frame);
+			if (cycle === 0) {
+				await main.locator(".artyx-dock").getByRole("button", { name: "GitHub" }).click();
+				await main.getByRole("link", { name: "Профиль на GitHub" }).waitFor();
+				await main.getByRole("button", { name: "Закрыть: GitHub" }).click();
+			}
+			await main.getByRole("button", { name: "На поверхность" }).click();
+			await surface.waitFor();
+			await page.locator('main[data-desktop="world"]').waitFor();
+			assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin);
+			assert.equal(await page.evaluate(() => scrollY), 0);
+			const after = await memory(page, cdp);
+			assert.equal(after.webgl.state.renderers, 1);
+			assert.equal(after.webgl.canvasCount, 1);
+			cycles.push({ desktop, after, sameDocument: true, stoppedRendererFrame: frame });
+		}
+	} finally {
+		await context.setOffline(false);
+	}
+	return { initial, cycles };
 }
 
 async function startTrace(cdp) {
@@ -516,15 +574,18 @@ async function measure(browser, metadata, config) {
 		} else {
 			const traceStop = await startTrace(cdp);
 			try {
-				const profileShots = benchmark ? [0, 2, 12, 5, 11] : [0, 1, 3, 5, 6, 7, 8, 11];
+				const profileShots = benchmark || expeditionBenchmark ? [0, 2, 12, 5, 11] : [0, 1, 3, 5, 6, 7, 8, 11];
+				if (expeditionBenchmark) profileShots.push(...shots.flatMap((shot, index) => shot[3] === undefined ? [] : [index]));
 				for (const index of profileShots) {
-					if (index === 12) {
+					const second = shots[index][3];
+					if (second !== undefined) await scrollExpedition(page, second);
+					else if (index === 12) {
 						await page.evaluate(() => scrollTo({
 							top: Math.round(4.62 * document.querySelector("section.chapter").offsetHeight),
 							behavior: "instant",
 						}));
 					} else if (index) await page.evaluate((hash) => { location.hash = hash; }, shots[index][0]);
-					data.shots[`S${index}`] = await sampleShot(page, index, benchmark ? 2 : 1);
+					data.shots[`S${index}`] = await sampleShot(page, index, benchmark || expeditionBenchmark ? 2 : 1);
 				}
 			} finally {
 				const trace = await traceStop();
@@ -536,6 +597,10 @@ async function measure(browser, metadata, config) {
 						timeline: timeline(trace, row.label),
 					});
 				}
+			}
+			if (expeditionBenchmark) {
+				network.setPhase("expeditionOffline");
+				data.expedition = await expeditionCycles(page, context, cdp);
 			}
 		}
 		console.log(config.id, mode, "готово");
