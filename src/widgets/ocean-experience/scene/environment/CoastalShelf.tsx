@@ -66,7 +66,7 @@ export function CoastalShelf({ water }: { water: CinematicWater }) {
 			return {
 				matrix,
 				// Крупные и вытянутые уступы сохраняют полную сетку на большей дистанции.
-				cutoff: 13 * Math.max(1, span, .24 * rise),
+				cutoff: 4.1 * Math.max(1, span, .18 * rise),
 				bounds: scan.geometry.boundingBox!.clone().applyMatrix4(matrix),
 			};
 		});

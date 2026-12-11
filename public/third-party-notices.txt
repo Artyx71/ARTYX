@@ -178,7 +178,9 @@ The Weight of Silence — models, textures and lettering
   ARTYX projected and baked the stone onto the monoliths and Guardian.
 - Boulder 01 — Rico Cilliers, Poly Haven, CC0 1.0.
   https://polyhaven.com/a/boulder_01
-  ARTYX adapted the scan for the Guardian and simplified and reshaped the island.
+  ARTYX adapted the scan for the Guardian and the earlier island.
+  Director’s Cut rebuilds the island procedurally and resculpts the Guardian
+  from that earlier model, with new hands, rock base and vertex occlusion.
 - Wooden Table 02 — Serhii Khromov, Poly Haven, CC0 1.0.
   https://polyhaven.com/a/wooden_table_02
 - Painted Wooden Chair 01 — Kuutti Siitonen, Poly Haven, CC0 1.0.

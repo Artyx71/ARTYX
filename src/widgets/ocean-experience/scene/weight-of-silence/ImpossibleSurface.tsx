@@ -1,7 +1,10 @@
+import { droplet } from "../../model/waterline";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { Color, DoubleSide, MathUtils, PlaneGeometry, ShaderMaterial, UnsignedByteType, Vector3 } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { breach, crossing, crossingPulse } from "./passages";
+import { Lamppool } from "./Lamppool";
 import { expeditionLayout } from "./layout";
 import { dissolutionAt, dissolutionField } from "./dissolve-field";
 
@@ -12,7 +15,10 @@ const shader = {
 		textureMatrix: { value: null },
 		color: { value: null },
 		deepTint: { value: new Color("#19505f") },
-		surfaceTint: { value: new Color("#1a2e36") },
+		surfaceTint: { value: new Color("#0d191e") },
+		breach: { value: new Vector3(...breach) },
+		droplet: { value: new Vector3(droplet.point.x,droplet.point.z,droplet.second-crossing) },
+		eventTime: { value: 0 }, glow: { value: 0 },
 		time: { value: 0 },
 		reveal: { value: 0 },
 		worldDissolve: { value: 0 },
@@ -39,6 +45,13 @@ const shader = {
 		uniform float reveal;
 		uniform float worldDissolve;
 		uniform float reflectionReady;
+		uniform vec3 breach, droplet;
+		uniform float eventTime, glow;
+		float wake(vec2 d, float age) {
+			if(age<=0. || age>=16.) return 0.;
+			float at=length(d)-age;
+			return smoothstep(0.,.36,age)*exp(-.26*age-1.6*abs(at))*sin(at*12.);
+		}
 		varying vec4 vReflection;
 		varying vec3 vWorld;
 		varying vec2 vLakeUv;
@@ -50,6 +63,12 @@ const shader = {
 			float rippleA = cos(dot(vWorld.xz, vec2(3.2, 1.4)) + time * .76);
 			float rippleB = cos(dot(vWorld.xz, vec2(-1.9, 3.8)) - time * .54);
 			vec2 slope = .011 * vec2(rippleA + .41 * rippleB, .45 * rippleA - rippleB);
+			vec2 delta=vWorld.xz-breach.xz;
+			float ring=wake(delta,eventTime*.79);
+			vec2 drop=vWorld.xz-droplet.xy;
+			float echo=wake(drop,max(0.,eventTime-droplet.z)*.58);
+			slope*=mix(1.,.46,air);
+			slope+=.069*(delta*ring/max(.01,length(delta))+drop*echo/max(.01,length(drop)));
 			vec3 normal = normalize(vec3(slope.x, 1., slope.y));
 			float cosine = clamp(abs(dot(view, normal)), 0., 1.);
 			float grazing = pow(1. - cosine, 4.);
@@ -73,6 +92,24 @@ const shader = {
 			}
 			float reflectance = mix(.29, .83, grazing) * reflectionExposure;
 			vec3 lake = mix(surfaceTint, reflected, reflectance);
+			// Свет возникает под поверхностью до прорыва. След связан с ходом камеры.
+			vec3 guide=vec3(.022,.35,.30)*exp(-dot(delta,delta)*.044)*glow;
+			underside+=guide*(.56+.58*caustic);
+			lake+=guide*.69+vec3(.047,.108,.122)*(abs(ring)+.59*abs(echo));
+			// Очень редкие отражения на воде над чёрным дном.
+			vec2 skyCell=vec2(atan(view.x,view.z),view.y)*42.+slope*4.;
+			vec2 tile=floor(skyCell);
+			float sparkle=fract(sin(dot(tile,vec2(11.98,57.02)))*771.35);
+			vec2 star=fract(skyCell)-.5;
+			lake+=vec3(.22,.36,.44)*smoothstep(.984,1.,sparkle)*exp(-dot(star,star)*125.)
+				*smoothstep(.036,.16,abs(view.y))*(1.-smoothstep(.32,.68,abs(view.y)));
+			vec2 axis=vec2(212.62318,-326.53387)-cameraPosition.xz;
+			float along=dot(vWorld.xz-cameraPosition.xz,axis)/max(.01,dot(axis,axis));
+			vec2 side=vWorld.xz-cameraPosition.xz-along*axis;
+			float radius=dot(side,side)/(.005+along*along*.29);
+			float streak=exp(-radius*3.-39.*abs(.41-along))*(.36+.64*grain);
+			lake+=vec3(.43,.18,.045)*streak*smoothstep(3.,9.,length(axis));
+			lake=mix(lake,vec3(.018,.022,.028),smoothstep(22.,64.,distanceToWater));
 			vec3 water = mix(underside, lake, air);
 			// Дальний край поверхности растворяется в воде до края плоскости.
 			vec2 edge = min(vLakeUv, 1. - vLakeUv);
@@ -138,10 +175,15 @@ export function ImpossibleSurface({ elapsed, clock, balanced }: Props) {
 		const progress = dissolutionAt(elapsed.current);
 		surface.visible = reveal > 0 && progress < .99;
 		uniforms.reveal.value = reveal;
-		uniforms.worldDissolve.value = progress;
+		uniforms.worldDissolve.value = MathUtils.smoothstep(progress,0,.57);
+		uniforms.eventTime.value = elapsed.current - crossing;
+		uniforms.glow.value = crossingPulse(elapsed.current);
 		uniforms.time.value = clock.value;
 		if (reveal === 0) uniforms.reflectionReady.value = 0;
 	});
 
-	return <primitive object={surface} position={center} rotation={[-Math.PI / 2, 0, 0]} />;
+	return <>
+		<primitive object={surface} position={center} rotation={[-Math.PI / 2, 0, 0]} />
+		<Lamppool second={elapsed} time={clock}/>
+	</>;
 }

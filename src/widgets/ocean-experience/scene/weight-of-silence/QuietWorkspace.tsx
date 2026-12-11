@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { Mesh, MeshStandardMaterial, Object3D, type Material } from "three";
 import { assetPath } from "../../../../shared/asset";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
+import { shadeBasalt } from "./Basalt";
 import { DeskDetails, shadeDesk } from "./DeskDetails";
 import { expeditionLayout } from "./layout";
 import { applyDissolution, dissolutionAt } from "./dissolve-field";
@@ -30,6 +31,7 @@ export function QuietWorkspace({ elapsed, clock, reducedMotion }: {
 			if (copy instanceof MeshStandardMaterial) {
 				applyDissolution(copy, progress);
 				shadeDesk(copy);
+				shadeBasalt(copy);
 			}
 			materials.set(material, copy);
 			return copy;

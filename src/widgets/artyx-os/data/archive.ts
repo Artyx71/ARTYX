@@ -25,6 +25,26 @@ export const archiveImages = [
 		en: "Cinematic Edition · The route once ended here at 115 m",
 	},
 	{
+		name: "05-ship.webp", url: "/afterlight-archive/ship-before.webp",
+		ru: "Первая постановка судна", en: "The first staging of the wreck",
+	},
+	{
+		name: "06-ship.webp", url: "/afterlight-archive/ship-after.webp",
+		ru: "Новая фактура корпуса", en: "The revised hull finish",
+	},
+	{
+		name: "07-ship.webp", url: "/afterlight-archive/cinematic-ship-reveal.webp",
+		ru: "Свет из рубки и нижний ракурс", en: "Cabin light and the low angle",
+	},
+	{
+		name: "08-rift.webp", url: "/afterlight-archive/rift-before.webp",
+		ru: "Ранний вариант разлома", en: "An early rift study",
+	},
+	{
+		name: "09-rift.webp", url: "/afterlight-archive/rift-after.webp",
+		ru: "Слои породы и подсветка", en: "Rock strata and light",
+	},
+	{
 		name: "mark.svg", url: "/textures/weight-of-silence/mark.svg",
 		ru: "The Weight of Silence · Знак на монолите и в тетради у лампы",
 		en: "The Weight of Silence · The mark on the monolith and in the notebook by the lamp",
@@ -37,6 +57,22 @@ export const archiveEntries: VfsEntry[] = [
 	{ kind: "directory", path: "/home/artyx" },
 	{ kind: "directory", path: archivePath },
 	...archiveImages.map(({ name }): VfsEntry => ({ kind: "image", path: archivePath + "/" + name, asset: name })),
+	{
+		kind: "text", path: archivePath + "/field-notes.txt",
+		content: [
+			"f821312   010 m",
+			"При повторном погружении второй горбач выходил из кадра.",
+			"Путь проверили на полном обороте, в трёх форматах экрана.",
+			"On a second dive the companion whale drifted out of frame.",
+			"A full orbit, three aspect ratios.",
+			"",
+			"7b073f6   000 m",
+			"Сигнал буя запаздывал относительно вспышки. Атака занимает 60 мс.",
+			"The beacon lagged behind the flash. Its attack takes 60 ms.",
+			"",
+			"             t = flash − 0.060",
+		].join("\n"),
+	},
 	{
 		kind: "text", path: archivePath + "/still-becoming.txt",
 		content: [

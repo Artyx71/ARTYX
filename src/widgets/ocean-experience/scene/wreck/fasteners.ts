@@ -1,52 +1,69 @@
 import { Frustum, InstancedMesh, MathUtils, Matrix4, Sphere, Vector3, type Camera, type Object3D } from "three";
 
-// Статический набор HF05 содержит 739 сквозных болтов с шайбами, по 492 треугольника.
-// Сохраняем исходную матрицу каждого болта, в GPU уходит плотный префикс ближних.
+// Убираем дальние шайбы и хомуты до отправки на GPU. Обода штурвала и приборов
+// остаются целыми, а исходные матрицы всех креплений сохраняются для обратного хода.
 export function nearbyFasteners(root: Object3D) {
-	const mesh = root.getObjectByName("HF05_fastener_instances");
-	if (!(mesh instanceof InstancedMesh)) return;
-	const count = mesh.count;
-	const matrices = mesh.instanceMatrix.array.slice();
 	const transform = new Matrix4();
 	const scale = new Vector3();
 	const clip = new Matrix4();
 	const previousClip = new Matrix4().multiplyScalar(0);
 	const viewport = new Frustum();
-	const head = new Sphere();
-	head.radius = .12;
-	const wasCasting = mesh.castShadow;
-	// На статической карте теней иначе останется отпечаток позы прогрева.
-	mesh.castShadow = false;
-	mesh.computeBoundingSphere();
+	const batches: Array<{
+		mesh: InstancedMesh; matrices: Float32Array; bounds: Sphere[]; wasCasting: boolean;
+	}> = [];
+	root.updateWorldMatrix(true,true);
+	root.traverse(mesh => {
+		if (!(mesh instanceof InstancedMesh) || !mesh.name.startsWith("HF05_")) return;
+		mesh.geometry.computeBoundingSphere();
+		const sphere = mesh.geometry.boundingSphere;
+		if (!sphere) return;
+		const bounds = Array.from({length:mesh.count}, (_, i) => {
+			mesh.getMatrixAt(i,transform);
+			return sphere.clone().applyMatrix4(transform).applyMatrix4(mesh.matrixWorld);
+		});
+		if (bounds.some(ball => ball.radius > .09)) return;
+		batches.push({ mesh, matrices: new Float32Array(mesh.instanceMatrix.array), bounds, wasCasting: mesh.castShadow });
+		// В статической карте нельзя оставлять отпечаток позы прогрева.
+		mesh.castShadow = false;
+		mesh.computeBoundingSphere();
+	});
 	return {
 		update(camera: Camera) {
+			for (let parent: Object3D | null = root; parent; parent = parent.parent) {
+				if (!parent.visible) return;
+			}
 			camera.updateMatrixWorld();
-			mesh.updateWorldMatrix(true, false);
-			clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
+			clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
 			if (previousClip.equals(clip)) return;
 			previousClip.copy(clip);
 			viewport.setFromProjectionMatrix(clip);
-			let next = 0;
-			for (let i = 0; i < count; i++) {
-				transform.fromArray(matrices, i * 16);
-				head.center.setFromMatrixPosition(transform);
-				if (!viewport.intersectsSphere(head)) continue;
-				head.center.applyMatrix4(mesh.matrixWorld);
-				const distance = head.center.distanceToSquared(camera.position);
-				if (distance >= 144) continue;
-				// На удалении силуэт плавно сжимается до точки, центр крепления неподвижен.
-				const size = 1 - MathUtils.smoothstep(distance, 49, 144);
-				transform.scale(scale.setScalar(size));
-				mesh.setMatrixAt(next++, transform);
+			for (const {mesh, matrices, bounds} of batches) {
+				let next = 0;
+				for (let i = 0; i < bounds.length; i++) {
+					const head = bounds[i];
+					if (!viewport.intersectsSphere(head)) continue;
+					const distance = head.center.distanceToSquared(camera.position);
+					// Последние 35% дальности плавно сводим силуэт к центру крепления.
+					const far = Math.min(16, 280 * head.radius);
+					if (distance >= far * far) continue;
+					const size = 1 - MathUtils.smoothstep(distance, .42 * far * far, far * far);
+					transform.fromArray(matrices, i * 16);
+					transform.scale(scale.setScalar(size));
+					mesh.setMatrixAt(next++, transform);
+				}
+				mesh.count = next;
+				mesh.visible = next > 0;
+				if (next > 0) mesh.instanceMatrix.needsUpdate = true;
 			}
-			mesh.count = next;
-			if (next > 0) mesh.instanceMatrix.needsUpdate = true;
 		},
 		restore() {
-			mesh.castShadow = wasCasting;
-			mesh.count = count;
-			mesh.instanceMatrix.array.set(matrices);
-			mesh.instanceMatrix.needsUpdate = true;
+			for (const {mesh, matrices, bounds, wasCasting} of batches) {
+				mesh.castShadow = wasCasting;
+				mesh.count = bounds.length;
+				mesh.visible = true;
+				mesh.instanceMatrix.array.set(matrices);
+				mesh.instanceMatrix.needsUpdate = true;
+			}
 		},
 	};
 }

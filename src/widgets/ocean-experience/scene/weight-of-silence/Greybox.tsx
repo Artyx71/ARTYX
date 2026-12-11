@@ -10,6 +10,7 @@ import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { DescentRock } from "./DescentRock";
 import { Dissolution } from "./Dissolution";
 import { applyDissolution, dissolutionAt, stoneNoise } from "./dissolve-field";
+import { GuardianFish } from "./GuardianFish";
 import { ImpossibleSurface } from "./ImpossibleSurface";
 import { QuietWorkspace } from "./QuietWorkspace";
 import { Passage } from "./Passage";
@@ -81,18 +82,43 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 			shader.fragmentShader = "varying vec3 vStone;\n" + stoneNoise + shader.fragmentShader
 				.replace("#include <color_fragment>", `
 					#include <color_fragment>
-					// Выветренные слои, тёмные поры и известковые колонии в углублениях камня.
-					float ridge = dissolveNoise(vStone*vec3(1.3,3.8,1.3));
-					float pores = dissolveNoise(vStone*18.);
-					float crust = dissolveNoise(vStone*4. + ridge*.7);
-					float strata = abs(sin(4.*vStone.y+ridge*2.+vStone.x*.6+pores*.28));
-					float shell = smoothstep(.66,.83,crust)*smoothstep(.59,.81,pores);
-					diffuseColor.rgb *= (.57+.57*crust+.48*pores)*(.62+.38*smoothstep(.01,.20,strata));
-					diffuseColor.rgb += shell*vec3(.48,.39,.255);
+					// В мировых координатах слои базальта проходят от скульптуры до скальной подошвы без швов.
+					vec3 pos = vStone - vec3(48., -239., -106.);
+					float slope = dissolveNoise(pos * .68);
+					float ridge = dissolveNoise(pos * vec3(1.3, 3.8, 1.3));
+					float crust = dissolveNoise(pos * 4. + ridge*.7);
+					float pores = dissolveNoise(pos * 19. + crust);
+					float grain = dissolveNoise(pos * 58.);
+					float lamina = dot(pos, vec3(.38, 1., -.16)) + .66*slope + .22*ridge + .065*pores;
+					float vein = abs(sin(1.28 * lamina + crust * .12));
+					float tracer = (1. - smoothstep(.015,.094,vein)) * smoothstep(.19,.62,slope);
+					float shell = smoothstep(.62,.85,crust) * smoothstep(.55,.78,pores) * smoothstep(.43,.64,grain);
+					// Разломы на скуле и темени совпадают с линиями, высеченными скриптом Blender.
+					float face = smoothstep(27.,29.,pos.y) * smoothstep(1.,3.,pos.z);
+					float mainCut = abs(pos.x+.4*(pos.y-31.)-.66+.145*sin(pos.y*2.7)+.043*sin(pos.y*8.));
+					float branch = abs(pos.x-.45*(pos.y-31.)-.91+.1*sin(pos.y*4.8));
+					float fissure = min(mainCut, branch + max(.0,1.4-pos.x)) + (pores-.5)*.084 + .031*(grain-.5);
+					float split = 1. - smoothstep(.005, .092, fissure);
+					float erosion = (.38+.5*crust+.30*pores+.38*grain) * (.8+.30*ridge);
+					diffuseColor.rgb *= erosion * (1.-.83*face*split);
+					diffuseColor.rgb *= mix(vec3(.71,.81,.82), vec3(1.12,1.04,.9), smoothstep(.22,.72,slope));
+					diffuseColor.rgb += (shell * vec3(.39,.32,.19) + tracer * vec3(.16,.145,.12)) * (1. - face*split);
+				`)
+				.replace("#include <roughnessmap_fragment>", `
+					#include <roughnessmap_fragment>
+					roughnessFactor = clamp(.64 + .24*crust - .12*pores + .17*shell, .43, .96);
 				`)
 				.replace("#include <normal_fragment_maps>", `
 					#include <normal_fragment_maps>
-					normal=normalize(normal+vec3(dFdx(crust+.24*pores),dFdy(crust+.24*pores),0.)*1.6);
+					// Градиент микрорельефа в касательной плоскости подавляет блеск на дальних склонах.
+					float relief = .018*crust + .009*pores + .004*grain - .022*face*split;
+					vec3 dx = dFdx(-vViewPosition);
+					vec3 dy = dFdy(-vViewPosition);
+					vec3 cotX = cross(dy,normal);
+					vec3 cotY = cross(normal,dx);
+					float area = dot(dx,cotX);
+					vec3 steepness = sign(area) * (dFdx(relief)*cotX + dFdy(relief)*cotY);
+					normal = normalize((abs(area)+.000001)*normal - steepness);
 				`)
 				.replace("#include <fog_pars_fragment>", `
 					#include <fog_pars_fragment>
@@ -108,7 +134,7 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 						float clearDistance = mix(21., 40., guardianClearWater);
 						float visibility = exp(-.15 * max(0., length(vViewPosition) - clearDistance));
 						float edge = pow(1. - abs(dot(normal,normalize(vViewPosition))), 3.);
-						gl_FragColor.rgb += edge * vec3(.035,.145,.16) * smoothstep(-.4,.7,normal.y);
+						gl_FragColor.rgb += edge * vec3(.039,.165,.183) * smoothstep(-.4,.73,normal.y-.41*normal.x);
 						gl_FragColor.rgb = mix(veilingLight, gl_FragColor.rgb, visibility);
 					#endif
 				`);
@@ -162,7 +188,7 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 		guardianClearWater.value = MathUtils.smoothstep(elapsed, 46, 51) *
 			(1 - MathUtils.smoothstep(elapsed, 54, 60));
 		if (guardianLight.current) {
-			guardianLight.current.intensity = (3100 + 1750 * guardianClearWater.value) *
+			guardianLight.current.intensity = (3360 + 2010 * guardianClearWater.value) *
 				MathUtils.smoothstep(elapsed, 39, 51) * (1 - MathUtils.smoothstep(elapsed, 88, 104));
 		}
 	});
@@ -184,8 +210,9 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 		<group visible={false} ref={carving}>
 			<primitive object={guardianLightTarget} />
 			<primitive object={figure.root} position={expeditionLayout.guardian.base} />
-			<spotLight ref={guardianLight} position={[61, -187, -92]} target={guardianLightTarget}
-				color="#c7d7d2" intensity={0} distance={71} angle={.53} penumbra={1} />
+			<GuardianFish elapsed={elapsedRef} clock={clock} reducedMotion={reducedMotion} />
+			<spotLight ref={guardianLight} position={[65, -190, -92]} target={guardianLightTarget}
+				color="#c8e3e3" intensity={0} distance={71} angle={.53} penumbra={1} />
 		</group>
 		<Passage elapsed={elapsedRef} clock={clock} reducedMotion={reducedMotion}/>
 		<Drift elapsed={elapsedRef} clock={clock} balanced={balanced} reducedMotion={reducedMotion} />

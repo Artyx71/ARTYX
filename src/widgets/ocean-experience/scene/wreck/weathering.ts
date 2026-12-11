@@ -57,7 +57,13 @@ float oxide=smoothstep(.34,.73,.66*paintIslands+.22*runoff+.12*pits);
   float scannedRust=smoothstep(.013,.11,scannedPatina.r-scannedPatina.b);
   oxide=clamp(oxide*(.56+.84*scannedRust)+.22*scannedRust*flank,0.,1.);
 #endif
-float coating=min(.94,oxide*(.52+.32*deepPlate)+joint);
+// Потеки идут от трёх конкретных линий болтов у окон и шпангоутов надстройки.
+float actualX=min(abs(hull.x+2.79),min(abs(hull.x-1.45),abs(hull.x-2.76)));
+float underBolt=(hull.y>1.08?2.34:(hull.y>.34?1.08:.34))-hull.y;
+float drip=(1.-smoothstep(.013,.083,actualX+.022*(runoff-.5)))
+  *(1.-smoothstep(.05,.46,underBolt))*smoothstep(-.012,.03,underBolt)
+  *(1.-smoothstep(.025,.069,abs(hull.z-2.875)));
+float coating=min(.94,oxide*(.52+.32*deepPlate)+joint+drip*.72);
 float fittings=smoothstep(.27,.70,.64*paintIslands+.22*runoff+.14*pits);
 float exposed=mix(.46,.88,fittings);
 float brightShaft=mix(.12,.50,fittings);

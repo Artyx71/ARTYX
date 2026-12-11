@@ -27,6 +27,7 @@ import { beaconTurn, surfaceCut } from "./model/epilogue";
 import { buoyCamera, returnCamera } from "./scene/buoy/pose";
 import { ascentChapter, ascentPose, type AscentOrigin } from "./scene/camera/ascent";
 import { compileVisible, drawWarmFrame, finishUploads, warmShots } from "./scene/warmup";
+import { operatorMotion } from "./scene/camera/operator";
 import { cameraPose } from "./scene/camera/route";
 import { expeditionCameraPose } from "./scene/camera/expedition";
 import { expeditionLookStrength, useExpeditionLook } from "./scene/camera/expedition-look";
@@ -176,7 +177,9 @@ function World({ epilogue, position:livePosition, nativeProgress, bridge:liveBri
 		: MathUtils.smoothstep(position, 3.96, 4.54) * (1 - MathUtils.smoothstep(position, 5.12, 5.78));
 	const cabin = bridge ? MathUtils.smoothstep(position, 6, 7.5) : 0;
 	const expeditionSeconds = bridge ? 0 : expeditionTime(position);
-	const look = useExpeditionLook(expeditionSeconds > 0 && !warming && !paused && !fixture?.fixedTime);
+	const operator = useMemo(operatorMotion, []);
+	const swimmer = useRef<Object3D | undefined>(undefined);
+	const look = useExpeditionLook(!warming && !paused && !fixture?.fixedTime);
 	const legacyLight = 1 - MathUtils.smoothstep(expeditionSeconds, 0, 29);
 	const riftLight = 1 - MathUtils.smoothstep(expeditionSeconds, 22, 34.5);
 	const legacyEnvironment = expeditionSeconds < 35;
@@ -296,10 +299,17 @@ function World({ epilogue, position:livePosition, nativeProgress, bridge:liveBri
 		if (!warming && returning !== null && returning >= surfaceCut) {
 			nextFov = returnCamera(turn.current, camera.aspect, camera.position, target);
 		}
+		const filming = !warming && returning === null && rise === null && turn.current === 1 && !fixture?.fixedTime && !fixture?.previewCamera;
+		if (filming && !reducedMotion) {
+			if (!swimmer.current?.parent || !swimmer.current.parent.parent) swimmer.current = scene.getObjectByName("Humpback whale");
+			nextFov += operator.frame(camera.position, target, cameraPosition, seconds, camera.aspect, delta,
+				time.value, swimmer.current?.position);
+		} else operator.reset(cameraPosition);
 		camera.lookAt(target);
-		if (!warming && returning === null && seconds > 0 && !fixture?.fixedTime) {
+		if (filming) {
 			const view = look.current;
-			const strength = expeditionLookStrength(seconds, reducedMotion || view.reducedMotion);
+			const strength = seconds > 0 ? expeditionLookStrength(seconds, reducedMotion || view.reducedMotion)
+				: reducedMotion ? 0 : .46 * MathUtils.smoothstep(cameraPosition, .6, 1.7) * (1 - MathUtils.smoothstep(cameraPosition, 5.3, 5.9));
 			const elapsed = Math.min(delta, .055);
 			view.yaw = MathUtils.damp(view.yaw, view.x, 6, elapsed);
 			view.pitch = MathUtils.damp(view.pitch, view.y, 6, elapsed);

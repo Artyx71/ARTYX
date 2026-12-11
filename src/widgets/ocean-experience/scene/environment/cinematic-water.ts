@@ -149,7 +149,9 @@ vec3 cinemaWaterRadiance(vec3 ray,float metres,float deep) {
   vec3 halfStepTransmission=exp(-netExtinction*(stride*.5));
   vec3 stepTransmission=halfStepTransmission*halfStepTransmission;
   vec3 integral=vec3(0.);
-  for(int i=0;i<5;i++){
+  // Предел из uniform удерживает интеграл в одном цикле при компиляции каждого материала.
+  int steps=int(cinemaLightState.y);
+  for(int i=0;i<steps;i++){
     float segment=min(stride,span-stride*float(i));
     if(segment<=0.) break;
     float fraction=segment/stride;

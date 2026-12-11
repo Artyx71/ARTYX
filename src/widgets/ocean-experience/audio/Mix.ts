@@ -4,6 +4,7 @@ import { prepareAudio } from "./assets";
 import { ExpeditionAudio, type AudioPreferences } from "./expedition";
 import { beaconAttack } from "../model/epilogue";
 import { buoyAnchor, returnCamera } from "../scene/buoy/pose";
+import { CueBank } from "./score";
 import { GainRamp } from "./GainRamp";
 import { expeditionTime } from "../model/expedition";
 import { expeditionCameraPose } from "../scene/camera/expedition";
@@ -18,11 +19,13 @@ const screen = new Vector3(-0.87, 1.35, -2.65).applyEuler(new Euler(0.16, 0, -0.
 export class Mix {
 	private ctx = new AudioContext();
 	private master = this.ctx.createGain();
+	private cues = new CueBank(this.ctx, beaconAttack);
+	private firstEnable = true;
 	private legacy = this.ctx.createGain();
 	private legacyRamp = new GainRamp(this.legacy.gain);
 	private legacyMusic = this.ctx.createGain();
 	private legacyEffects = this.ctx.createGain();
-	private expedition = new ExpeditionAudio(this.ctx, this.master);
+	private expedition = new ExpeditionAudio(this.ctx, this.master, this.cues);
 	private desktop = false;
 	private audioPreferences: AudioPreferences = { master: 1, music: 1, effects: 1, muted: false };
 	private filter = this.ctx.createBiquadFilter();
@@ -117,8 +120,29 @@ export class Mix {
 		window.addEventListener("artyx:fauna", this.fauna);
 		window.addEventListener("artyx:wind",this.wind);
 		window.addEventListener("artyx:cable",this.cable);
+		window.addEventListener("artyx:scope", this.scope);
+		window.addEventListener("artyx:scope-key", this.scopeKey);
+		window.addEventListener("artyx:calving", this.calving);
+		window.addEventListener("artyx:rockfall", this.rockfall);
 		document.addEventListener("visibilitychange", this.visibility);
 	}
+	private audible() {
+		return this.enabled && !this.closed && !this.desktop && !document.hidden &&
+			!this.audioPreferences.muted && this.audioPreferences.master > 0;
+	}
+	private scope = () => {
+		if (this.audible()) this.cues.play("scope", this.legacyEffects, screen);
+	};
+	private scopeKey = () => {
+		if (this.audible()) this.cues.play("key", this.legacyEffects, screen);
+	};
+	private calving = () => {
+		// 32 метра до ледника при первом всплеске.
+		if (this.audible()) this.cues.play("calving", this.legacyEffects, {x: 5.4, y: 0, z: -13.1}, 1, .094);
+	};
+	private rockfall = () => {
+		if (this.audible()) this.cues.play("rockfall", this.legacyEffects, {x: 43.1, y: -118, z: -3.1});
+	};
 	private cable = () => {
 		if(this.enabled && !document.hidden) this.tone(157,83,2.1,.063,hull);
 	};
@@ -267,10 +291,12 @@ export class Mix {
 		if (this.enabled && underwater !== this.under && Math.abs(position - this.position) < 1.4)
 			this.rustle(0.95, 0.85, 5600);
 		const nearStep = !ascending && Math.abs(position - this.position) < 1.4;
-		if (this.enabled && nearStep && position >= 7.65 && bridge && !this.inside) {
-			this.rustle(0.08, 0.34, 4200);
-			this.tone(108, 99, 1, 0.037, screen);
-		}
+		if (this.audible() && nearStep && this.position < 4.62 && position >= 4.62)
+			this.cues.play("hull", this.legacyMusic, hull);
+		if (position > 1.1) this.cues.stop("beacon");
+		if (position < 3.9 || position > 6.4) this.cues.stop("hull");
+		if (!bridge || position < 6.78) this.cues.stop("scope");
+		if (position > 1.28) this.cues.stop("calving");
 		if (this.enabled && nearStep && this.position < 5.6 && position >= 5.6 && position < 6.3)
 			this.tone(141, 86, 1.5, 0.07, hull);
 		if (this.enabled && nearStep && !bridge && this.position < 6.65 && position >= 6.65)
@@ -304,7 +330,13 @@ export class Mix {
 		}
 		if (this.closed) return;
 		this.enabled = on;
-		this.expedition.setEnabled(on);
+		this.expedition.setEnabled(on && !document.hidden);
+		if (on && this.firstEnable) {
+			this.firstEnable = false;
+			if (this.audible() && this.position < .3)
+				this.cues.play("beacon", this.legacyEffects, {x: buoyAnchor.x, y: 1.53, z: buoyAnchor.z}, .54);
+		}
+		if (!on) this.cues.clear();
 		if (on) {
 			if (!this.voiceFrame) this.trackVoices();
 		} else {
@@ -316,6 +348,7 @@ export class Mix {
 	setDesktop(active: boolean) {
 		const returning = this.desktop && !active;
 		this.desktop = active;
+		if (active) this.cues.clear();
 		this.expedition.setDesktop(active);
 		// При возврате поверхность набирает громкость по ходу растворения рабочего стола.
 		this.update(this.position, this.inside, false, returning ? 1.15 : .18);
@@ -324,6 +357,7 @@ export class Mix {
 		const level = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 		preferences = { master: level(preferences.master), music: level(preferences.music), effects: level(preferences.effects), muted: preferences.muted };
 		this.audioPreferences = preferences;
+		if (preferences.muted || !preferences.master) this.cues.clear();
 		this.expedition.setPreferences(preferences);
 		this.legacyMusic.gain.setTargetAtTime(preferences.music, this.ctx.currentTime, .04);
 		this.legacyEffects.gain.setTargetAtTime(preferences.effects, this.ctx.currentTime, .04);
@@ -358,10 +392,7 @@ export class Mix {
 		this.updateMaster(.2);
 	}
 	beacon() {
-		if (!this.enabled || this.closed || this.audioPreferences.muted) return;
-		const lamp = { x: buoyAnchor.x, y: 1.53, z: buoyAnchor.z };
-		this.tone(216, 212, 1.75, .118, lamp, beaconAttack);
-		this.tone(544, 538, .85, .038, lamp, beaconAttack);
+		if (this.audible()) this.cues.play("beacon", this.legacyEffects, {x: buoyAnchor.x, y: 1.53, z: buoyAnchor.z});
 	}
 	private updateMaster(fade = .035) {
 		const { master, muted } = this.audioPreferences;
@@ -370,6 +401,7 @@ export class Mix {
 	}
 	private visibility = () => {
 		if (document.hidden) {
+			this.cues.clear(true);
 			this.expedition.setEnabled(false);
 			cancelAnimationFrame(this.voiceFrame);
 			this.voiceFrame = 0;
@@ -383,6 +415,7 @@ export class Mix {
 	dispose() {
 		if (this.closed) return;
 		this.closed = true;
+		this.cues.clear(true);
 		this.expedition.dispose();
 		cancelAnimationFrame(this.voiceFrame);
 		for (const voice of this.voices) {
@@ -393,6 +426,10 @@ export class Mix {
 		window.removeEventListener("artyx:fauna", this.fauna);
 		window.removeEventListener("artyx:wind",this.wind);
 		window.removeEventListener("artyx:cable",this.cable);
+		window.removeEventListener("artyx:scope", this.scope);
+		window.removeEventListener("artyx:scope-key", this.scopeKey);
+		window.removeEventListener("artyx:calving", this.calving);
+		window.removeEventListener("artyx:rockfall", this.rockfall);
 		this.sources.forEach((s) => s.stop());
 		void this.ctx.close();
 	}

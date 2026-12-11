@@ -61,7 +61,7 @@ function makeParticles(count: number) {
 			void main() {
 				float light = (1. - smoothstep(.07, .5, length(gl_PointCoord - .5))) * vGlow;
 				if (light < .015) discard;
-				gl_FragColor = vec4(.32, .53, .58, light * .56);
+				gl_FragColor = vec4(.18, .80, .76, light * .75);
 				#include <tonemapping_fragment>
 				#include <colorspace_fragment>
 			}`,
@@ -75,7 +75,7 @@ function makeParticles(count: number) {
 }
 
 export function Dissolution({ elapsed, balanced, reducedMotion }: Props) {
-	const dust = useMemo(() => makeParticles(balanced ? 240 : 570), [balanced]);
+	const dust = useMemo(() => makeParticles(balanced ? 420 : 940), [balanced]);
 	useEffect(() => () => { dust.geometry.dispose(); dust.material.dispose(); }, [dust]);
 	useFrame(() => {
 		const threshold = dissolutionAt(elapsed.current);

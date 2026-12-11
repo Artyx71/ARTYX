@@ -33,6 +33,7 @@ const keys: readonly Key[] = [
 	{ second: 170, eye: [180, -174, -285], target: [207, -172.9, -320], fov: 49 },
 	{ second: 180, eye: [192, -172.2, -303], target: [213, -173, -326], fov: 48 },
 	{ second: 195, eye: [207, -172.1, -318], target: [213, -172.65, -326.4], fov: 43 },
+	{ second: 204.8, eye: [212.59, -171.30, -324.68], target: [212.74, -172.33, -326.41], fov: 36 },
 	{ second: 206.5, eye: [212.84, -171.64, -325.04], target: [212.87, -172.33, -326.41], fov: 36.5 },
 	{ second: 210, eye: [213, -172.11, -325.27], target: screen, fov: 38 },
 	{ second: 218, eye: [213, -172.29, -325.55], target: screen, fov: 34 },
@@ -63,7 +64,7 @@ function prepareFrames(aspect: number) {
 		target[0] -= 6.5 * narrow * monoliths;
 		if (key.second === 51.5) eye[2] += 4 * narrow;
 		if (key.second === 195) eye[2] += 1.5 * narrow;
-		if (key.second === 206.5) {
+		if (key.second === 204.8 || key.second === 206.5) {
 			eye[1] += .22 * narrow;
 			eye[2] += .36 * narrow;
 		}

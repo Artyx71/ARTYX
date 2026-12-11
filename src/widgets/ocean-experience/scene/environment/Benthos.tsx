@@ -178,7 +178,8 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldMod
 	const group = new Group();
 	group.name = "Cold-water coral gardens";
 	const batches = variants.map(({ name, geometry, material }, i) => {
-		const mesh = new InstancedMesh(geometry, material, placements[i].length);
+		const extra = i >= authoredForms.length ? placements[i - authoredForms.length].length : 0;
+		const mesh = new InstancedMesh(geometry, material, placements[i].length + extra);
 		mesh.name = `${name} fixed-${i < authoredForms.length ? "hero" : "field"}`;
 		mesh.userData.lod = 0;
 		mesh.userData.detailRole = i < authoredForms.length ? "hero" : "field";
@@ -209,15 +210,17 @@ function colonyField(balanced: boolean, clock: Clock, models: Object3D, fieldMod
 				frustum.setFromProjectionMatrix(viewProjection);
 				candidates.length = 0;
 				triangles = 0;
+				for (const list of inView) list.length = 0;
 				for (const [i, available] of placements.entries()) {
-					const visible = inView[i];
-					visible.length = 0;
 					for (const placement of available) {
-						if (placement.center.distanceToSquared(camera.position) > 82 * 82 ||
+						const distance = placement.center.distanceToSquared(camera.position);
+						if (distance > 51 * 51 ||
 							!frustum.intersectsBox(placement.bounds)) continue;
-						visible.push(placement);
+						// Дальние экземпляры используют компактный скан того же вида.
+						const lod = i < authoredForms.length && distance > 9 * 9 ? i + authoredForms.length : i;
+						inView[lod].push(placement);
 						candidates.push(placement);
-						triangles += placement.triangles;
+						triangles += (variants[lod].geometry.index?.count ?? 0) / 3;
 					}
 				}
 			}

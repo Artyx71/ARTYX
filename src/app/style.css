@@ -734,3 +734,9 @@ html:has(.dive[data-locked="true"]) {
 	from { opacity: 0; }
 	to { opacity: 1; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+	.scene-8:has(canvas[data-scene-ready]) .crt:not(:focus-within) {
+		opacity: var(--crt-ready, 1);
+	}
+}

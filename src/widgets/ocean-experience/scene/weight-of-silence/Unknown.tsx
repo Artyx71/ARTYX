@@ -4,7 +4,7 @@ import {
 	AdditiveBlending, PlaneGeometry, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh,
 	MathUtils, Object3D, ShaderMaterial, UniformsLib, UniformsUtils,
 } from "three";
-import { expeditionLayout } from "./layout";
+import { followGuide } from "./passages";
 
 type UnknownProps = { clock:{readonly value:number}; reducedMotion:boolean; elapsed: { readonly current: number }; balanced: boolean };
 
@@ -14,7 +14,7 @@ const remnants = [
 	{ position: [165, -225, -255], scale: [26, 10, 9], phase: .68, strength: .90, glow: 2.5, window: [100, 114, 125, 136] },
 	{ position: [155, -209, -271], scale: [9, 3.8, 4], phase: .91, strength: .47, glow: 1, window: [105, 117, 129, 137] },
 ] as const;
-const guideWindow = [129, 138, 156, 164] as const;
+const guideWindow = [129, 138, 164, 166] as const;
 
 function tissueGeometry(balanced: boolean) {
 	const rings = balanced ? 17 : 25;
@@ -113,8 +113,11 @@ void main() {
 	float line = .5 + .5*sin(axial*107. + sin(vTissue.z*28.) + seed*14.);
 	float ridge = pow(line, 9.)*smoothstep(.07,.33,light);
 	vec3 teal = mix(vec3(.022,.52,.70),vec3(.05,.94,.76),vEmission.z);
-	vec3 color = tissue + teal*(light*.74 + rim*.65 + ridge*.86)*veil*glow;
-	gl_FragColor = vec4(color, min(.96,density*2.35 + rim*.74*vEmission.x));
+	float vessel = abs(vTissue.y + .034*sin(16.*axial+seed*3.) + .18*vTissue.z);
+	float nerve = exp(-48.*vessel)*(.35+.65*pow(.5+.5*cos(axial*86.),5.));
+	vec3 heart = vec3(.34,.87,.79)*nerve*vEmission.z;
+	vec3 color = tissue + heart + teal*(light*.74 + rim*.65 + ridge*.86)*veil*glow;
+	gl_FragColor = vec4(color, min(.96,density*2.35 + (rim*.74+nerve*vEmission.z)*vEmission.x));
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
 	#include <fog_fragment>
@@ -220,9 +223,9 @@ export function createUnknown(balanced: boolean) {
 	trail.frustumCulled=false;
 	trail.visible=false;
 
-	function update(elapsed: number, drift: number) {
+	function update(elapsed: number, drift: number, x: number, y: number) {
 		let shown = 0;
-		if (elapsed < 83 || elapsed >= 164) {
+		if (elapsed < 83 || elapsed >= 166) {
 			mesh.visible = halo.visible = trail.visible = false;
 			mesh.count = 0;
 			return;
@@ -230,7 +233,9 @@ export function createUnknown(balanced: boolean) {
 		for (const form of distant) {
 			const fade = windowFade(elapsed, form.window);
 			if (fade < .004) continue;
-			const veer = MathUtils.smoothstep(elapsed, 101, 109) * (1 - MathUtils.smoothstep(elapsed, 117, 129));
+			const approach = Math.abs((175 + (elapsed-118)*8.86 - form.position[0])*.57 + (-275 + (elapsed-118)*6.15 - form.position[2])*.82);
+			const veer = MathUtils.smoothstep(elapsed, 101, 109) * (1 - MathUtils.smoothstep(elapsed, 117, 129))
+				* (1.34 - .73 * MathUtils.smoothstep(approach, 22, 107));
 			const motion = elapsed * .116 + form.phase * 9;
 			instance.position.set(form.position[0] - 8 * veer + Math.sin(motion) * 2.8,
 				form.position[1] - 7 * veer + Math.sin(motion * .67 + 1.2) * 1.8,
@@ -246,18 +251,17 @@ export function createUnknown(balanced: boolean) {
 
 		const fade = windowFade(elapsed, guideWindow);
 		if (fade >= .004) {
-			const course = MathUtils.clamp((elapsed - 129) / 35, 0, 1);
-			const bow = Math.sin(Math.PI * course);
-			const level = expeditionLayout.surface.level;
-			instance.position.set(174 + 31 * course + 1.7 * bow,
-				MathUtils.lerp(level - 34, level - 5, Math.pow(course, .70)) + 1.75 * bow,
-				-269 - 45 * course - 3.2 * bow);
-			instance.rotation.set(-.31 + .28 * bow, -.25 + .41 * course,
-				.11 + .16 * Math.sin(elapsed * .17));
-			instance.scale.set(29 - 8 * course, 12, 10);
+			const near = MathUtils.smoothstep(elapsed, 136, 146) * (1 - MathUtils.smoothstep(elapsed, 154, 162));
+			const breath = Math.sin(drift * 1.16);
+			followGuide(elapsed, instance.position);
+			instance.position.x += near * (x * .91 + .19 * breath);
+			instance.position.y += near * (y * .54 + .23 * Math.cos(drift * .74));
+			instance.rotation.set(.16 * breath, .69 - near * (1.21 - x*.18),
+				.19 + .51 * MathUtils.smoothstep(elapsed, 148, 166) + .09 * breath);
+			instance.scale.set(5.1, 2.92 + breath * .14, 3.2);
 			instance.updateMatrix();
 			mesh.setMatrixAt(shown, instance.matrix);
-			emission.setXYZW(shown, fade * .88 * pulse(elapsed + drift, .23), .23, 1, 1);
+			emission.setXYZW(shown, fade * (1.05 + .14 * breath) * pulse(elapsed + drift, .23), .23, 1, 1.5);
 			shown++;
 		}
 
@@ -284,6 +288,11 @@ export function createUnknown(balanced: boolean) {
 export function Unknown({ elapsed, balanced, clock, reducedMotion }: UnknownProps) {
 	const form = useMemo(() => createUnknown(balanced), [balanced]);
 	useEffect(() => form.dispose, [form]);
-	useFrame(() => form.update(elapsed.current, reducedMotion ? 0 : clock.value));
+	const interest = useMemo(() => ({x:0, y:0}), []);
+	useFrame(({pointer},delta) => {
+		interest.x = MathUtils.damp(interest.x, reducedMotion ? 0 : pointer.x, 3, Math.min(delta,.1));
+		interest.y = MathUtils.damp(interest.y, reducedMotion ? 0 : pointer.y, 3, Math.min(delta,.1));
+		form.update(elapsed.current, reducedMotion ? 0 : clock.value, interest.x, interest.y);
+	});
 	return <group name="Expedition void forms"><primitive object={form.halo}/><primitive object={form.trail}/><primitive object={form.mesh} /></group>;
 }

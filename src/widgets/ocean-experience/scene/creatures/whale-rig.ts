@@ -14,14 +14,27 @@ export function riggedWhale(asset: GLTF, water: CinematicWater) {
 	material.onBeforeCompile = shader => {
 		shader.uniforms.cinematicWater = water;
 		Object.assign(shader.uniforms, cinematicVolumeUniforms(water));
-		shader.vertexShader = "varying vec3 whaleWorld;\n" + shader.vertexShader.replace(
+		shader.vertexShader = "varying vec3 whaleWorld; varying vec3 restSkin;\n" + shader.vertexShader.replace(
 			"#include <project_vertex>",
-			"#include <project_vertex>\nwhaleWorld=(modelMatrix*vec4(transformed,1.)).xyz;",
+			"#include <project_vertex>\nrestSkin=position; whaleWorld=(modelMatrix*vec4(transformed,1.)).xyz;",
 		);
 		const skinShader = shader.fragmentShader
 			.replace("#include <map_fragment>", `#include <map_fragment>
 				// Карта пигмента отделяет меланизированную спину от светлой горловой ткани.
 				float paleSkin=smoothstep(.085,.38,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+				// Следы касания и мелкие обрастания остаются на коже при деформации скелета.
+				vec2 point=restSkin.xy*7.;
+				float grazing=smoothstep(.07,.14,abs(restSkin.z));
+				float local=exp(-dot(point-vec2(-1.26,.17),point-vec2(-1.26,.17))*.91);
+				float stroke=point.y-.32-.39*(point.x+1.26)-.053*sin(5.*point.x);
+				float lines=abs(fract(stroke*12.)-.5);
+				float scar=(1.-smoothstep(.035,.18+fwidth(stroke)*3.,lines))*(1.-smoothstep(.06,.21,abs(stroke)));
+				float fleck=fract(sin(dot(floor(point*18.),vec2(33.18,54.29)))*3487.18);
+				float spot=length(fract(point*18.)-.5);
+				float shell=smoothstep(.885,.945,fleck)*(1.-smoothstep(.13,.41,spot));
+				float close=1.-smoothstep(12.,18.,length(vViewPosition));
+				diffuseColor.rgb+=vec3(.17,.18,.17)*close*grazing*
+					(.44*scar*local+shell*(1.-smoothstep(-6.1,-3.9,point.x)));
 			`)
 			.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
 				// Разный размер блика на спине и складках сохраняет микрорельеф карты.
@@ -31,7 +44,7 @@ export function riggedWhale(asset: GLTF, water: CinematicWater) {
 				reflectedLight.directSpecular*=mix(1.04,.79,paleSkin);
 				reflectedLight.indirectSpecular*=mix(1.,.86,paleSkin);
 			`);
-		shader.fragmentShader = cinematicMaterial("varying vec3 whaleWorld;\n" + skinShader, "whaleWorld", "x");
+		shader.fragmentShader = cinematicMaterial("varying vec3 whaleWorld; varying vec3 restSkin;\n" + skinShader, "whaleWorld", "x");
 	};
 	material.customProgramCacheKey = () => "humpback-studio-water-skin-v4";
 	skin.material = material;
@@ -70,8 +83,8 @@ export function riggedWhale(asset: GLTF, water: CinematicWater) {
 			right.setEffectiveWeight(gain(-steering, .08, .84) * .62);
 			ascend.setEffectiveWeight(gain(rise, .08, .68) * .63);
 			descend.setEffectiveWeight(gain(-rise, .08, .68) * .63);
-			trim.time = stride * trim.getClip().duration;
-			trim.setEffectiveWeight(.32 * (1 - effort));
+			trim.time = MathUtils.euclideanModulo(stride - .14, 1) * trim.getClip().duration;
+			trim.setEffectiveWeight(.22 + .26 * (1 - effort) + .15 * Math.abs(steering));
 			mixer.update(0);
 		},
 		dispose() {

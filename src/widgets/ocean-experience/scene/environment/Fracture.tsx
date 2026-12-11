@@ -2,6 +2,8 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { InstancedMesh, MathUtils, Object3D, ShaderMaterial } from "three";
 
+import { Plume } from "./Plume";
+
 type Props = {
 	position: number;
 	bridge: boolean;
@@ -14,6 +16,8 @@ type Props = {
 export function Fracture({ position, bridge, warming, time, reducedMotion }: Props) {
 	const debris = useRef<InstancedMesh>(null);
 	const bubbles = useRef<ShaderMaterial>(null);
+	const plume = useRef(-1);
+	const previous = useRef(-1);
 	const start = useRef<number | null>(null);
 	const transform = useMemo(() => new Object3D(), []);
 	const seeds = useMemo(() => {
@@ -33,6 +37,13 @@ export function Fracture({ position, bridge, warming, time, reducedMotion }: Pro
 		if (!ice || warming) start.current = null;
 		else start.current ??= now;
 		const t = (now - (start.current ?? now)) % 41 - 4.3;
+		// В каньоне положение при ударе воспроизводится в обе стороны прокрутки.
+		const slide = (position - 8.69) * 7.7;
+		plume.current = ice ? t - .89 : rock ? slide - 1.94 : -1;
+		if (!warming && !reducedMotion && previous.current < 0 && plume.current >= 0 && plume.current < .48) {
+			window.dispatchEvent(new Event(ice ? "artyx:calving" : "artyx:rockfall"));
+		}
+		previous.current = plume.current;
 		mesh.visible = !reducedMotion && ((ice && (warming || (t > 0 && t < 3.6))) || rock);
 		if (!mesh.visible) return;
 		mesh.count = 0;
@@ -42,13 +53,19 @@ export function Fracture({ position, bridge, warming, time, reducedMotion }: Pro
 			const a = seeds[3*i], b = seeds[3*i+1], c = seeds[3*i+2];
 			let radius, age;
 			if (rock) {
-				age = (now + b * 1.8 + (i % 3) * 4) % 12;
-				if (age > 6) continue;
+				age = i < 9 ? slide - b * .27 : (now + b * 1.8 + (i % 3) * 4) % 12;
+				if (age < 0 || age > 6) continue;
 				// После отрыва сопротивление воды ограничивает скорость падения.
 				const fall = age - .54 * (1 - Math.exp(-age/.54));
 				transform.position.set(40.9 + c + .7 * age + .38 * Math.sin(age+a*7),
 					-112.4 - (2.7 + a * 2.4) * fall, -1.7 + b * 3 - age * .43);
 				radius = (.021 + .146 * a ** 4) * MathUtils.smoothstep(age, 0, .35) * (1 - MathUtils.smoothstep(age, 4, 6));
+				if (i < 9) {
+					const bounce = Math.max(0,age-1.83);
+					transform.position.set(41.2+.65*a+.89*age, -112.7 - 1.56*Math.min(age,1.83)**2
+						+ 1.22*bounce - 1.45*bounce*bounce, -2.54+b-.52*age);
+					radius *= i===0 ? 6.2 : 2.45;
+				}
 			} else if (i < 30) {
 				age = t - b * .32;
 				if (age <= 0) continue;
@@ -93,6 +110,7 @@ export function Fracture({ position, bridge, warming, time, reducedMotion }: Pro
 					gl_FragColor=vec4(mix(shale,frost,cold),1.);
 				}`}/>
 		</instancedMesh>
+		<Plume ice={ice} age={plume} reduced={reducedMotion || !(ice || rock)}/>
 		<points visible={position > .73 && position < 2.62} frustumCulled={false} name="Ice bubbles">
 			<bufferGeometry><bufferAttribute attach="attributes-position" args={[seeds, 3]}/></bufferGeometry>
 			<shaderMaterial ref={bubbles} transparent depthWrite={false}

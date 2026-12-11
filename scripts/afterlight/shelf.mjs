@@ -19,7 +19,7 @@ for (let i = 0; i < position.count; i++) vertex.fromBufferAttribute(position, i)
 
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const indices = Uint32Array.from(scan.geometry.index.array);
-const [lod, error] = MeshoptSimplifier.simplify(indices, points, 3, 24000 * 3, .003, ["LockBorder"]);
+const [lod, error] = MeshoptSimplifier.simplify(indices, points, 3, 5500 * 3, .014, ["LockBorder"]);
 if (position.count >= 65535 || lod.length >= indices.length) throw Error("Изменился формат исходной сетки шельфа");
 const encoded = MeshoptEncoder.encodeIndexBuffer(new Uint8Array(lod.buffer, lod.byteOffset, lod.byteLength), lod.length, 4);
 // Две длины в начале файла нужны для проверки соответствия вершин исходному GLB.

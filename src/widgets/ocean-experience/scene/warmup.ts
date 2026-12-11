@@ -14,6 +14,7 @@ export const warmShots: ReadonlyArray<readonly [number, boolean, number?]> = [
 	[expeditionStart + 7 * expeditionViewportRate,false],
 	[expeditionStart + 117 * expeditionViewportRate,false],
 	[expeditionStart + 52 * expeditionViewportRate,false],
+	[expeditionStart + 75 * expeditionViewportRate,false],
 	[expeditionStart + 145 * expeditionViewportRate,false],
 	[expeditionStart + 161 * expeditionViewportRate,false],
 	[expeditionStart + 181 * expeditionViewportRate,false],

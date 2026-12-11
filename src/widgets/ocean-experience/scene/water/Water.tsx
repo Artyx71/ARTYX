@@ -132,6 +132,12 @@ void main(){
   float glitter=pow(max(0.,dot(refl,normalize(vec3(-.19,.32,-.93)))),330.);
   col+=vec3(.53,.59,.62)*glitter*(.5+.5*resolved);
   col*=mix(vec3(1.),vec3(.56,.74,.79),beaconView);
+  // Облачный фронт и едва заметная тень под гребнями на подходе к ватерлинии.
+  vec2 drift=p*vec2(.036,.054)+vec2(time*.013,-time*.016);
+  float veil=smoothstep(.22,.74,noise(drift)+.16*noise(drift*2.7));
+  col*=1.-.19*veil*(1.-beaconView);
+  vec2 trace=(p-vec2(4.5-2.6*eye,7.8+.65*sin(time*.27)))/vec2(6.6,1.52);
+  col*=1.-.43*exp(-dot(trace,trace))*(1.-smoothstep(.2,1.5,eye))*(1.-fresnel);
   ${buoyGlint}
  } else {
   vec3 underside=mix(vec3(.018,.10,.128),vec3(.40,.60,.62),

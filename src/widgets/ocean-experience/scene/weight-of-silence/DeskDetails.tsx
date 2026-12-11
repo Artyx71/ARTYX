@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { CanvasTexture, DoubleSide, MeshStandardMaterial, ShaderMaterial, SRGBColorSpace } from "three";
+import { CatmullRomCurve3, Vector3, CanvasTexture, DoubleSide, MeshStandardMaterial, ShaderMaterial, SRGBColorSpace } from "three";
 import { applyDissolution } from "./dissolve-field";
 import { expeditionLayout } from "./layout";
 
@@ -12,6 +12,13 @@ const deskShadows = /* glsl */ `
 		vec2 pen = p - vec2(-.296, .264);
 		pen.y -= .12 * clamp(pen.x, -.079, .079);
 		pen.x = max(0., abs(pen.x) - .079);
+		// Два незамкнутых кольца прежнего положения кружки и царапины поперёк волокон.
+		vec2 stain=p-vec2(.254,.209);
+		float tide=abs(length(stain)-.032-.00067*sin(stain.x*245.));
+		float coffee=(1.-smoothstep(.00035,.0022+fwidth(tide),tide))*smoothstep(-.03,.01,stain.y+stain.x);
+		float cuts=sin(p.x*904.+p.y*293.+sin(29.*p.y)*.65);
+		float wear=pow(max(0.,cuts),16.)*exp(-dot(p-vec2(.15,.16),p-vec2(.15,.16))*33.);
+		outgoingLight*=1.-coffee*vec3(.31,.43,.52)-.13*wear;
 		float shadow = .66 * (1. - smoothstep(-.007, .023, max(book.x, book.y)));
 		shadow += .56 * (1. - smoothstep(-.003, .011, max(paper.x, paper.y)));
 		shadow += .70 * (1. - smoothstep(-.006, .018, max(laptop.x, laptop.y)))
@@ -39,8 +46,16 @@ const pageEdges = /* glsl */ `
 `;
 
 export function shadeDesk(material: MeshStandardMaterial) {
+	const smudges = /* glsl */ `
+		vec2 d=vDissolvePoint.xz-vec2(212.91,-326.345);
+		float r=length(d*vec2(.82,1.14));
+		float printMark=(.5+.5*cos(r*2960.+sin(340.*d.x)))*exp(-r*r*6000.);
+		float dust=step(.968,dissolveNoise(vDissolvePoint*980.));
+		outgoingLight += vec3(.012,.012,.014)*printMark + vec3(.061)*dust;
+	`;
 	const code = material.name === "wooden_table_02" ? deskShadows :
-		material.name === "Торцы бумажных страниц" ? pageEdges : null;
+		material.name === "Торцы бумажных страниц" ? pageEdges :
+		material.name === "Анодированный алюминий" || material.name === "Чёрный пластик" ? smudges : null;
 	if (!code) return;
 	const previous = material.onBeforeCompile;
 	material.customProgramCacheKey = () => material.name;
@@ -88,6 +103,15 @@ function fieldSketch(anisotropy: number) {
 		pen.arc(x, y, 9, 0, Math.PI * 2);
 		pen.stroke();
 	}
+	// Разворот читается слева направо. После острова след карандаша обрывается.
+	pen.strokeStyle = "#37362c";
+	pen.lineWidth = 3;
+	pen.stroke(new Path2D("M14 78Q41 52 85 81L111 76Q101 87 85 90L72 110L73 93Q29 107 14 78M31 82L36 82M18 86Q36 96 53 89"));
+	pen.stroke(new Path2D("M135 54H238L214 69H151ZM166 53V36H198V54M193 36V13L224 30V39M142 39V25M133 36L159 32"));
+	pen.stroke(new Path2D("M128 210Q166 162 188 208Q163 239 128 210ZM130 211Q112 192 92 214T64 213M129 215Q113 223 97 219M118 216L80 239"));
+	pen.stroke(new Path2D("M26 344L41 337H116L140 345M64 337V310H93V337M71 310L67 291L88 288M147 344L192 343M205 343L222 343"));
+	pen.strokeStyle="#78402a";
+	pen.stroke(new Path2D("M436 41L490 81M440 75L479 40M442 94L483 92M443 104L471 103"));
 	const texture = new CanvasTexture(canvas);
 	texture.colorSpace = SRGBColorSpace;
 	texture.anisotropy = anisotropy;
@@ -133,7 +157,7 @@ type Props = {
 };
 
 export function DeskDetails({ clock, progress, reducedMotion, anisotropy }: Props) {
-	const { page, coffee, vapor, sketch } = useMemo(() => {
+	const { page, coffee, vapor, sketch, cord, cable } = useMemo(() => {
 		const sketch = fieldSketch(anisotropy);
 		const page = new MeshStandardMaterial({
 			map: sketch, color: "#b1a999", roughness: .93, side: DoubleSide,
@@ -157,18 +181,29 @@ export function DeskDetails({ clock, progress, reducedMotion, anisotropy }: Prop
 				transformed.z += corner * corner * (.007 + .003 * sin(pageTime * 1.4) + .001 * sin(pageTime * 2.64));
 			`);
 		};
-		return { page, coffee, vapor, sketch };
+		const cable = new CatmullRomCurve3([
+			[-.17,.761,-.066],[-.194,.759,-.067],[-.21,.753,-.103],[-.237,.753,-.256],
+			[-.213,.749,-.349],[-.206,.708,-.367],[-.244,.053,-.385],[-.32,.006,-.46],
+			[-.75,-.09,-1.34],[-.93,-.95,-1.81],
+		].map(v=>new Vector3(...v)));
+		const cord=new MeshStandardMaterial({ color: "#292520", roughness:.74 });
+		applyDissolution(cord,progress);
+		return { page, coffee, vapor, sketch, cord, cable };
 	}, [anisotropy, clock, progress, reducedMotion]);
 	useEffect(() => () => {
 		page.dispose();
 		coffee.dispose();
+		cord.dispose();
 		vapor.dispose();
 		sketch.dispose();
-	}, [page, coffee, vapor, sketch]);
+	}, [page, coffee, vapor, sketch, cord]);
 
 	return <group position={expeditionLayout.workspace.origin}>
-		<mesh position={[-.304, .7509, -.06]} rotation={[-Math.PI / 2, 0, -.085]} material={page}>
-			<planeGeometry args={[.188, .141, 16, 12]} />
+		<mesh material={cord} name="Laptop lead">
+			<tubeGeometry args={[cable, 75, .0028, 6, false]}/>
+		</mesh>
+		<mesh position={[-.324, .7515, -.083]} rotation={[-Math.PI / 2, 0, -.085]} material={page}>
+			<planeGeometry args={[.212, .159, 20, 15]} />
 		</mesh>
 		<mesh position={[.35, .8205, .16]} rotation={[-Math.PI / 2, 0, 0]} material={coffee}>
 			<circleGeometry args={[.03, 40]} />

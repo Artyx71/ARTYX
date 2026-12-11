@@ -1,4 +1,6 @@
 import { assetPath } from "../../../shared/asset";
+import { beaconAttack } from "../model/epilogue";
+import { prepareScore } from "./score";
 import { prepareExpeditionAudio } from "./expedition";
 
 let stems: Promise<ArrayBuffer[]> | undefined;
@@ -12,5 +14,5 @@ export function prepareAudio() {
 		stems = undefined;
 		throw error;
 	});
-	return Promise.all([stems, prepareExpeditionAudio()]).then(([legacy]) => legacy);
+	return Promise.all([stems, prepareExpeditionAudio(), prepareScore(beaconAttack)]).then(([legacy]) => legacy);
 }

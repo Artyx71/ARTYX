@@ -1,4 +1,6 @@
+import { droplet, emergence } from "../model/waterline";
 import { assetPath } from "../../../shared/asset";
+import { deepCue, type CueBank } from "./score";
 import { GainRamp } from "./GainRamp";
 
 export const musicTracks = [
@@ -120,7 +122,7 @@ export class ExpeditionAudio {
 	private events = new Map<AudioBufferSourceNode, () => void>();
 	private snapshot: MusicSnapshot = { track: 4, playing: false, position: 0, duration: 0, enabled: false, volume: 1, muted: false, desktop: false };
 	readonly ready: Promise<void>;
-	constructor(private ctx: AudioContext, destination: AudioNode) {
+	constructor(private ctx: AudioContext, private destination: AudioNode, private cues: CueBank) {
 		this.music = ctx.createGain(); this.effects = ctx.createGain();
 		this.effectsRamp = new GainRamp(this.effects.gain);
 		this.music.connect(destination); this.effects.connect(destination);
@@ -156,7 +158,18 @@ export class ExpeditionAudio {
 	update(second: number) {
 		const before = this.second;
 		this.second = second;
-		if (second > before && second - before < 8 && this.enabled && !this.desktop) {
+		if (second < 39 || second > 76) this.cues.stop("stone");
+		if (second < 160 || second >= 167) this.cues.stop("breach");
+		if (second < 170 || second >= 176) this.cues.stop("drop");
+		if (second < 176 || second >= 210) this.cues.stop("keys");
+		if (second > before && second - before < 8 && this.enabled && !this.desktop &&
+			!this.preferences.muted && this.preferences.master > 0) {
+			const cue = deepCue(before, second);
+			if (cue === "stone") this.cues.play(cue, this.music, { x: 48, y: -208, z: -102 });
+			if (cue === "breach") this.cues.play(cue, this.effects, emergence.point);
+			// В паузе обе петли среды заглушены. Одиночная капля проходит прямо на общий мастер.
+			if (cue === "drop") this.cues.play(cue, this.destination, droplet.point, this.preferences.effects);
+			if (cue === "keys") this.cues.play(cue, this.music);
 			for (const [cue, buffer, point] of [[112, 7, [124, -222, -210]], [142, 7, [180, -192, -278]], [211, 8, [213, -172.29, -326.55]]] as const) {
 				if (before < cue && second >= cue) this.event(buffer, point);
 			}

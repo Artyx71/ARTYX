@@ -38,8 +38,8 @@ export type FaunaCue = {
 };
 const gullFlight = new T.CatmullRomCurve3(
 	[
-		[1.15, 3.85, 9.35],
-		[2.18, 3.82, 11.55],
+		[.48, 3.05, 12.35],
+		[1.88, 3.28, 12.77],
 		[4.55, 4.05, 10.6],
 		[6.9, 4.55, 4.2],
 		[5.75, 5.01, -5.5],
@@ -171,6 +171,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			ndc: new T.Vector2(),
 			schoolRay: new T.Ray(),
 			frustum: new T.Frustum(),
+			whaleBounds: new T.Sphere(new T.Vector3(), 9.5),
 			viewProjection: new T.Matrix4(),
 			pan: new T.Vector3(),
 		}),
@@ -347,11 +348,13 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			s.answered = true;
 		}
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
-		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 55 * 55;
-		if (whale.group.visible) {
+		tmp.whaleBounds.center.copy(whale.group.position);
+		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 55 * 55 &&
+			tmp.frustum.intersectsSphere(tmp.whaleBounds);
+		if (whale.group.visible || active || warming) {
 			const steering = whaleSteering(whaleTime);
 			whale.group.rotation.set(
-				-.32 * steering + .025 * strokeEffort(whaleTime) * Math.cos(phase - .5),
+				-.39 * steering + .025 * strokeEffort(whaleTime) * Math.cos(phase - .5),
 				Math.atan2(tmp.tangent.z, -tmp.tangent.x),
 				-Math.asin(tmp.tangent.y) - 0.047 * Math.cos(phase - 0.38),
 				"YXZ",
