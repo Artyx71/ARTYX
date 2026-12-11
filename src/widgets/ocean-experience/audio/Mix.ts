@@ -2,6 +2,7 @@ import { Euler, Vector3 } from "three";
 import { cameraPose } from "../scene/camera/route";
 import { prepareAudio } from "./assets";
 import { ExpeditionAudio, type AudioPreferences } from "./expedition";
+import { buoyAnchor } from "../scene/buoy/pose";
 import { GainRamp } from "./GainRamp";
 import { expeditionTime } from "../model/expedition";
 import { expeditionCameraPose } from "../scene/camera/expedition";
@@ -339,10 +340,24 @@ export class Mix {
 	selectMusic(index: number) { this.expedition.select(index); }
 	seekMusic(seconds: number) { this.expedition.seek(seconds); }
 	click() { this.expedition.click(); }
-	private updateMaster() {
+	fadeDeparture() {
+		const now = this.ctx.currentTime;
+		this.master.gain.cancelScheduledValues(now);
+		this.master.gain.setTargetAtTime(0, now, .27);
+	}
+	restoreSurface() {
+		this.updateMaster(.2);
+	}
+	beacon() {
+		if (!this.enabled || this.closed || this.audioPreferences.muted) return;
+		const lamp = { x: buoyAnchor.x, y: 1.53, z: buoyAnchor.z };
+		this.tone(216, 212, 1.75, .083, lamp);
+		this.tone(544, 538, .85, .026, lamp);
+	}
+	private updateMaster(fade = .035) {
 		const { master, muted } = this.audioPreferences;
 		this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-		this.master.gain.setTargetAtTime(this.enabled && !muted ? .78 * Math.max(0, Math.min(1, master)) : 0, this.ctx.currentTime, .035);
+		this.master.gain.setTargetAtTime(this.enabled && !muted ? .78 * Math.max(0, Math.min(1, master)) : 0, this.ctx.currentTime, fade);
 	}
 	private visibility = () => {
 		if (document.hidden) {

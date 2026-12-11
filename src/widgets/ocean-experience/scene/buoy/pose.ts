@@ -32,3 +32,17 @@ export function sampleBuoyWave(t: number, out: Vector3) {
 		out.z+=kz*slope;
 	}
 }
+
+// Сначала в кадре остаётся клеймо. Отходим по дуге, затем продолжаем исходный поворот к леднику.
+export function returnCamera(turn: number, aspect: number, eye: Vector3, target: Vector3) {
+	const pull = MathUtils.smootherstep(turn, .08, .72);
+	const wide = buoyCamera(MathUtils.smoothstep(turn, .23, 1), aspect, eye, target);
+	const yaw = Math.atan2(target.x - eye.x, eye.z - target.z);
+	const pitch = (target.y - eye.y) / 36;
+	eye.x = MathUtils.lerp(-7.3, eye.x, pull);
+	eye.y = MathUtils.lerp(1.37, eye.y, pull);
+	eye.z = MathUtils.lerp(16.93, eye.z, pull);
+	const heading = MathUtils.lerp(-1.144, yaw, pull);
+	target.set(eye.x + 36 * Math.sin(heading), eye.y + 36 * MathUtils.lerp(-.087, pitch, pull), eye.z - 36 * Math.cos(heading));
+	return MathUtils.lerp(aspect < .7 ? 57 : 39, wide, pull);
+}

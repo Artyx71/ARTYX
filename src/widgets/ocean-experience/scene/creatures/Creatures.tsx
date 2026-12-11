@@ -377,8 +377,8 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 			for (let i = 0; i < animals.bottomCount; i++) {
 				// Треска держится внешней подводной банки и периодически подбирает корм у грунта.
 				const t = s.time * 0.23 + i * 2.38;
-				const x = 10.8 + (i % 3) * 1.78 + Math.sin(t) * 0.95;
-				const z = 8.2 + (i % 4) * 1.44 + Math.cos(t) * 0.71;
+				const x = 3.25 + (i % 3) * .85 + Math.sin(t) * .74;
+				const z = 4.1 + (i % 4) * .94 + Math.cos(t) * .69;
 				tmp.m.position.set(x, floorHeight(x, z) + 0.96 + 0.29 * Math.cos(t * 0.72 + i), z);
 				tmp.m.rotation.set(
 					0.09 * Math.sin(t),

@@ -135,7 +135,12 @@ test("Физический экран передаёт фокус рабочем
 		await expect(canvas).toHaveAttribute("data-pose", "48.100e");
 		expect(await page.evaluate(() => scrollY)).toBe(desktopScroll);
 		await page.getByRole("button", { name: "На поверхность" }).click();
-		await expect(main).toHaveAttribute("data-desktop", "world");
+		await expect(main).toHaveAttribute("data-epilogue", "true");
+		await expect(main).toHaveAttribute("data-expedition", "quiet-beyond");
+		if (cycle === 1) await page.mouse.wheel(0, -180);
+		if (cycle === 2) await page.keyboard.press("Escape");
+		await expect(main).toHaveAttribute("data-desktop", "world", { timeout: cycle ? 1500 : 5000 });
+		await expect(main.locator("#surface h1")).toBeFocused();
 		await expect(canvas).toHaveAttribute("data-pose", "0.000b");
 		await expect(main.locator("footer .depth")).toHaveText("000 м");
 		await expect(canvas).toHaveCount(1);

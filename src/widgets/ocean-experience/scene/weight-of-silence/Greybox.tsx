@@ -49,12 +49,13 @@ function makeCave() {
 	};
 }
 
-export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanced, reducedMotion }: {
+export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanced, reducedMotion, legacyEnvironment }: {
 	elapsed: { readonly current: number };
 	backdrop: { readonly value: Vector4 };
 	clock: { readonly value: number };
 	balanced: boolean;
 	reducedMotion: boolean;
+	legacyEnvironment: boolean;
 }) {
 	const monoliths = useLoader(MeshoptModelLoader, expeditionMonolithsPath);
 	const guardian = useLoader(MeshoptModelLoader, expeditionGuardianPath);
@@ -137,7 +138,7 @@ export function ExpeditionGreybox({ elapsed: elapsedRef, backdrop, clock, balanc
 		const elapsed = elapsedRef.current;
 		const inExpedition = elapsed > 0;
 		if (canyon.current) canyon.current.visible = inExpedition && elapsed < 101;
-		if (carving.current) carving.current.visible = inExpedition && elapsed >= 35 && elapsed < 113;
+		if (carving.current) carving.current.visible = !legacyEnvironment && elapsed < 113;
 		// Вода проявляется у входа в следующую среду, сохраняя глубину и движение при обратной прокрутке.
 		const reveal = MathUtils.smoothstep(elapsed, 148, 162);
 		if (beyond.current) beyond.current.visible = inExpedition && reveal > 0;

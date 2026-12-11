@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { contacts, email } from "../../shared/contacts";
 import { chapters, isBridge, routeDepth, sceneIndex } from "./model/route";
+import { beaconTime, lastDeskPosition, returnDuration, surfaceCut, veilOpacity } from "./model/epilogue";
 import { Mix } from "./audio/Mix";
 import { prepareAudio } from "./audio/assets";
 import { assetPath } from "../../shared/asset";
@@ -92,7 +93,8 @@ export default function Experience() {
 	const diveConfigured = useRef(false);
 	const desktopModeRef = useRef<DesktopMode>("world");
 	const desktopPlane = useRef<HTMLDivElement>(null);
-	const desktopReturn = useRef(0);
+	const epilogue = useRef<number | null>(null);
+	const veil = useRef<HTMLDivElement>(null);
 	const entryAnchor = useRef<string | null>(null);
 	const ascent = useRef<number | null>(null);
 	const ascentOrigin = useRef<AscentOrigin>("terminal");
@@ -224,7 +226,6 @@ export default function Experience() {
 			window.removeEventListener("hashchange", hash);
 			cancelAnimationFrame(anchorFrame);
 			cancelAnimationFrame(flight.current);
-			clearTimeout(desktopReturn.current);
 			mix.current?.dispose();
 			mix.current = null;
 		};
@@ -299,24 +300,79 @@ export default function Experience() {
 		desktopModeRef.current = "returning";
 		setDesktopMode("returning");
 		ascent.current = null;
-		nativeProgress.current = 0;
-		depthLog.current = [0];
-		setPosition(0);
-		setBridge(true);
-		setExpeditionDepth("115 м");
+		const cinematic = live && !reducedMotion && preferences.current.motion !== "reduced";
+		epilogue.current = cinematic ? 0 : null;
+		if (cinematic) {
+			nativeProgress.current = lastDeskPosition;
+			setPosition(lastDeskPosition);
+			mix.current?.fadeDeparture();
+		}
 		history.replaceState(history.state, "", "#surface");
 		scrollTo({ top: 0, behavior: "instant" });
-		if (mix.current) {
-			setSound(mix.current.getMusicSnapshot().enabled);
-			mix.current.update(0, true);
-			mix.current.setDesktop(false);
+	}
+
+	useEffect(() => {
+		if (desktopMode !== "returning") return;
+		const cinematic = epilogue.current !== null && live && !reducedMotion && desktopMotion !== "reduced";
+		const start = performance.now();
+		let frame = 0, atSea = false, signalled = false, finished = false;
+		function revealSea() {
+			if (atSea) return;
+			atSea = true;
+			nativeProgress.current = 0;
+			depthLog.current = [0];
+			setPosition(0);
+			setBridge(true);
+			setExpeditionDepth("115 м");
+			if (mix.current) {
+				setSound(mix.current.getMusicSnapshot().enabled);
+				mix.current.update(0, true);
+				mix.current.setDesktop(false);
+				mix.current.restoreSurface();
+			}
 		}
-		desktopReturn.current = window.setTimeout(() => {
+		function finish() {
+			if (finished) return;
+			finished = true;
+			cancelAnimationFrame(frame);
+			revealSea();
+			epilogue.current = null;
+			veil.current?.style.removeProperty("--eclipse");
 			desktopModeRef.current = "world";
 			setDesktopMode("world");
 			requestAnimationFrame(() => first.current?.querySelector("h1")?.focus({ preventScroll: true }));
-		}, reducedMotion || preferences.current.motion === "reduced" ? 200 : 830);
-	}
+		}
+		function step(now: number) {
+			const seconds = (now - start) / 1000;
+			if (seconds >= (cinematic ? returnDuration : .2)) return finish();
+			if (cinematic) {
+				epilogue.current = seconds;
+				veil.current?.style.setProperty("--eclipse", String(veilOpacity(seconds)));
+				if (seconds >= surfaceCut) revealSea();
+				if (!signalled && seconds >= beaconTime) {
+					signalled = true;
+					mix.current?.beacon();
+				}
+			}
+			frame = requestAnimationFrame(step);
+		}
+		function key(event: KeyboardEvent) {
+			if (["Escape", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Tab"].includes(event.key)) finish();
+		}
+		if (!cinematic) revealSea();
+		frame = requestAnimationFrame(step);
+		window.addEventListener("wheel", finish, { passive: true });
+		window.addEventListener("touchmove", finish, { passive: true });
+		window.addEventListener("keydown", key);
+		document.addEventListener("visibilitychange", finish);
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener("wheel", finish);
+			window.removeEventListener("touchmove", finish);
+			window.removeEventListener("keydown", key);
+			document.removeEventListener("visibilitychange", finish);
+		};
+	}, [desktopMode, desktopMotion, live, reducedMotion]);
 
 	function goToExpedition(second: number) {
 		const height = first.current?.offsetHeight || innerHeight;
@@ -414,7 +470,7 @@ export default function Experience() {
 	}
 	return (
 		<main className={"dive scene-" + scene} data-boot={boot} data-locked={preparing || ascending || desktopLocked} data-ascending={ascending}
-			data-desktop={desktopMode}
+			data-desktop={desktopMode} data-epilogue={desktopMode === "returning" && epilogue.current !== null ? "true" : undefined}
 			data-chapter={"S" + scene} data-expedition={expedition === null ? undefined : expeditionCue(expedition)}
 			style={expedition === null ? undefined : { touchAction: "pan-y pinch-zoom" }}>
 			<div
@@ -429,7 +485,7 @@ export default function Experience() {
 					} as React.CSSProperties
 				}
 			>
-				{live && <Ocean position={position} nativeProgress={nativeProgress} bridge={bridge} onFailure={failure}
+				{live && <Ocean epilogue={epilogue} position={position} nativeProgress={nativeProgress} bridge={bridge} onFailure={failure}
 					onBootStage={onBootStage} onExpeditionDepth={setExpeditionDepth} introVideo={introVideo} ascent={ascent} ascentOrigin={ascentOrigin}
 					desktopPlane={desktopPlane} rendererMetrics={rendererMetrics} paused={desktopMode === "desktop" || hidden}
 					reducedMotion={desktopMotion === "reduced"} graphics={graphics} />}
@@ -443,7 +499,7 @@ export default function Experience() {
 					<source media="(orientation: landscape) and (prefers-reduced-motion: no-preference)" src={assetPath("/intro/buoy-wide.mp4")} type="video/mp4" />
 				</video>}
 			</div>
-			<div className="scrim" />
+			<div ref={veil} className="scrim" />
 			<header inert={desktopLocked}>
 				<a className="monogram" href="#surface" aria-label="ARTYX · поверхность">
 					A<span>/</span>

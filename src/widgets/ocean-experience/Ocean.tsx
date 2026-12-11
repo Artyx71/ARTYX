@@ -23,7 +23,8 @@ import { cinematicPreview, iceModelPath } from "./scene/assets/cinematic-preview
 import { gullLodPaths } from "./scene/creatures/gull-lod";
 import { jellyLodPaths } from "./scene/creatures/jelly-lod";
 import { buoyModelPath } from "./scene/buoy/Buoy";
-import { buoyCamera } from "./scene/buoy/pose";
+import { beaconTurn, surfaceCut } from "./model/epilogue";
+import { buoyCamera, returnCamera } from "./scene/buoy/pose";
 import { ascentChapter, ascentPose, type AscentOrigin } from "./scene/camera/ascent";
 import { compileVisible, drawWarmFrame, finishUploads, warmShots } from "./scene/warmup";
 import { cameraPose } from "./scene/camera/route";
@@ -84,7 +85,7 @@ function clearAssets(){
 }
 type Ref<T>={readonly current:T};
 type Props = {
-	position:number; nativeProgress:Ref<number>; bridge:boolean; onFailure:()=>void;
+	epilogue:Ref<number|null>; position:number; nativeProgress:Ref<number>; bridge:boolean; onFailure:()=>void;
 	onBootStage:(stage:"materials"|"turn"|"ready")=>void;
 	onExpeditionDepth:(reading:string|null)=>void;
 	introVideo:Ref<HTMLVideoElement|null>; ascent:Ref<number|null>; ascentOrigin:Ref<AscentOrigin>;
@@ -108,7 +109,7 @@ class Boundary extends Component<{ children: ReactNode; report: () => void }, { 
 	}
 }
 
-function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, onExpeditionDepth, ascent, ascentOrigin, surface, balanced, onDprReduced, desktopPlane, rendererMetrics, reducedMotion, paused }: Props & RenderQuality & {surface:SurfaceState}) {
+function World({ epilogue, position:livePosition, nativeProgress, bridge:liveBridge, onFailure, onBootStage, onExpeditionDepth, ascent, ascentOrigin, surface, balanced, onDprReduced, desktopPlane, rendererMetrics, reducedMotion, paused }: Props & RenderQuality & {surface:SurfaceState}) {
 	const { gl, scene, size } = useThree();
 	const {reflection, turn, water, worldMounted, drawBuoy}=surface;
 	const time=surface.uniforms.time;
@@ -236,7 +237,10 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 		if (!(camera instanceof PerspectiveCamera)) return;
 		const cameraPosition = warming ? position : nativeProgress.current;
 		let nextFov:number;
-		if(!warming && turn.current<1){
+		const returning = epilogue.current;
+		if (!warming && launched.current) {
+			turn.current = returning !== null && returning >= surfaceCut ? beaconTurn(returning) : 1;
+		} else if(!warming && turn.current<1){
 			const now=performance.now();
 			const skipIntro = nativeProgress.current>.04 || (location.hash.length>1 && location.hash!=="#surface");
 			turnQueuedAt.current ??= now;
@@ -289,8 +293,11 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 				}
 			}
 		}
+		if (!warming && returning !== null && returning >= surfaceCut) {
+			nextFov = returnCamera(turn.current, camera.aspect, camera.position, target);
+		}
 		camera.lookAt(target);
-		if (!warming && seconds > 0 && !fixture?.fixedTime) {
+		if (!warming && returning === null && seconds > 0 && !fixture?.fixedTime) {
 			const view = look.current;
 			const strength = expeditionLookStrength(seconds, reducedMotion || view.reducedMotion);
 			const elapsed = Math.min(delta, .055);
@@ -504,7 +511,7 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 					warming={warming || risingPosition!==null}/>
 				<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
 			</group>
-			<ExpeditionGreybox elapsed={expeditionElapsed} backdrop={uniforms.expeditionBackdrop}
+			<ExpeditionGreybox legacyEnvironment={legacyEnvironment} elapsed={expeditionElapsed} backdrop={uniforms.expeditionBackdrop}
 				clock={uniforms.time} balanced={balanced} reducedMotion={reducedMotion} />
 		</>
 	);

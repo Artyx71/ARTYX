@@ -33,7 +33,7 @@ async function measureHold(page, shot, duration) {
 		const scene = window.perfScenes.find((scene) => scene.children.some((o) => o.isHemisphereLight));
 		const objects = {};
 		for (const name of ["Herring gull", "Atlantic herring", "Polar cod", "Suspended_hook", "Coastal shelf", "Rift cliffs", "Rift moon jelly"]) {
-			const object = scene.getObjectByName(name);
+			const object = scene.getObjectByName(name) ?? scene.getObjectByName(name + " LOD 0");
 			if (!object?.visible) continue;
 			let visible = true;
 			object.traverseAncestors((ancestor) => { if (!ancestor.visible) visible = false; });

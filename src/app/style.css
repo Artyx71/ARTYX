@@ -721,3 +721,16 @@ html:has(.dive[data-locked="true"]) {
 		width: fit-content;
 	}
 }
+.dive[data-epilogue="true"] > :is(header, footer, #surface) {
+	animation: homecoming .54s 3.57s ease-out both;
+}
+.dive[data-epilogue="true"] .scrim::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: rgba(3, 8, 11, var(--eclipse, 0));
+}
+@keyframes homecoming {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
