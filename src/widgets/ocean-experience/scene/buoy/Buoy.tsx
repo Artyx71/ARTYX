@@ -1,8 +1,8 @@
-import { useMemo, useRef, useEffect } from "react";
+import { useMemo, useRef, useEffect, useLayoutEffect } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import {
 	AdditiveBlending, Color, Group, MathUtils, MeshStandardMaterial, Sprite, SpriteMaterial, Vector3,
-	CanvasTexture, SRGBColorSpace, type Mesh,
+	CanvasTexture, SRGBColorSpace, TextureLoader, type Mesh,
 } from "three";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { assetPath } from "../../../../shared/asset";
@@ -30,12 +30,43 @@ function haloTexture() {
 
 export function Buoy({time,turn}:{time:{value:number};turn:{readonly current:number}}) {
 	const {scene}=useLoader(MeshoptModelLoader,buoyModelPath);
+	const mark=useLoader(TextureLoader,assetPath("/textures/weight-of-silence/mark.svg"));
 	const buoy=useRef<Group>(null);
 	const glow=useRef<Sprite>(null);
 	const wave=useMemo(()=>new Vector3(),[]);
 	const halo=useMemo(haloTexture,[]);
 	useEffect(()=>()=>halo?.dispose(),[halo]);
 	const pulse=useMemo(()=>lampPulse(time),[time]);
+	useLayoutEffect(()=>{
+		const shell=scene.getObjectByName("Salt-worn_shell") as Mesh | undefined;
+		const paint=shell?.material;
+		if(!shell || !(paint instanceof MeshStandardMaterial))return;
+		const compile=paint.onBeforeCompile;
+		const cache=paint.customProgramCacheKey;
+		const key=cache.call(paint);
+		paint.onBeforeCompile=function(shader,renderer){
+			compile.call(this,shader,renderer);
+			shader.uniforms.uBuoyMark={value:mark};
+			shader.uniforms.uPanelOrigin={value:shell.position};
+			shader.uniforms.uPanelScale={value:shell.scale};
+			// Центр между сварными швами на 300° и 340°. Пигмент качается вместе с корпусом.
+			shader.vertexShader="varying vec3 vShell; uniform vec3 uPanelOrigin, uPanelScale;\n"+shader.vertexShader.replace(
+				"#include <begin_vertex>", "#include <begin_vertex>\nvShell=position*uPanelScale+uPanelOrigin;");
+			shader.fragmentShader="varying vec3 vShell; uniform sampler2D uBuoyMark;\n"+shader.fragmentShader.replace(
+				"#include <map_fragment>", `
+					#include <map_fragment>
+					vec2 bearing=vec2(.766044,.642788);
+					vec2 stencil=vec2(dot(vShell.xz,vec2(bearing.y,-bearing.x)),(vShell.y-.47)*1.15)/.55+.5;
+					if(dot(vShell.xz,bearing)>.7 && all(greaterThan(stencil,vec2(0.))) && all(lessThan(stencil,vec2(1.)))){
+						float pigment=texture2D(uBuoyMark,stencil).a*smoothstep(.02,.16,diffuseColor.g);
+						diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.028,.032),.88*pigment);
+					}
+				`);
+		};
+		paint.customProgramCacheKey=()=>key+"/stamp";
+		paint.needsUpdate=true;
+		return ()=>{paint.onBeforeCompile=compile;paint.customProgramCacheKey=cache;paint.needsUpdate=true;};
+	},[mark,scene]);
 	const lamp=useMemo(()=>{
 		let material: MeshStandardMaterial | undefined;
 		scene.traverse(o=>{

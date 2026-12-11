@@ -7,7 +7,8 @@ CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 The publisher reports AI-assisted origins. The base mesh and textures were
 generated with Meshy and subsequently edited in Blender by Grab3D.
 ARTYX adapted the rest pose, skin material, armature, skin weights,
-swimming clips and compressed glTF export.
+swimming clips and compressed glTF export. The distant companion uses
+the simplified mesh in models/fauna/humpback-lod2.glb.
 
 Iceberg / Ледник (models/asset-redesign/iceberg.glb)
 Daniel F. Carlson, Urs Treier, Mikael Sejr, Lorenz Meire and Stiig Markager.
@@ -127,6 +128,8 @@ The following Poly Haven assets were used under CC0 1.0.
   https://polyhaven.com/a/coast_sand_rocks_02
 - Coast Land Rocks 02 — Rob Tuytel and Rico Cilliers
   https://polyhaven.com/a/coast_land_rocks_02
+  ARTYX derived models/afterlight-shelf/ledge.idx from coastal-shelf.glb
+  to simplify the distant ledges while sharing the original vertices.
 - Rock Face 03 — Dario Barresi and Rico Cilliers
   https://polyhaven.com/a/rock_face_03
 

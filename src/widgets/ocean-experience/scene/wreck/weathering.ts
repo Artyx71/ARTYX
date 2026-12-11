@@ -102,6 +102,12 @@ float wreckRelief=.0033*(pits-.5)*coating;
 `;
 
 export const wreckWeatheringNormal = `
+// Тонкая взвесь оседает на обращённых вверх ступенях, рёбрах и горизонтальных панелях.
+float upward = transformDirectionByInverseViewMatrix(normal, viewMatrix).y;
+float sediment = smoothstep(.60,.99,upward) * (.10 + .24 * pits);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.184,.164,.112), sediment);
+roughnessFactor = mix(roughnessFactor, .96, sediment);
+metalnessFactor *= 1.-sediment;
 #include <normal_fragment_maps>
 vec3 wreckDx=dFdx(-vViewPosition);
 vec3 wreckDy=dFdy(-vViewPosition);

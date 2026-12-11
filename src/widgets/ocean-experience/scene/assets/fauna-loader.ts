@@ -15,6 +15,7 @@ export { MeshoptModelLoader as FaunaLoader };
 
 export const whaleLodPaths = [
 	assetPath("/models/fauna/humpback-rigged.glb"),
+	assetPath("/models/fauna/humpback-lod2.glb"),
 ];
 
 export const fishLodPaths = ["silver-fish-lod0.glb", "polar-cod-lod0.glb", "silver-fish-field.glb"]

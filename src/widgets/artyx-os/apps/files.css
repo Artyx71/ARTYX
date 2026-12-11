@@ -5,7 +5,7 @@
 .os-files-shell button:focus-visible, .os-editor-shell button:focus-visible, .os-editor-shell a:focus-visible, .os-files-shell input:focus-visible, .os-files-shell select:focus-visible, .os-editor-shell input:focus-visible, .os-editor-shell textarea:focus-visible, .editor-code:focus-visible { outline: 2px solid #9bd8e8; outline-offset: 2px; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
-.os-files-sidebar { flex: 0 0 160px; min-width: 130px; padding: 18px 10px; border-right: 1px solid rgba(204, 220, 238, .1); background: rgba(9, 14, 21, .3); }
+.os-files-sidebar { flex: 0 0 160px; overflow-y: auto; min-width: 130px; padding: 18px 10px; border-right: 1px solid rgba(204, 220, 238, .1); background: rgba(9, 14, 21, .3); }
 .os-files-sidebar h2 { margin: 0 8px 10px; color: #91a1b1; font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
 .os-files-sidebar button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 5px 9px; border: 0; border-radius: 6px; background: transparent; color: #c8d2dc; text-align: left; }
 .os-files-sidebar button:hover, .os-files-sidebar button.is-current { background: rgba(183, 215, 232, .1); color: #eff8ff; }
@@ -90,6 +90,12 @@
 .editor-empty { display: grid; flex: 1; place-items: center; min-height: 100px; padding: 18px; color: #9aa8b6; text-align: center; }
 .editor-empty p { max-width: 300px; }
 
+.editor-code.editor-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-preview { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 14px; overflow: auto; }
+.editor-preview img { width: 100%; min-height: 0; object-fit: contain; }
+.editor-preview img.editor-mark { width: min(60%, 190px); filter: brightness(3); }
+.editor-preview figcaption { color: #b7cbd4; text-align: center; }
+
 @media (max-width: 560px) {
 	.os-files-sidebar { flex-basis: 104px; min-width: 94px; padding: 12px 5px; }
 	.os-files-sidebar button { gap: 5px; padding: 5px; font-size: 10px; }
@@ -99,6 +105,15 @@
 	.os-files-actions > button { padding: 4px 6px; font-size: 10px; }
 	.os-files-entry-kind { display: none; }
 	.editor-tree-pane { flex-basis: 132px; min-width: 100px; }
+	.editor-tree-name { white-space: normal; overflow-wrap: anywhere; }
+	.editor-tree-row { gap: 3px; padding-left: calc(3px + var(--tree-depth) * 7px); min-height: 36px; }
 	.editor-toolbar { gap: 4px; }
 	.editor-file-path { display: none; }
+}
+
+@media (max-width: 560px) and (min-height: 520px) {
+	.os-editor-shell { flex-direction: column; }
+	.editor-tree-pane { flex-basis: min(24vh, 185px); border-right: 0; border-bottom: 1px solid rgba(204, 220, 238, .11); }
+	.editor-tree-heading { min-height: 28px; padding-block: 6px; }
+	.editor-tree { padding-block: 2px; }
 }

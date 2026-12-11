@@ -11,8 +11,8 @@ const shader = {
 		tDiffuse: { value: null },
 		textureMatrix: { value: null },
 		color: { value: null },
-		deepTint: { value: new Color("#122a34") },
-		surfaceTint: { value: new Color("#141a1e") },
+		deepTint: { value: new Color("#19505f") },
+		surfaceTint: { value: new Color("#1a2e36") },
 		time: { value: 0 },
 		reveal: { value: 0 },
 		worldDissolve: { value: 0 },
@@ -57,6 +57,11 @@ const shader = {
 			float transmittance = exp(-.031 * opticalPath);
 			float undersideSheen = grazing * (.22 + .78 * transmittance);
 			vec3 underside = deepTint * mix(.60, 1.36, undersideSheen);
+			vec3 wave = vec3(vWorld.xz*.19,time*.08);
+			float grain = dissolveNoise(wave);
+			float fine = dissolveNoise(wave*3.1 + grain*1.7);
+			float caustic = pow(1.-abs(fine-.49), 9.) * (.25 + .75 * grain);
+			underside += vec3(.015,.083,.089)*(caustic + .37*grain)*transmittance;
 			vec3 reflected = surfaceTint;
 			float reflectionExposure = smoothstep(.024, .42, toCamera.y);
 			if (reflectionReady > .5 && reflectionExposure > 0. && vReflection.w > 0.) {

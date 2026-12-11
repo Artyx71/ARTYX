@@ -44,6 +44,7 @@ import { Rift, riftDetailsPath, riftFoundationPath } from "./scene/environment/R
 import { Environment } from "./scene/environment/Environment";
 import { Krill } from "./scene/environment/Krill";
 import { DriftIce } from "./scene/environment/DriftIce";
+import { Fracture } from "./scene/environment/Fracture";
 import Benthos from "./scene/environment/Benthos";
 import { CoastalShelf } from "./scene/environment/CoastalShelf";
 import CabinCurrent from "./scene/environment/CabinCurrent";
@@ -192,13 +193,13 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	const canyon = useMemo(() => new Color("#081f2a"), []);
 	const abyss = useMemo(() => new Color("#112b35"), []);
 	const expeditionFog = useMemo(() => ({
-		stone: new Color("#101d24"),
-		void: new Color("#050a10"),
+		stone: new Color("#102632"),
+		void: new Color("#09202b"),
 		cave: new Color("#08090b"),
 	}), []);
 	const expeditionSky = useMemo(() => ({
-		stone: new Vector3(.052,.073,.091),
-		void: new Vector3(.012,.022,.031),
+		stone: new Vector3(.054,.124,.152),
+		void: new Vector3(.018,.060,.087),
 		cave: new Vector3(.019,.019,.022),
 		tint: new Vector3(),
 	}), []);
@@ -360,7 +361,8 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 			fog.density = MathUtils.lerp(fog.density, .012, MathUtils.smoothstep(seconds, 12, 97));
 			fog.density = MathUtils.lerp(fog.density, .023, cave);
 			const tint = expeditionSky.tint.copy(expeditionSky.stone).lerp(expeditionSky.void, intoVoid).lerp(expeditionSky.cave, cave);
-			backdrop.set(tint.x, tint.y, tint.z, MathUtils.smoothstep(seconds, 10, 40));
+			const scatter = MathUtils.smoothstep(seconds, 98, 111) * (1 - MathUtils.smoothstep(seconds, 123, 137));
+			backdrop.set(tint.x, tint.y + .058 * scatter, tint.z + .068 * scatter, MathUtils.smoothstep(seconds, 10, 40));
 			const reading = expeditionReading(seconds, depth, camera.position.y >= level);
 			if (!warming && lastReading.current !== reading) {
 				lastReading.current = reading;
@@ -449,56 +451,59 @@ function World({ position:livePosition, nativeProgress, bridge:liveBridge, onFai
 	},1);
 	return (
 		<>
-			<hemisphereLight
-				color="#d5f4fd"
-				groundColor="#274654"
-				intensity={(1.27 - attenuation * .46 - cabin * .49 - .66 * shallows - .30 * whaleLight - .31 * wreckLight) * legacyLight}
-			/>
-			<primitive object={shelfTarget} />
-			<directionalLight ref={shelfSun} target={shelfTarget} position={[33,29,-42]}
-				color="#b4e9f1" intensity={2.65 * shallows + 1.25 * whaleLight} castShadow
-				shadow-mapSize={balanced ? [1024,1024] : [2048,2048]}
-				shadow-camera-left={-49} shadow-camera-right={49}
-				shadow-camera-top={37} shadow-camera-bottom={-62}
-				shadow-camera-near={1} shadow-camera-far={150} shadow-normalBias={.045} shadow-bias={-.00018}
-			/>
-			<primitive object={shipCenter} />
-			<directionalLight
-				target={shipCenter}
-				position={[-14, -24, 4]}
-				color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
-				intensity={(2.1 - attenuation * .65 - 1.15 * shallows + whaleKey - .17 * whaleLight + 1.26 * wreckLight) * legacyLight}
-				castShadow
-				shadow-intensity={position > 2.65 ? 1 : 0}
-				shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
-				shadow-camera-left={-17}
-				shadow-camera-right={17}
-				shadow-camera-top={14}
-				shadow-camera-bottom={-14}
-				shadow-camera-far={55}
-				shadow-normalBias={0.024}
-				shadow-bias={-0.0003}
-			/>
-			<directionalLight
-				position={[4, 7, -18]}
-				color="#a8edff"
-				intensity={(1.36 + attenuation * .37 - cabin * 1.5 - .78 * shallows - .36 * whaleLight - .92 * wreckLight) * legacyLight}
-			/>
 			<Environment uniforms={uniforms} balanced={balanced} reflection={reflection} />
-			<group visible={position<2.5}><DriftIce uniforms={uniforms} /></group>
-			<group visible={position>2.6}><CoastalShelf water={uniforms.cinematicWater} /></group>
-			<group visible={position>3.15 && position<5.75 && wreckLight<legacyShaftFadeEnd}>
-				<UnderIceShafts time={time} cinematicWater={uniforms.cinematicWater} />
+			<group visible={legacyEnvironment}>
+				<hemisphereLight
+					color="#d5f4fd"
+					groundColor="#274654"
+					intensity={(1.27 - attenuation * .46 - cabin * .49 - .66 * shallows - .30 * whaleLight - .31 * wreckLight) * legacyLight}
+				/>
+				<primitive object={shelfTarget} />
+				<directionalLight ref={shelfSun} target={shelfTarget} position={[33,29,-42]}
+					color="#b4e9f1" intensity={2.65 * shallows + 1.25 * whaleLight} castShadow
+					shadow-mapSize={balanced ? [1024,1024] : [2048,2048]}
+					shadow-camera-left={-49} shadow-camera-right={49}
+					shadow-camera-top={37} shadow-camera-bottom={-62}
+					shadow-camera-near={1} shadow-camera-far={150} shadow-normalBias={.045} shadow-bias={-.00018}
+				/>
+				<primitive object={shipCenter} />
+				<directionalLight
+					target={shipCenter}
+					position={[-14, -24, 4]}
+					color={position < 1 ? "#f2f9ff" : "#c9ecf1"}
+					intensity={(2.1 - attenuation * .65 - 1.15 * shallows + whaleKey - .17 * whaleLight + 1.26 * wreckLight) * legacyLight}
+					castShadow
+					shadow-intensity={position > 2.65 ? 1 : 0}
+					shadow-mapSize={balanced ? [1024, 1024] : [2048, 2048]}
+					shadow-camera-left={-17}
+					shadow-camera-right={17}
+					shadow-camera-top={14}
+					shadow-camera-bottom={-14}
+					shadow-camera-far={55}
+					shadow-normalBias={0.024}
+					shadow-bias={-0.0003}
+				/>
+				<directionalLight
+					position={[4, 7, -18]}
+					color="#a8edff"
+					intensity={(1.36 + attenuation * .37 - cabin * 1.5 - .78 * shallows - .36 * whaleLight - .92 * wreckLight) * legacyLight}
+				/>
+				<group visible={position<2.5}><DriftIce uniforms={uniforms} /></group>
+				<Fracture position={position} bridge={bridge} warming={warming} time={time} reducedMotion={reducedMotion}/>
+				<group visible={position>2.6}><CoastalShelf water={uniforms.cinematicWater} /></group>
+				<group visible={position>3.15 && position<5.75 && wreckLight<legacyShaftFadeEnd}>
+					<UnderIceShafts time={time} cinematicWater={uniforms.cinematicWater} />
+				</group>
+				<CinematicParticles balanced={balanced} water={uniforms.cinematicWater} visible={whaleLight+wreckLight>.01} />
+				<group visible={position>.65 && position<5.75}><Krill balanced={balanced} time={time} /></group>
+				<Rift position={position} bridge={bridge || !legacyEnvironment} time={uniforms.time} balanced={balanced} lightScale={riftLight} />
+				<Benthos balanced={balanced} time={time} position={position} />
+				<Creatures position={position} bridge={bridge} clock={uniforms.time} cinematicWater={uniforms.cinematicWater}
+					balanced={balanced} warming={warming} rising={risingPosition!==null}/>
+				<Wreck reduced={reducedMotion} position={position} bridge={bridge} time={uniforms.time} cinematicWater={uniforms.cinematicWater}
+					warming={warming || risingPosition!==null}/>
+				<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
 			</group>
-			<CinematicParticles balanced={balanced} water={uniforms.cinematicWater} visible={whaleLight+wreckLight>.01} />
-			<group visible={position>.65 && position<5.75}><Krill balanced={balanced} time={time} /></group>
-			<Rift position={position} bridge={bridge || !legacyEnvironment} time={uniforms.time} balanced={balanced} lightScale={riftLight} />
-			<Benthos balanced={balanced} time={time} position={position} />
-			<Creatures position={position} bridge={bridge} clock={uniforms.time} cinematicWater={uniforms.cinematicWater}
-				balanced={balanced} warming={warming} rising={risingPosition!==null}/>
-			<Wreck position={position} bridge={bridge} time={uniforms.time} cinematicWater={uniforms.cinematicWater}
-				warming={warming || risingPosition!==null}/>
-			<group visible={position>4}><CabinCurrent balanced={balanced} time={time} /></group>
 			<ExpeditionGreybox elapsed={expeditionElapsed} backdrop={uniforms.expeditionBackdrop}
 				clock={uniforms.time} balanced={balanced} reducedMotion={reducedMotion} />
 		</>

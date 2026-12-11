@@ -59,3 +59,18 @@
 	color: var(--artyx-muted);
 	white-space: pre-wrap;
 }
+
+.artyx-terminal-glint {
+	color: var(--artyx-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.artyx-desktop:not(.reduce-motion) .artyx-terminal-glint {
+		animation: artyx-terminal-glint 1.15s ease-out;
+	}
+}
+
+@keyframes artyx-terminal-glint {
+	0%, 42% { opacity: .58; }
+	24%, 65% { opacity: 1; text-shadow: 0 0 10px currentColor; }
+}

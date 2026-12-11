@@ -1,12 +1,32 @@
 import { assetPath } from "../../../../shared/asset";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { Camera, DynamicDrawUsage, Frustum, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from "three";
+import {
+	BufferAttribute, BufferGeometry, Camera, DynamicDrawUsage, FileLoader, Frustum,
+	InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D,
+} from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { floorHeight, ledges } from "./layout";
 import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "./cinematic-water";
 
+function distantGeometry(source: BufferGeometry, data: ArrayBuffer) {
+	// Загруженный GLB уже инициализировал декодер. Геометрия делит атрибуты с ближним планом.
+	const header = new DataView(data);
+	const count = header.getUint32(4, true);
+	if (header.getUint32(0, true) !== source.attributes.position.count || !count || count % 3 || count > (source.index?.count ?? 0)) {
+		throw Error("Дальний индекс шельфа не соответствует исходному скану");
+	}
+	const indices = new Uint16Array(count);
+	MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer), count, 2, new Uint8Array(data, 8));
+	const terrain = new BufferGeometry();
+	for (const [name, attribute] of Object.entries(source.attributes)) terrain.setAttribute(name, attribute);
+	terrain.setIndex(new BufferAttribute(indices, 1));
+	return terrain;
+}
+
 export function CoastalShelf({ water }: { water: CinematicWater }) {
+	const data = useLoader(FileLoader, assetPath("/models/afterlight-shelf/ledge.idx"), loader => loader.setResponseType("arraybuffer"));
 	const asset = useLoader(MeshoptModelLoader, assetPath("/models/coastal-shelf.glb"));
 	const shelf = useMemo(() => {
 		const scan = asset.scene.getObjectByName("Glacial_shelf") ?? asset.scene.children[0];
@@ -25,8 +45,15 @@ export function CoastalShelf({ water }: { water: CinematicWater }) {
 		};
 		material.customProgramCacheKey = () => "shelf-cinematic";
 		const mesh = new InstancedMesh(scan.geometry, material, ledges.length);
-		mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-		mesh.frustumCulled = false;
+		if (!(data instanceof ArrayBuffer)) throw Error("Неверный формат индексов шельфа");
+		const far = new InstancedMesh(distantGeometry(scan.geometry, data), material, ledges.length);
+		const batches = [mesh, far];
+		for (const batch of batches) {
+			batch.instanceMatrix.setUsage(DynamicDrawUsage);
+			batch.frustumCulled = false;
+			batch.userData.benthosOccluder = true;
+			batch.receiveShadow = true;
+		}
 		scan.geometry.computeBoundingBox();
 		const transform = new Object3D();
 		const placements = ledges.map(([x,z,angle,span,rise], i) => {
@@ -38,12 +65,13 @@ export function CoastalShelf({ water }: { water: CinematicWater }) {
 			const matrix = transform.matrix.clone().multiply(scan.matrixWorld);
 			return {
 				matrix,
+				// Крупные и вытянутые уступы сохраняют полную сетку на большей дистанции.
+				cutoff: 13 * Math.max(1, span, .24 * rise),
 				bounds: scan.geometry.boundingBox!.clone().applyMatrix4(matrix),
 			};
 		});
 		mesh.name = "Coastal shelf";
-		mesh.userData.benthosOccluder = true;
-		mesh.receiveShadow = true;
+		far.name = "Coastal shelf LOD 1";
 		const frustum = new Frustum();
 		const view = new Matrix4(), previous = new Matrix4();
 		function update(camera: Camera) {
@@ -52,19 +80,25 @@ export function CoastalShelf({ water }: { water: CinematicWater }) {
 			if (previous.equals(view)) return;
 			previous.copy(view);
 			frustum.setFromProjectionMatrix(view);
-			mesh.count = 0;
-			for (const {matrix, bounds} of placements) {
-				if (frustum.intersectsBox(bounds)) mesh.setMatrixAt(mesh.count++, matrix);
+			mesh.count = far.count = 0;
+			for (const { matrix, bounds, cutoff } of placements) {
+				if (!frustum.intersectsBox(bounds)) continue;
+				const batch = bounds.distanceToPoint(camera.position) > cutoff ? far : mesh;
+				batch.setMatrixAt(batch.count++, matrix);
 			}
-			mesh.visible = mesh.count > 0;
-			mesh.instanceMatrix.needsUpdate = true;
+			for (const batch of batches) {
+				batch.visible = batch.count > 0;
+				if (batch.visible) batch.instanceMatrix.needsUpdate = true;
+			}
 		}
-		return {mesh, update};
-	}, [asset, water]);
+		return { mesh, far, update };
+	}, [asset, data, water]);
 	useEffect(() => () => {
 		shelf.mesh.material.dispose();
 		shelf.mesh.dispose();
+		shelf.far.dispose();
+		shelf.far.geometry.dispose();
 	}, [shelf]);
 	useFrame(({camera}) => shelf.update(camera));
-	return <primitive object={shelf.mesh} />;
+	return <><primitive object={shelf.mesh} /><primitive object={shelf.far} /></>;
 }

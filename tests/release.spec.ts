@@ -4,7 +4,7 @@ for (const mobile of [false, true]) {
 	test(`После холодного старта обе ветки и всплытие работают без сети, ${mobile ? "портрет" : "десктоп"}`, async ({ page, context }) => {
 		await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 });
 		const bad: string[] = [];
-		const mandatory = /\/(models|textures|audio|posters|intro)\//;
+		const mandatory = /\/(models|textures|audio|posters|intro|afterlight-archive)\//;
 		page.on("response", response => {
 			if (mandatory.test(response.url()) && response.status() >= 400) bad.push(response.url());
 		});

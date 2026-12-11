@@ -9,7 +9,7 @@ import { ascentPose } from "../scene/camera/ascent";
 import type { AscentOrigin } from "../model/ascent";
 
 type Point = { x: number; y: number; z: number };
-type Call = Point & { kind: "whale" | "gull" | "school"; pass: number; point?: Readonly<Point> };
+type Call = Point & { kind: "whale" | "reply" | "gull" | "school"; pass: number; point?: Readonly<Point> };
 type Voice = { source: AudioBufferSourceNode; space: PannerNode; point: Readonly<Point>; release: () => void };
 const hull = new Vector3(0, -49, -6);
 const screen = new Vector3(-0.87, 1.35, -2.65).applyEuler(new Euler(0.16, 0, -0.1)).add(hull);
@@ -137,6 +137,8 @@ export class Mix {
 			this.stems[0].gain.cancelScheduledValues(this.ctx.currentTime);
 			this.stems[0].gain.setTargetAtTime(0.065, this.ctx.currentTime, 0.18);
 			this.stems[0].gain.setTargetAtTime(this.droneLevel, this.duckUntil, 0.65);
+		} else if (kind === "reply") {
+			this.voice(call, 0, .24, 19);
 		} else if (kind === "gull") {
 			this.voice(call, 1, .40, 12);
 		} else this.rustle(0.23, 0.09, 1900);
@@ -156,7 +158,7 @@ export class Mix {
 		if (!buffer) return 0;
 		// Новый проход заменяет предыдущую фразу, не накапливая источники при обратной прокрутке.
 		for (const voice of this.voices) {
-			if (voice.source.buffer === buffer) {
+			if (voice.source.buffer === buffer && call.kind !== "reply") {
 				voice.source.stop();
 				voice.release();
 			}
@@ -166,6 +168,7 @@ export class Mix {
 		const level = this.ctx.createGain();
 		const point = call.point ?? call;
 		source.buffer = buffer;
+		if (call.kind === "reply") source.playbackRate.value = .79;
 		space.panningModel = "HRTF";
 		space.distanceModel = "inverse";
 		space.refDistance = distance;

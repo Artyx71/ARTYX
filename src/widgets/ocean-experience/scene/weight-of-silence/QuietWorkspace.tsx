@@ -3,13 +3,18 @@ import { useEffect, useMemo } from "react";
 import { Mesh, MeshStandardMaterial, Object3D, type Material } from "three";
 import { assetPath } from "../../../../shared/asset";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
+import { DeskDetails, shadeDesk } from "./DeskDetails";
 import { expeditionLayout } from "./layout";
 import { applyDissolution, dissolutionAt } from "./dissolve-field";
 
 export const expeditionWorkspacePath = assetPath("/models/weight-of-silence/workspace.glb");
 export const expeditionIslandPath = assetPath("/models/weight-of-silence/island.glb");
 
-export function QuietWorkspace({ elapsed }: { elapsed: { readonly current: number } }) {
+export function QuietWorkspace({ elapsed, clock, reducedMotion }: {
+	elapsed: { readonly current: number };
+	clock: { readonly value: number };
+	reducedMotion: boolean;
+}) {
 	const room = useLoader(MeshoptModelLoader, expeditionWorkspacePath);
 	const rock = useLoader(MeshoptModelLoader, expeditionIslandPath);
 	const anisotropy = useThree(state => Math.min(8, state.gl.capabilities.getMaxAnisotropy()));
@@ -22,7 +27,10 @@ export function QuietWorkspace({ elapsed }: { elapsed: { readonly current: numbe
 			const cached = materials.get(material);
 			if (cached) return cached;
 			const copy = material.clone();
-			if (copy instanceof MeshStandardMaterial) applyDissolution(copy, progress);
+			if (copy instanceof MeshStandardMaterial) {
+				applyDissolution(copy, progress);
+				shadeDesk(copy);
+			}
 			materials.set(material, copy);
 			return copy;
 		}
@@ -52,6 +60,7 @@ export function QuietWorkspace({ elapsed }: { elapsed: { readonly current: numbe
 	return <>
 		<primitive object={islandRoot} position={expeditionLayout.workspace.island} />
 		<primitive object={roomRoot} position={expeditionLayout.workspace.origin} />
+		<DeskDetails clock={clock} reducedMotion={reducedMotion} progress={progress} anisotropy={anisotropy} />
 		<primitive object={lampTarget} />
 		<spotLight position={expeditionLayout.workspace.lamp} target={lampTarget}
 			color="#ffd3a1" intensity={11.8} distance={7} angle={.92} penumbra={.96} />

@@ -10,7 +10,10 @@ export const warmShots: ReadonlyArray<readonly [number, boolean, number?]> = [
 	// Боковые ракурсы всплытия показывают обратные стороны уступов и приборов.
 	[8,true,.12],[8,true,.30],[8,true,.52],[8,true,.71],[8,true,.86],
 	[9,false,.18],[9,false,.32],[9,false,.43],[9,false,.51],[9,false,.65],[9,false,.80],[9,false,.89],
-	[expeditionStart + 32 * expeditionViewportRate,false],
+	[expeditionStart + .15 * expeditionViewportRate,false],
+	[expeditionStart + 7 * expeditionViewportRate,false],
+	[expeditionStart + 117 * expeditionViewportRate,false],
+	[expeditionStart + 52 * expeditionViewportRate,false],
 	[expeditionStart + 145 * expeditionViewportRate,false],
 	[expeditionStart + 161 * expeditionViewportRate,false],
 	[expeditionStart + 181 * expeditionViewportRate,false],

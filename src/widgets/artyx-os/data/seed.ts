@@ -3,6 +3,7 @@ import { projects } from "../../../shared/portfolio";
 import { cinematicSun } from "../../ocean-experience/scene/environment/cinematic-water";
 import { waves } from "../../ocean-experience/scene/water/waves";
 import { type VfsEntry, VirtualFileSystem, fileName } from "../model/vfs";
+import { archiveEntries } from "./archive";
 import snapshot from "./github.json";
 import researchSource from "./research-source.json";
 
@@ -49,5 +50,5 @@ export function createPortfolioFileSystem() {
 	}, {
 		kind: "text", path: "/portfolio/research/swarm.ts", app: "editor", content: researchSource.code,
 	});
-	return new VirtualFileSystem(entries);
+	return new VirtualFileSystem([...entries, ...archiveEntries]);
 }

@@ -161,6 +161,20 @@ test("При подходе и отходе текст остаётся на п�
 		});
 		expect(error).toBeLessThan(1);
 	}
+	for (const [width, height] of [[1280, 720], [390, 844], [375, 667]]) {
+		await page.setViewportSize({ width, height });
+		await page.locator("#terminal").evaluate(el => el.scrollIntoView());
+		await expect(canvas).toHaveAttribute("data-pose", "8.000b");
+		// Внутренняя кромка сонара начинается на 70% ширины стекла.
+		await expect.poll(() => page.locator(".crt").evaluate(el => {
+			const rect = el.getBoundingClientRect();
+			const mail = el.querySelector("a[href^='mailto:']")!.getBoundingClientRect();
+			return (mail.right - rect.left) / rect.width;
+		})).toBeLessThan(.70);
+	}
+	await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.locator(".crt").getByRole("button", { name: "Скопировать почту" }).click();
+	await expect(page.locator(".crt [role=status]")).toHaveText("Адрес скопирован");
 });
 
 test("От люка можно спуститься к разлому и вернуться по обеим веткам", async ({ page }) => {

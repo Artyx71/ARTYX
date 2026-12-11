@@ -12,6 +12,7 @@ import { ResearchLab } from "../apps/ResearchLab";
 import { Settings } from "../apps/Settings";
 import { SystemMonitor } from "../apps/SystemMonitor";
 import { Terminal } from "../apps/Terminal";
+import { archiveImages, type ArchiveAssets } from "../data/archive";
 import snapshot from "../data/github.json";
 import { sourceForPath } from "../data/seed";
 import type { AppId } from "../model/app-ids";
@@ -32,7 +33,7 @@ type Props = {
 	onPreferences: (preferences: DesktopPreferences) => void;
 };
 
-export type DesktopAssets = { avatar?: string; notices?: string };
+export type DesktopAssets = ArchiveAssets & { avatar?: string; notices?: string };
 
 export async function prepareDesktop(): Promise<DesktopAssets> {
 	async function objectUrl(path: string, type?: string) {
@@ -41,12 +42,14 @@ export async function prepareDesktop(): Promise<DesktopAssets> {
 		const blob = await response.blob();
 		return URL.createObjectURL(type ? blob.slice(0, blob.size, type) : blob);
 	}
-	const [avatar, notices] = await Promise.allSettled([
-		objectUrl(snapshot.profile.avatar),
-		objectUrl("/third-party-notices.txt", "text/plain;charset=utf-8"),
+	// Все URL остаются на одном уровне для общей очистки при закрытии сцены.
+	const assets: DesktopAssets = {};
+	await Promise.allSettled([
+		objectUrl(snapshot.profile.avatar).then(url => { assets.avatar = url; }),
+		objectUrl("/third-party-notices.txt", "text/plain;charset=utf-8").then(url => { assets.notices = url; }),
+		...archiveImages.map(async image => { assets[image.name] = await objectUrl(image.url); }),
 	]);
-	return { avatar: avatar.status === "fulfilled" ? avatar.value : undefined,
-		notices: notices.status === "fulfilled" ? notices.value : undefined };
+	return assets;
 }
 
 export function ExpeditionDesktop({ mode, projection, assets, reducedMotion, metrics, getMix, service, onReturn, onPreferences }: Props) {
@@ -55,9 +58,9 @@ export function ExpeditionDesktop({ mode, projection, assets, reducedMotion, met
 		const { locale } = preferences;
 		switch (app) {
 			case "github": return <GitHub key={context.requestVersion} locale={locale} path={path} avatar={assets.avatar} onOpen={onOpen} />;
-			case "finder": return <Finder fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} />;
+			case "finder": return <Finder requestVersion={context.requestVersion} fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} />;
 			case "terminal": return <Terminal fs={fs} locale={locale} onOpen={onOpen} onClose={onClose} />;
-			case "editor": return <Editor fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} sourceUrl={sourceForPath} />;
+			case "editor": return <Editor requestVersion={context.requestVersion} images={assets} fs={fs} locale={locale} path={path} active={active} visible={visible} onOpen={onOpen} sourceUrl={sourceForPath} />;
 			case "research": return <ResearchLab locale={locale} active={active} reducedMotion={reducedMotion || preferences.motion === "reduced"}
 				onSource={source => onOpen("editor", source)} />;
 			case "resume": return <ResumeApp locale={locale} />;

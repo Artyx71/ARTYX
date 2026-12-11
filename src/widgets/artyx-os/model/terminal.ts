@@ -46,7 +46,7 @@ const statements = {
 } as const;
 
 type TerminalIntent =
-	| { type: "write"; text: string; error?: boolean }
+	| { type: "write"; text: string; error?: boolean; glint?: true }
 	| { type: "cwd"; path: string }
 	| { type: "open"; app: AppId; path?: string }
 	| { type: "clear" | "exit" | "none" };
@@ -93,6 +93,9 @@ export function runTerminal(line: string, fs: VirtualFileSystem, cwd: string, lo
 	const [word, ...args] = parts;
 	if (!word) return { type: "none" };
 	const name = word.toLowerCase();
+	if (name === "dive" && args.length === 1 && args[0] === "--deeper") {
+		return { type: "write", text: "You have already reached the bottom. Look around.", glint: true };
+	}
 	if (!Object.hasOwn(syntax, name)) return error(`${copy.unknown}: ${word}`);
 	const command = name as keyof typeof syntax;
 	const [minimum, maximum, usage] = syntax[command];

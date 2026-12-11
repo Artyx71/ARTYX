@@ -21,6 +21,16 @@ function makeParticles(count: number) {
 		positions[i] = Math.cos(angle) * radius;
 		positions[i + 1] = -.56 + random() * 1.13;
 		positions[i + 2] = Math.sin(angle) * radius;
+		// Часть прежнего бюджета привязана к плоскости клавиш и кромке столешницы.
+		if (index % 3 === 0) {
+			positions[i] = (random() - .5) * .34;
+			positions[i + 1] = -.092;
+			positions[i + 2] = .025 + random() * .21;
+		} else if (index % 3 === 1) {
+			positions[i] = random() - .5;
+			positions[i + 1] = -.108;
+			positions[i + 2] = .45 + random() * .05;
+		}
 		drift[i] = Math.cos(angle) * (.2 + random() * .8);
 		drift[i + 1] = .25 + random() * .6;
 		drift[i + 2] = Math.sin(angle) * (.2 + random() * .7);
@@ -40,7 +50,8 @@ function makeParticles(count: number) {
 				float stepSinceEdge = threshold - dissolveField(world);
 				float life = smoothstep(-.037, .017, stepSinceEdge) * (1. - smoothstep(.055, .123, stepSinceEdge));
 				float end = 1. - smoothstep(.83, .99, threshold);
-				vec4 view = viewMatrix * vec4(world + drift * max(0., stepSinceEdge) * 5., 1.);
+				float travel = mix(1.2, 5., smoothstep(.42, 1.3, length(position)));
+				vec4 view = viewMatrix * vec4(world + drift * max(0., stepSinceEdge) * travel, 1.);
 				vGlow = life * end * (.4 + .6 * drift.y);
 				gl_PointSize = clamp((1.1 + drift.y * 1.5) / max(.8, -view.z), 1., 3.3) * min(1., life * 3.);
 				gl_Position = projectionMatrix * view;

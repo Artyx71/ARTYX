@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { companionWhale } from "./companion";
 import { riggedWhale } from "./whale-rig";
 import { cinematicPreview } from "../assets/cinematic-preview";
 import { makeFishBatch } from "./fish-lod";
@@ -27,7 +28,7 @@ import {
 } from "./school";
 
 export type FaunaCue = {
-	kind: "whale" | "gull" | "school";
+	kind: "whale" | "reply" | "gull" | "school";
 	x: number;
 	y: number;
 	z: number;
@@ -63,7 +64,7 @@ const jellyPos = [
 ];
 function buildAnimals(
 	count: number,
-	whaleModel: GLTF,
+	whaleModel: GLTF, companionModel: GLTF,
 	fishModels: [T.Object3D, T.Object3D, T.Object3D],
 	gullModel: GLTF,
 	gullField: GLTF | undefined,
@@ -72,6 +73,7 @@ function buildAnimals(
 ) {
 	const swim = { value: 0 };
 	const root = new T.Group();
+	const companion = companionWhale(companionModel.scene);
 	const whale = riggedWhale(whaleModel, cinematicWater);
 	const gulls = makeGulls(gullCount, gullModel, gullField);
 	const litJellies = jellyLodFactory(jellyModel, "shallow");
@@ -93,7 +95,7 @@ function buildAnimals(
 		herring.mesh,
 		herringField.mesh,
 		cod.mesh,
-		whale.group,
+		whale.group, companion.mesh,
 		...gulls.map((x) => x.group),
 		...jellies.map((x) => x.group),
 	);
@@ -105,7 +107,7 @@ function buildAnimals(
 		wreckCount,
 		bottomCount,
 		foregroundStart: count - foregroundCount(count),
-		whale,
+		whale, companion,
 		gulls,
 		jellies,
 		disposeJellies() {
@@ -122,16 +124,16 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	clock?: { value: number }; cinematicWater: CinematicWater;
 }) {
 	const count = balanced ? 76 : 156;
-	const [closeWhale] = useLoader(FaunaLoader, whaleLodPaths);
+	const [closeWhale, companionModel] = useLoader(FaunaLoader, whaleLodPaths);
 	const [herring, cod, fieldHerring] = useLoader(FaunaLoader, fishLodPaths);
 	const [closeGull, fieldGull] = useLoader(FaunaLoader, gullLodPaths);
 	const [closeJelly] = useLoader(FaunaLoader, jellyLodPaths);
 	const animals = useMemo(
 		() => buildAnimals(
-			count, closeWhale, [herring.scene, cod.scene, fieldHerring.scene],
+			count, closeWhale, companionModel, [herring.scene, cod.scene, fieldHerring.scene],
 			closeGull, fieldGull, closeJelly.scene, cinematicWater,
 		),
-		[count, closeWhale, herring, cod, fieldHerring, closeGull, fieldGull, closeJelly, cinematicWater],
+		[count, closeWhale, companionModel, herring, cod, fieldHerring, closeGull, fieldGull, closeJelly, cinematicWater],
 	);
 	const input = useMemo(
 		() => ({ x: 0, y: 0, remaining: 0, downX: 0, downY: 0, downAt: 0, downId: -1 }),
@@ -156,7 +158,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		pass: 0,
 		passTime: 0,
 		whaleEpoch: null as number | null,
-		called: false,
+		called: false, answered: false,
 		inWhale: false,
 	});
 	const tmp = useMemo(
@@ -239,6 +241,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 	useEffect(
 		() => () => {
 			animals.whale.dispose();
+			animals.companion.dispose();
 			for (const bird of animals.gulls) bird.dispose();
 			animals.disposeJellies();
 			animals.herring.dispose();
@@ -326,6 +329,7 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		if (active && !s.inWhale) {
 			s.pass++;
 			s.called = false;
+			s.answered = false;
 			s.passTime = 0;
 		}
 		if (active) s.passTime = fixture ?? s.passTime + dt;
@@ -337,8 +341,13 @@ export default function Creatures({ position, bridge, clock, balanced, warming, 
 		if (!suppressCues && s.whaleEpoch === null && position > (previewSwim ? 1.9 : .42))
 			s.whaleEpoch = now + (previewSwim ? 0 : 3.8);
 		const whaleTime = fixture ?? (warming ? 2.45 : s.whaleEpoch === null ? -3.8 : now - s.whaleEpoch);
+		animals.companion.update(whaleTime,position);
+		if (fixture === null && active && s.called && !s.answered && s.passTime >= 4.65) {
+			emit("reply", animals.companion.mesh.position);
+			s.answered = true;
+		}
 		const phase = whaleRoutePose(whaleTime, whale.group.position, tmp.tangent);
-		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 85 * 85;
+		whale.group.visible = whale.group.position.distanceToSquared(camera.position) < 55 * 55;
 		if (whale.group.visible) {
 			const steering = whaleSteering(whaleTime);
 			whale.group.rotation.set(

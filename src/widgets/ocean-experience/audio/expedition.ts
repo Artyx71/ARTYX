@@ -116,6 +116,7 @@ export class ExpeditionAudio {
 	private timer: ReturnType<typeof setInterval> | undefined;
 	private closed = false;
 	private lastEvents = new Map<number, number>();
+	private passing?: { oscillator: OscillatorNode; gain: GainNode };
 	private events = new Map<AudioBufferSourceNode, () => void>();
 	private snapshot: MusicSnapshot = { track: 4, playing: false, position: 0, duration: 0, enabled: false, volume: 1, muted: false, desktop: false };
 	readonly ready: Promise<void>;
@@ -172,6 +173,8 @@ export class ExpeditionAudio {
 		if (this.timer) clearInterval(this.timer);
 		for (const loop of this.loops) loop.dispose();
 		for (const [source, release] of this.events) { source.stop(); release(); }
+		this.passing?.oscillator.stop();
+		this.passing?.gain.disconnect();
 		this.music.disconnect(); this.effects.disconnect(); this.listeners.clear();
 	}
 	private reconcile() {
@@ -180,6 +183,21 @@ export class ExpeditionAudio {
 		this.effectsRamp.set(effectsTarget, this.ctx.currentTime, .12);
 		const gains = this.desktop ? musicTracks.map((_, index) => this.playing && index === this.selected ? 1 : 0) : expeditionGains(this.second);
 		const active = this.enabled && (this.desktop || this.second > 0);
+		// Бас проходит через общую шину эффектов и стихает до второй ватерлинии.
+		const pass = active && !this.desktop ? smooth(this.second, 104, 113) * (1 - smooth(this.second, 119, 130)) : 0;
+		if (pass && !this.passing) {
+			const oscillator = this.ctx.createOscillator(), gain = this.ctx.createGain();
+			oscillator.type = "triangle";
+			oscillator.frequency.value = 49;
+			gain.gain.value = 0;
+			oscillator.connect(gain).connect(this.effects);
+			oscillator.start();
+			this.passing = { oscillator, gain };
+		}
+		if (this.passing) {
+			this.passing.oscillator.frequency.setTargetAtTime(54 - 16 * smooth(this.second, 105, 127), this.ctx.currentTime, .35);
+			this.passing.gain.gain.setTargetAtTime(pass * .048, this.ctx.currentTime, .15);
+		}
 		const water = smooth(this.second, 0, 8) * (1 - smooth(this.second, 157, 167));
 		const drips = smooth(this.second, 178, 185) * (1 - smooth(this.second, 210, 222));
 		for (const [index, loop] of this.loops.entries()) {

@@ -1,17 +1,17 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import {
-	BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh,
+	AdditiveBlending, PlaneGeometry, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh,
 	MathUtils, Object3D, ShaderMaterial, UniformsLib, UniformsUtils,
 } from "three";
 import { expeditionLayout } from "./layout";
 
-type UnknownProps = { elapsed: { readonly current: number }; balanced: boolean };
+type UnknownProps = { clock:{readonly value:number}; reducedMotion:boolean; elapsed: { readonly current: number }; balanced: boolean };
 
 // Колонии видны на разных дистанциях и проявляются из одного объёма воды.
 const remnants = [
-	{ position: [127, -217, -226], scale: [11, 5, 5], phase: .37, strength: .82, glow: 2.8, window: [92, 97, 109, 118] },
-	{ position: [165, -225, -255], scale: [15, 5, 6], phase: .68, strength: .90, glow: 2.5, window: [100, 114, 125, 136] },
+	{ position: [127, -217, -226], scale: [23, 8, 8], phase: .37, strength: .82, glow: 2.8, window: [83, 91, 114, 122] },
+	{ position: [165, -225, -255], scale: [26, 10, 9], phase: .68, strength: .90, glow: 2.5, window: [100, 114, 125, 136] },
 	{ position: [155, -209, -271], scale: [9, 3.8, 4], phase: .91, strength: .47, glow: 1, window: [105, 117, 129, 137] },
 ] as const;
 const guideWindow = [129, 138, 156, 164] as const;
@@ -109,7 +109,12 @@ void main() {
 	float density = min(.86, vEmission.x * contour * (.24 + 1.32 * light));
 	// При сближении дополнительное свечение плавно возвращается к базовому уровню.
 	float glow = 1. + (vEmission.w - 1.) * smoothstep(2500., 11025., dot(vEye, vEye));
-	gl_FragColor = vec4(tissue + lumen * light * veil * glow, density);
+	float rim = pow(1. - contour, 1.8);
+	float line = .5 + .5*sin(axial*107. + sin(vTissue.z*28.) + seed*14.);
+	float ridge = pow(line, 9.)*smoothstep(.07,.33,light);
+	vec3 teal = mix(vec3(.022,.52,.70),vec3(.05,.94,.76),vEmission.z);
+	vec3 color = tissue + teal*(light*.74 + rim*.65 + ridge*.86)*veil*glow;
+	gl_FragColor = vec4(color, min(.96,density*2.35 + rim*.74*vEmission.x));
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
 	#include <fog_fragment>
@@ -142,27 +147,100 @@ export function createUnknown(balanced: boolean) {
 	mesh.visible = false;
 	mesh.count = 0;
 	const instance = new Object3D();
+	// Мягкое рассеяние рядом с каждым источником на его глубине.
+	const haloGeometry = new PlaneGeometry(1,1);
+	haloGeometry.setAttribute("bioluminescence", emission);
+	const haloMaterial = new ShaderMaterial({
+		blending:AdditiveBlending, depthWrite:false, transparent:true,
+		vertexShader:`
+			attribute vec4 bioluminescence;
+			varying vec4 light;
+			varying vec2 coord;
+			void main(){
+				light=bioluminescence;
+				coord=position.xy*2.;
+				vec4 center=modelViewMatrix*instanceMatrix[3];
+				center.xy+=coord*length(instanceMatrix[0].xyz)*vec2(1.25,.78);
+				gl_Position=projectionMatrix*center;
+			}
+		`,
+		fragmentShader:`
+			varying vec4 light;
+			varying vec2 coord;
+			void main(){
+				float spread=dot(coord,coord);
+				float falloff=exp(-spread*6.)+.4*exp(-spread*28.);
+				gl_FragColor=vec4(mix(vec3(.015,.32,.50),vec3(.015,.55,.49),light.z), falloff*light.x*.44);
+			}`
+	});
+	const halo=new InstancedMesh(haloGeometry, haloMaterial, capacity);
+	halo.instanceMatrix=mesh.instanceMatrix;
+	halo.frustumCulled=false;
+	halo.visible=false;
+	halo.renderOrder=-2;
+	// Тонкие шлейфы идут следом за тем же объёмом.
+	const threads=new BufferGeometry();
+	const strands:number[]=[], indices:number[]=[];
+	for(let i=0;i<11;i++){
+		const start=strands.length/3;
+		for(let k=0;k<=42;k++){
+			for(let side=0;side<2;side++) strands.push(k/42,i,side-.5);
+			const a=start+2*k;
+			if(k>0)indices.push(a-2,a-1,a,a,a-1,a+1);
+		}
+	}
+	threads.setAttribute("position",new Float32BufferAttribute(strands,3));
+	threads.setAttribute("bioluminescence", emission);
+	threads.setIndex(indices);
+	const strandMaterial=new ShaderMaterial({
+		blending:AdditiveBlending, depthWrite:false, transparent:true, side:2,
+		uniforms:{tick:material.uniforms.expeditionSecond},
+		vertexShader:`
+			attribute vec4 bioluminescence;
+			uniform float tick;
+			varying vec4 light;
+			void main(){
+				float id=position.y;
+				float u=position.x;
+				float seed=id*2.339;
+				float t=u*(.44+.35*fract(seed));
+				float sway=t*6.8+tick*.38+bioluminescence.y*6.;
+				vec3 q=vec3(-.21-t, .11*sin(seed)+.18*sin(sway+id*.14)*u-.13*u, .12*cos(seed)+.18*u*cos(sway));
+				q.y+=position.z*.009*(1.-u*.73);
+				q.y+=.04*sin(8.*u+seed+tick*.55);
+				float spark=pow(.5+.5*cos(u*63.+id*13.-tick*.87),9.);
+				light=vec4(.15,.83,.94,bioluminescence.x*(.18+spark*.8)*(1.-u)*smoothstep(0.,.17,u));
+				gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(q,1.);
+			}
+		`,
+		fragmentShader:`varying vec4 light;void main(){gl_FragColor=light;}`
+	});
+	const trail=new InstancedMesh(threads,strandMaterial,capacity);
+	trail.instanceMatrix=mesh.instanceMatrix;
+	trail.frustumCulled=false;
+	trail.visible=false;
 
-	function update(elapsed: number) {
+	function update(elapsed: number, drift: number) {
 		let shown = 0;
-		if (elapsed < 92 || elapsed >= 164) {
-			mesh.visible = false;
+		if (elapsed < 83 || elapsed >= 164) {
+			mesh.visible = halo.visible = trail.visible = false;
 			mesh.count = 0;
 			return;
 		}
 		for (const form of distant) {
 			const fade = windowFade(elapsed, form.window);
 			if (fade < .004) continue;
+			const veer = MathUtils.smoothstep(elapsed, 101, 109) * (1 - MathUtils.smoothstep(elapsed, 117, 129));
 			const motion = elapsed * .116 + form.phase * 9;
-			instance.position.set(form.position[0] + Math.sin(motion) * 2.8,
-				form.position[1] + Math.sin(motion * .67 + 1.2) * 1.8,
+			instance.position.set(form.position[0] - 8 * veer + Math.sin(motion) * 2.8,
+				form.position[1] - 7 * veer + Math.sin(motion * .67 + 1.2) * 1.8,
 				form.position[2] + Math.cos(motion * .81) * 3);
 			instance.rotation.set(.28 + form.phase * .88, -.39 + form.phase * .61 + .09 * Math.cos(motion),
-				-.34 + form.phase * .85);
+				-.34 + .71 * veer + form.phase * .85);
 			instance.scale.fromArray(form.scale);
 			instance.updateMatrix();
 			mesh.setMatrixAt(shown, instance.matrix);
-			emission.setXYZW(shown, fade * form.strength * pulse(elapsed, form.phase), form.phase, 0, form.glow);
+			emission.setXYZW(shown, fade * form.strength * pulse(elapsed + drift, form.phase), form.phase, 0, form.glow);
 			shown++;
 		}
 
@@ -176,16 +254,16 @@ export function createUnknown(balanced: boolean) {
 				-269 - 45 * course - 3.2 * bow);
 			instance.rotation.set(-.31 + .28 * bow, -.25 + .41 * course,
 				.11 + .16 * Math.sin(elapsed * .17));
-			instance.scale.set(21 - 5 * course, 9.2, 8);
+			instance.scale.set(29 - 8 * course, 12, 10);
 			instance.updateMatrix();
 			mesh.setMatrixAt(shown, instance.matrix);
-			emission.setXYZW(shown, fade * .88 * pulse(elapsed, .23), .23, 1, 1);
+			emission.setXYZW(shown, fade * .88 * pulse(elapsed + drift, .23), .23, 1, 1);
 			shown++;
 		}
 
-		material.uniforms.expeditionSecond.value = elapsed;
-		mesh.count = shown;
-		mesh.visible = shown > 0;
+		material.uniforms.expeditionSecond.value = elapsed + drift;
+		halo.count=trail.count=mesh.count = shown;
+		halo.visible=trail.visible=mesh.visible = shown > 0;
 		if (shown) {
 			emission.needsUpdate = true;
 			mesh.instanceMatrix.needsUpdate = true;
@@ -193,17 +271,19 @@ export function createUnknown(balanced: boolean) {
 	}
 
 	function dispose() {
+		halo.dispose();haloMaterial.dispose();haloGeometry.dispose();
+		trail.dispose();strandMaterial.dispose();threads.dispose();
 		mesh.dispose();
 		material.dispose();
 		geometry.dispose();
 	}
 
-	return { mesh, update, dispose };
+	return { mesh, trail, halo, update, dispose };
 }
 
-export function Unknown({ elapsed, balanced }: UnknownProps) {
+export function Unknown({ elapsed, balanced, clock, reducedMotion }: UnknownProps) {
 	const form = useMemo(() => createUnknown(balanced), [balanced]);
 	useEffect(() => form.dispose, [form]);
-	useFrame(() => form.update(elapsed.current));
-	return <group name="Expedition void forms"><primitive object={form.mesh} /></group>;
+	useFrame(() => form.update(elapsed.current, reducedMotion ? 0 : clock.value));
+	return <group name="Expedition void forms"><primitive object={form.halo}/><primitive object={form.trail}/><primitive object={form.mesh} /></group>;
 }

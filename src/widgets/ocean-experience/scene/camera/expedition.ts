@@ -13,10 +13,11 @@ const screen = expeditionLayout.workspace.screen;
 const keys: readonly Key[] = [
 	{ second: 0, eye: expeditionLayout.rift, target: [42.9, -117.9, -16.2], fov: 49 },
 	{ second: 6, eye: [51.5, -136, 7], target: [49, -154, -25], fov: 50 },
-	{ second: 15, eye: [52, -163, -20], target: [50, -183, -57], fov: 51 },
-	{ second: 19, eye: [52, -175, -30], target: [49, -193, -66], fov: 51.4 },
-	{ second: 22, eye: [52, -185, -31], target: [48, -203, -75], fov: 51.7 },
-	{ second: 25, eye: [56, -194, -40], target: [48, -212, -83], fov: 52 },
+	// На 17–22 с проходим между западным выступом и нижней складкой базальта.
+	{ second: 15, eye: [50.8, -163, -20], target: [50, -183, -57], fov: 51 },
+	{ second: 19, eye: [50.5, -175, -30], target: [49, -193, -66], fov: 51.4 },
+	{ second: 22, eye: [50.6, -185, -31], target: [48, -203, -75], fov: 51.7 },
+	{ second: 25, eye: [53, -194, -40], target: [48, -212, -83], fov: 52 },
 	{ second: 35, eye: [58, -218, -59], target: [51, -229, -89], fov: 52 },
 	{ second: 45, eye: [58, -229, -78], target: hand, fov: 49 },
 	{ second: 51.5, eye: [64, -225, -68], target: [47, -226.5, -102], fov: 69 },

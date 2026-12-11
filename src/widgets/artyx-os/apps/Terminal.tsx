@@ -14,7 +14,7 @@ type Props = {
 	onClose: () => void;
 };
 
-type TranscriptRow = { id: number; prompt: string; input: string; output?: string; error?: boolean };
+type TranscriptRow = { id: number; prompt: string; input: string; output?: string; error?: boolean; glint?: boolean };
 export const initialTerminalLine = "Still becoming";
 
 export function Terminal({ fs, locale, onOpen, onClose }: Props) {
@@ -58,6 +58,7 @@ export function Terminal({ fs, locale, onOpen, onClose }: Props) {
 			id: rowId.current++, prompt, input: command,
 			output: action.type === "write" ? action.text : undefined,
 			error: action.type === "write" && action.error,
+			glint: action.type === "write" && action.glint,
 		};
 		setTranscript(previous => [...previous.slice(-199), row]);
 	}
@@ -86,7 +87,7 @@ export function Terminal({ fs, locale, onOpen, onClose }: Props) {
 		<div aria-live="polite" role="log">
 			{transcript.map(row => <div key={row.id} className="artyx-terminal-line">
 				<div><span className="artyx-terminal-prompt">{row.prompt}</span> {row.input}</div>
-				{row.output !== undefined && <pre className={row.error ? "artyx-terminal-error" : undefined}>{row.output}</pre>}
+				{row.output !== undefined && <pre className={row.error ? "artyx-terminal-error" : row.glint ? "artyx-terminal-glint" : undefined}>{row.output}</pre>}
 			</div>)}
 		</div>
 		<form className="artyx-terminal-input" onSubmit={submit}>

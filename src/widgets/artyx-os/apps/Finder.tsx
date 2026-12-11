@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { archivePath } from "../data/archive";
 import { appIds, type AppId } from "../model/app-ids";
 import { fileName, homePath, VfsError, type VfsEntry, type VirtualFileSystem } from "../model/vfs";
 import "./files.css";
@@ -9,6 +10,7 @@ export type FinderProps = {
 	fs: VirtualFileSystem;
 	locale: "ru" | "en";
 	path?: string;
+	requestVersion?: number;
 	onOpen: (app: AppId, path?: string) => void;
 	active: boolean;
 	visible: boolean;
@@ -20,7 +22,7 @@ type FileDialog = { kind: "create"; entryKind: "file" | "directory" } | { kind: 
 
 const text = {
 	ru: {
-		locations: "Места", projects: "Проекты", code: "Код", home: "Мои файлы", search: "Поиск в папке",
+		locations: "Места", projects: "Проекты", code: "Код", archive: "Архив", home: "Мои файлы", search: "Поиск в папке",
 		list: "Список", tiles: "Плитки", sortName: "По имени", sortType: "По типу", newFile: "Новый файл",
 		newFolder: "Новая папка", rename: "Переименовать", remove: "Удалить", open: "Открыть", readOnly: "Только чтение",
 		empty: "В этой папке пока нет записей.", name: "Имя", cancel: "Отмена",
@@ -30,7 +32,7 @@ const text = {
 		errors: { INVALID_PATH: "Некорректный путь", NOT_FOUND: "Запись не найдена", NOT_DIRECTORY: "Это не папка", NOT_FILE: "Это не файл", READ_ONLY: "Папка доступна только для чтения", EXISTS: "Такая запись уже существует", NOT_EMPTY: "Папка не пуста", QUOTA: "Достигнут лимит файлов или объёма", INVALID_SNAPSHOT: "Некорректный снимок файлов" },
 	},
 	en: {
-		locations: "Locations", projects: "Projects", code: "Code", home: "My files", search: "Search this folder",
+		locations: "Locations", projects: "Projects", code: "Code", archive: "Archive", home: "My files", search: "Search this folder",
 		list: "List", tiles: "Tiles", sortName: "By name", sortType: "By type", newFile: "New file",
 		newFolder: "New folder", rename: "Rename", remove: "Delete", open: "Open", readOnly: "Read only",
 		empty: "This folder is empty.", name: "Name", cancel: "Cancel",
@@ -80,6 +82,7 @@ function containDialogTab(event: ReactKeyboardEvent<HTMLDivElement>) {
 function Icon({ entry }: { entry: VfsEntry }) {
 	return <svg className="files-entry-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
 		{entry.kind === "directory" ? <><path d="M3.5 6.5h6l2 2H20a1 1 0 0 1 1 1v8.8a1.2 1.2 0 0 1-1.2 1.2H4.2A1.2 1.2 0 0 1 3 18.3V7a.5.5 0 0 1 .5-.5Z" /><path d="M3.5 10h17" /></>
+			: entry.kind === "image" ? <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8" cy="10" r="1.5" /><path d="m4 18 5-4 3 2 4-5 5 5" /></>
 			: <><path d="M6 3.5h8l4 4v13H6z" /><path d="M14 3.5v4h4m-9 4h6m-6 3h6m-6 3h4" /></>}
 	</svg>;
 }
@@ -89,7 +92,7 @@ function crumbs(path: string) {
 	return [{ title: "/", path: "/" }, ...parts.map((part, index) => ({ title: part, path: `/${parts.slice(0, index + 1).join("/")}` }))];
 }
 
-export function Finder({ fs, locale, path, onOpen, active, visible }: FinderProps) {
+export function Finder({ fs, locale, path, requestVersion, onOpen, active, visible }: FinderProps) {
 	const version = useSyncExternalStore(fs.subscribe, fs.getVersion, fs.getVersion);
 	const copy = text[locale];
 	const starting = useMemo(() => initialLocation(fs, path ?? "/portfolio/projects", locale), [fs, path, locale]);
@@ -110,13 +113,15 @@ export function Finder({ fs, locale, path, onOpen, active, visible }: FinderProp
 		if (!path) return;
 		try {
 			const entry = fs.get(path);
+			setQuery("");
+			setSelectedPath(null);
 			setCurrentPath(entry.kind === "directory" ? entry.path : entry.path.slice(0, entry.path.lastIndexOf("/")) || "/");
 		} catch (error) { setFault(displayError(error, locale)); }
-	}, [path, fs, locale]);
+	}, [path, requestVersion, fs, locale]);
 	useEffect(() => {
 		try {
 			const entry = fs.get(currentPath);
-			if (entry.kind === "text") {
+			if (entry.kind !== "directory") {
 				setCurrentPath(entry.path.slice(0, entry.path.lastIndexOf("/")) || "/");
 				return;
 			}
@@ -181,6 +186,7 @@ export function Finder({ fs, locale, path, onOpen, active, visible }: FinderProp
 			<h2>{copy.locations}</h2>
 			<button type="button" className={currentPath.startsWith("/portfolio/projects") ? "is-current" : ""} onClick={() => goTo("/portfolio/projects")}><span aria-hidden="true">◫</span>{copy.projects}</button>
 			<button type="button" className={currentPath.startsWith("/portfolio/code") ? "is-current" : ""} onClick={() => goTo("/portfolio/code")}><span aria-hidden="true">⌘</span>{copy.code}</button>
+			<button type="button" className={currentPath === archivePath ? "is-current" : ""} onClick={() => goTo(archivePath)}><span aria-hidden="true">◇</span>{copy.archive}</button>
 			<button type="button" className={currentPath.startsWith(homePath) ? "is-current" : ""} onClick={() => goTo(homePath)}><span aria-hidden="true">⌂</span>{copy.home}</button>
 		</aside>
 		<div className="os-files-main">

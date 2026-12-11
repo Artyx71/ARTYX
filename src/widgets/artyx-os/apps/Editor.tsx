@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { fileName, homePath, VfsError, type VfsEntry, type VirtualFileSystem } from "../model/vfs";
+import { archiveImages, type ArchiveAssets } from "../data/archive";
 import { appIds, type AppId } from "../model/app-ids";
 import "./files.css";
 
@@ -9,6 +10,8 @@ export type EditorProps = {
 	fs: VirtualFileSystem;
 	locale: "ru" | "en";
 	path?: string;
+	requestVersion?: number;
+	images: ArchiveAssets;
 	onOpen: (app: AppId, path?: string) => void;
 	active: boolean;
 	visible: boolean;
@@ -19,7 +22,7 @@ type TreeEntry = { entry: VfsEntry; children: TreeEntry[] };
 
 const text = {
 	ru: {
-		files: "Файлы", searchFiles: "Поиск по тексту", noSelection: "Выберите текстовый файл в дереве.",
+		files: "Файлы", searchFiles: "Поиск по тексту", noSelection: "Выберите файл в дереве.",
 		cannotRead: "Не удалось прочитать файл.", save: "Сохранить", edit: "Изменить", copy: "Копировать", copied: "Скопировано",
 		copyFailed: "Буфер обмена недоступен.", source: "Открыть источник", close: "Закрыть вкладку", readOnly: "Только чтение",
 		unsaved: "Есть несохранённые изменения.", closeQuestion: (name: string) => `Сохранить изменения в «${name}» перед закрытием?`,
@@ -27,7 +30,7 @@ const text = {
 		errors: { INVALID_PATH: "Некорректный путь", NOT_FOUND: "Файл не найден", NOT_DIRECTORY: "Это не папка", NOT_FILE: "Это не текстовый файл", READ_ONLY: "Исходники доступны только для чтения", EXISTS: "Запись уже существует", NOT_EMPTY: "Папка не пуста", QUOTA: "Достигнут лимит файлов или объёма", INVALID_SNAPSHOT: "Некорректный снимок файлов" },
 	},
 	en: {
-		files: "Files", searchFiles: "Search in text", noSelection: "Choose a text file from the tree.",
+		files: "Files", searchFiles: "Search in text", noSelection: "Choose a file from the tree.",
 		cannotRead: "Could not read the file.", save: "Save", edit: "Edit", copy: "Copy", copied: "Copied",
 		copyFailed: "Clipboard is unavailable.", source: "Open source", close: "Close tab", readOnly: "Read only",
 		unsaved: "There are unsaved changes.", closeQuestion: (name: string) => `Save changes to “${name}” before closing?`,
@@ -62,8 +65,7 @@ function initialEditorState(fs: VirtualFileSystem, path: string | undefined, loc
 	try {
 		const entry = path ? fs.get(path) : null;
 		const treePath = entry ? entry.kind === "directory" ? entry.path : parentPath(entry.path) : "/portfolio/code";
-		const selectedPath = entry?.kind === "text" ? entry.path : null;
-		if (selectedPath) fs.read(selectedPath);
+		const selectedPath = entry && entry.kind !== "directory" ? entry.path : null;
 		return { treePath, selectedPath, tree: buildTree(fs, treePath), error: "" };
 	} catch (fault) {
 		return { treePath: path ? parentPath(path) : "/portfolio/code", selectedPath: null, tree: null, error: errorText(fault, locale) };
@@ -72,7 +74,7 @@ function initialEditorState(fs: VirtualFileSystem, path: string | undefined, loc
 
 function buildTree(fs: VirtualFileSystem, path: string, depth = 0): TreeEntry {
 	const entry = fs.get(path);
-	if (entry.kind === "text" || depth >= 24) return { entry, children: [] };
+	if (entry.kind !== "directory" || depth >= 24) return { entry, children: [] };
 	const children = fs.list(path).sort((a, b) => a.kind === b.kind ? fileName(a.path).localeCompare(fileName(b.path)) : a.kind === "directory" ? -1 : 1)
 		.map(child => buildTree(fs, child.path, depth + 1));
 	return { entry, children };
@@ -131,7 +133,7 @@ function TreeNode({ node, expanded, selectedPath, onToggle, onSelect, depth = 0 
 	</>;
 }
 
-export function Editor({ fs, locale, path, onOpen, active, visible, sourceUrl }: EditorProps) {
+export function Editor({ fs, locale, path, requestVersion, images, onOpen, active, visible, sourceUrl }: EditorProps) {
 	const version = useSyncExternalStore(fs.subscribe, fs.getVersion, fs.getVersion);
 	const copy = text[locale];
 	const initial = useMemo(() => initialEditorState(fs, path, locale), [fs, path, locale]);
@@ -155,11 +157,10 @@ export function Editor({ fs, locale, path, onOpen, active, visible, sourceUrl }:
 				setExpanded(previous => new Set(previous).add(entry.path));
 				return;
 			}
-		if (entry.app && appIds.includes(entry.app) && entry.app !== "editor") {
-			onOpen(entry.app, entry.path);
-			return;
-		}
-			fs.read(entry.path);
+			if (entry.app && appIds.includes(entry.app) && entry.app !== "editor") {
+				onOpen(entry.app, entry.path);
+				return;
+			}
 			setTabs(previous => previous.includes(entry.path) ? previous : [...previous, entry.path]);
 			setSelectedPath(entry.path);
 			setEditing(false);
@@ -176,9 +177,9 @@ export function Editor({ fs, locale, path, onOpen, active, visible, sourceUrl }:
 			const root = entry.kind === "directory" ? entry.path : parentPath(entry.path);
 			setTreePath(root);
 			setExpanded(previous => new Set(previous).add(root));
-			if (entry.kind === "text") open(entry.path);
+			if (entry.kind !== "directory") open(entry.path);
 		} catch (error) { setFault(errorText(error, locale)); }
-	}, [path, fs, locale, open]);
+	}, [path, requestVersion, fs, locale, open]);
 	useEffect(() => {
 		try { setTree(buildTree(fs, treePath)); setFault(""); }
 		catch (error) { setTree(null); setFault(errorText(error, locale)); }
@@ -195,6 +196,7 @@ export function Editor({ fs, locale, path, onOpen, active, visible, sourceUrl }:
 	}, [pendingClose]);
 
 	const selectedEntry = selectedPath ? (() => { try { return fs.get(selectedPath); } catch { return null; } })() : null;
+	const image = selectedEntry?.kind === "image" ? archiveImages.find(item => item.name === selectedEntry.asset) : undefined;
 	const savedContent = selectedEntry?.kind === "text" ? selectedEntry.content : "";
 	const content = selectedPath && Object.hasOwn(drafts, selectedPath) ? drafts[selectedPath] : savedContent;
 	const writable = Boolean(selectedPath && (selectedPath.startsWith(`${homePath}/`)));
@@ -261,7 +263,11 @@ export function Editor({ fs, locale, path, onOpen, active, visible, sourceUrl }:
 					</div>;
 				})}
 			</div>
-			{selectedEntry?.kind === "text" ? <>
+			{image ? <figure className="editor-preview">
+				{images[image.name] ? <img src={images[image.name]} alt={image[locale]} className={image.name === "mark.svg" ? "editor-mark" : undefined} />
+					: <p role="status">{copy.cannotRead}</p>}
+				<figcaption>{image[locale]}</figcaption>
+			</figure> : selectedEntry?.kind === "text" ? <>
 				<div className="editor-toolbar">
 					<span className="editor-file-path" title={selectedPath ?? ""}>{selectedPath}</span>
 					<label className="editor-search"><span className="visually-hidden">{copy.searchFiles}</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={copy.searchFiles} /></label>
@@ -276,7 +282,7 @@ export function Editor({ fs, locale, path, onOpen, active, visible, sourceUrl }:
 				{fault && <p className="editor-error" role="alert">{fault}</p>}
 				{dirty && <p className="editor-unsaved" role="status">{copy.unsaved}</p>}
 				{editing && writable ? <textarea className="editor-textarea" aria-label={currentName} spellCheck={false} value={content} onChange={event => { if (selectedPath) setDrafts(previous => ({ ...previous, [selectedPath]: event.target.value })); }} />
-					: <pre className="editor-code" tabIndex={0} aria-label={currentName}><code>{highlight(content, extension, query)}</code></pre>}
+					: <pre className={extension === "txt" ? "editor-code editor-text" : "editor-code"} tabIndex={0} aria-label={currentName}><code>{highlight(content, extension, query)}</code></pre>}
 			</> : <div className="editor-empty">{fault ? <p role="alert">{fault}</p> : <p>{copy.noSelection}</p>}</div>}
 		</div>
 		{pendingClose && <div className="editor-dialog-backdrop">

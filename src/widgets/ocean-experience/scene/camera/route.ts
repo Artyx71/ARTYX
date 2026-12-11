@@ -23,6 +23,7 @@ function aboard(eye: Triple, target: Triple, fov: number, depth: number): Shot {
 const hatch = aboard([0, 1.65, 6.7], [0, 1.4, 1.8], 53, 320);
 const corridor = aboard([0, 1.55, 2.72], [0, 1.4, -1.8], 58, 320);
 const bridgeEnd = aboard([-1.3, 1.54, 0.28], [-0.15, 1.53, -2.54], 57, 320);
+const portraitConsole = aboard([-.94, 1.49, .19], [-.87, 1.34, -2.61], 57, 320);
 const outside: Shot[] = [
 	hatch,
 	{ eye: [4.8,-47.7,2.6], target: [8,-47.45,-3.35], fov: 54, depth: 49 },
@@ -108,12 +109,22 @@ export function cameraPose(
 		axis(a.target[1], b.target[1], alternateA.target[1], alternateB.target[1]),
 		axis(a.target[2], b.target[2], alternateA.target[2], alternateB.target[2]),
 	);
-	eye.z += 13 * narrow * MathUtils.smoothstep(p, 1, 2) * (1 - MathUtils.smoothstep(p, 3, 4));
-	target.x += 8 * narrow * (1 - MathUtils.smoothstep(p, 0.9, 1.8));
+	// В портрете оптическая ось проходит через центр стекла. Подписи остаются на самой трубке.
+	if (bridge && p > 7) {
+		const aim = narrow * MathUtils.smoothstep(p, 7, 7.87);
+		for (let i = 0; i < 3; i++) {
+			eye.setComponent(i, MathUtils.lerp(eye.getComponent(i), portraitConsole.eye[i], aim));
+			target.setComponent(i, MathUtils.lerp(target.getComponent(i), portraitConsole.target[i], aim));
+		}
+	}
+	eye.z += 16 * narrow * MathUtils.smoothstep(p, 1, 2) * (1 - MathUtils.smoothstep(p, 3, 4));
+	target.x += 8 * narrow * (1 - MathUtils.smoothstep(p, 0.9, 2.17));
 	// На узком экране поворачиваем взгляд к ближней медузе и возвращаем его к силуэту борта.
 	target.x -= 7.5 * narrow * MathUtils.smoothstep(p, 3.35, 4) * (1 - MathUtils.smoothstep(p, 4, 4.6));
+	const closeup = bridge ? MathUtils.smoothstep(p, 7, 7.87) * MathUtils.smoothstep(aspect, .47, .58)
+		* (1 - MathUtils.smoothstep(aspect, .61, .8)) : 0;
 	return (
 		axis(a.fov, b.fov, alternateA.fov, alternateB.fov) +
-		narrow * (12 - (bridge ? 5 * MathUtils.smoothstep(p, 6, 7) : 0))
+		narrow * (12 - (bridge ? 5 * MathUtils.smoothstep(p, 6, 7) : 0)) - 10 * closeup
 	);
 }

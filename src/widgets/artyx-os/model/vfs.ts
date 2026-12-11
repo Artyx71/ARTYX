@@ -2,7 +2,8 @@ import type { AppId } from "./app-ids";
 
 type Directory = { readonly kind: "directory"; readonly path: string };
 type TextFile = { readonly kind: "text"; readonly path: string; readonly content: string; readonly app?: AppId };
-export type VfsEntry = Directory | TextFile;
+type ImageFile = { readonly kind: "image"; readonly path: string; readonly asset: string; readonly app?: "editor" };
+export type VfsEntry = Directory | TextFile | ImageFile;
 
 type ErrorCode = "INVALID_PATH" | "NOT_FOUND" | "NOT_DIRECTORY" | "NOT_FILE" | "READ_ONLY" |
 	"EXISTS" | "NOT_EMPTY" | "QUOTA" | "INVALID_SNAPSHOT";
@@ -65,6 +66,7 @@ function checkLimits(entries: ReadonlyMap<string, VfsEntry>) {
 	let bytes = 0;
 	for (const entry of entries.values()) {
 		bytes += encoder.encode(entry.path).length;
+		if (entry.kind === "image") bytes += encoder.encode(entry.asset).length;
 		if (entry.kind === "text") {
 			const size = encoder.encode(entry.content).length;
 			if (size > vfsLimits.documentBytes) throw new VfsError("QUOTA", entry.path);
@@ -127,7 +129,8 @@ export class VirtualFileSystem {
 		const normalized = normalizePath(path, cwd);
 		requireWritable(normalized);
 		this.requireDirectory(parentPath(normalized));
-		if (this.lookup(normalized)?.kind === "directory") throw new VfsError("NOT_FILE", normalized);
+		const entry = this.lookup(normalized);
+		if (entry && entry.kind !== "text") throw new VfsError("NOT_FILE", normalized);
 		this.commit(new Map(this.files).set(normalized, { kind: "text", path: normalized, content }));
 	}
 
@@ -185,6 +188,10 @@ export class VirtualFileSystem {
 			if (value.kind === "directory") files.set(path, { kind: "directory", path });
 			else if (value.kind === "text" && "content" in value && typeof value.content === "string") {
 				files.set(path, { kind: "text", path, content: value.content });
+			} else if (value.kind === "image" && "asset" in value && typeof value.asset === "string" &&
+				[...this.system.values()].some(entry => entry.kind === "image" && entry.asset === value.asset)) {
+				// Копия хранит только ключ встроенного изображения. Произвольные URL из localStorage не принимаем.
+				files.set(path, { kind: "image", path, asset: value.asset });
 			} else throw new VfsError("INVALID_SNAPSHOT", path);
 		}
 		for (const path of files.keys()) {
@@ -230,9 +237,9 @@ export class VirtualFileSystem {
 		for (const member of [entry, ...this.descendants(entry.path)]) {
 			const path = normalizePath(destination + member.path.slice(entry.path.length), "/");
 			if (this.lookup(path)) throw new VfsError("EXISTS", path);
-			files.set(path, member.kind === "directory"
-				? { kind: "directory", path }
-				: { kind: "text", path, content: member.content });
+			if (member.kind === "directory") files.set(path, { kind: "directory", path });
+			else if (member.kind === "image") files.set(path, { kind: "image", path, asset: member.asset });
+			else files.set(path, { kind: "text", path, content: member.content });
 			if (move) files.delete(member.path);
 		}
 		this.commit(files);

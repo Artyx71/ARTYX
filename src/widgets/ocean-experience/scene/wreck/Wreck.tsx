@@ -1,4 +1,5 @@
 "use client";
+import { Scope } from "./Scope";
 import { assetPath } from "../../../../shared/asset";
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -8,6 +9,7 @@ import {
 	AnimationMixer,
 	CatmullRomCurve3,
 	Color,
+	DoubleSide,
 	Euler,
 	Group,
 	Matrix3,
@@ -25,6 +27,8 @@ import {
 } from "three";
 import { underIceLight } from "../environment/underIce";
 import { cinematicMaterial, cinematicVolumeUniforms, type CinematicWater } from "../environment/cinematic-water";
+import { makePennant } from "./pennant";
+import { nearbyFasteners } from "./fasteners";
 import { WindowWater } from "./WindowWater";
 import { MeshoptModelLoader } from "../assets/fauna-loader";
 import { cinematicAsset, cinematicPreview } from "../assets/cinematic-preview";
@@ -65,7 +69,10 @@ const shipBasis = new Matrix3().setFromMatrix4(
 function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, water?: CinematicWater, patina?: Texture, mark?: Texture) {
 	const painted = paintedSurfaces.has(material.name);
 	const weathered = (water ? exteriorWeathering : interiorWeathering).has(material.name);
-	const stampTexture = material.name === "Console enamel" ? mark : undefined;
+	const stampTexture = material.name === "Console enamel" || material.name === "Hull" || (water && material.name === "Marine paint") ? mark : undefined;
+	const jacket = material.userData.oilskin === true;
+	const journal = material.name === "Station log";
+	const indicator = material.name === "Indicator";
 	const hullFill = Boolean(water) && hullPlates.has(material.name);
 	const causticStrength = water ? ".46" : "1.";
 	const originalCompile = material.onBeforeCompile;
@@ -89,6 +96,24 @@ function projectWaterLight(material: MeshStandardMaterial, time: ShipClock, wate
 				vPortLight=(modelMatrix*portPosition).xyz-vec3(0.,-49.,-6.);
 			#include <project_vertex>`,
 			);
+		if (jacket) {
+			// Жилет закреплён на крючке. Течение отгибает только мягкую нижнюю кромку.
+			shader.vertexShader = "uniform float uShipTime;\n" + shader.vertexShader.replace("#include <begin_vertex>", `
+				#include <begin_vertex>
+				float hem = smoothstep(.7, 1.95, 1.-position.y);
+				float eddy = sin(.87*uShipTime+position.z*2.7-position.y*.9);
+				transformed.x += hem*(.078+.055*eddy+.019*sin(2.2*uShipTime+position.z*9.));
+				transformed.z += hem*.047*sin(.74*uShipTime-position.y*1.3);
+			`);
+		}
+		if (journal) {
+			// Страница закреплена вдоль сгиба. Волна переходит от внешнего угла к переплёту.
+			shader.vertexShader = "uniform float uShipTime;\n" + shader.vertexShader.replace("#include <begin_vertex>", `
+				#include <begin_vertex>
+				float corner = pow(abs(uv.x*2.-1.), 2.)*(1.-uv.y*.63);
+				transformed.y += corner*(.005+.0045*sin(uShipTime*.87+uv.x*5.-uv.y*1.6));
+			`);
+		}
 		if (painted) shader.fragmentShader =
 			`varying vec3 vPortLight; uniform float uShipTime;
 ${underIceLight}
@@ -112,10 +137,23 @@ ${underIceLight}
 			outgoingLight+=outsideLight*vec3(.032,.17,.21)*(.19+diffuseColor.rgb);
 			vec3 lampDistance=(p-vec3(1.,1.52,3.65))*vec3(1.25,.84,1.92);
 			outgoingLight+=vec3(.29,.096,.018)*exp(-dot(lampDistance,lampDistance))*(.18+diffuseColor.rgb);
+			${water ? "" : `
+			float windowReach = (1.-smoothstep(.2,2.1,abs(p.z+2.55)))*smoothstep(.35,2.1,p.y);
+			float windowBars = smoothstep(.06,.32,abs(sin((p.x+.24+p.y*.19)*1.69)));
+			outgoingLight += vec3(.022,.086,.102)*windowReach*windowBars*(.32+diffuseColor.rgb);
+			`}
 			outgoingLight+=caustic*(vec3(.020,.12,.145)*(.28+1.65*diffuseColor.rgb)+outgoingLight*vec3(.14,.27,.31));
 			#include <opaque_fragment>`,
 			);
 		else shader.fragmentShader = "varying vec3 vPortLight;\n" + shader.fragmentShader;
+		if (indicator) {
+			shader.fragmentShader = "uniform float uShipTime;\n"+shader.fragmentShader.replace("#include <emissivemap_fragment>", `
+				#include <emissivemap_fragment>
+				float voltage = .88 + .085*sin(2.1*uShipTime+vPortLight.x*4.);
+				voltage -= .34*pow(max(0.,sin(.64*uShipTime+.7*vPortLight.x)), 28.);
+				totalEmissiveRadiance *= voltage;
+			`);
+		}
 		if (packedOcclusion) shader.fragmentShader = shader.fragmentShader.replace(
 			"#include <aomap_fragment>",
 			ShaderChunk.aomap_fragment.replace(" * aoMapIntensity ", " * (aoMapIntensity * .78) "),
@@ -134,15 +172,21 @@ ${underIceLight}
 			}
 		}
 		if (stampTexture) {
-			// Пигмент на лицевой панели блока приборов, между первым и вторым циферблатом.
+			// Один трафарет в координатах борта, откинутой двери и эмали между приборами.
+			const patch = material.name === "Hull" ? "vec4(2.78,-.92,1.21,3.8)"
+				: material.name === "Marine paint" ? "vec4(-1.55,1.90,.43,3.152)"
+				: "vec4(.688,1.542,.153,-2.725)";
 			shader.uniforms.uVesselMark = { value: stampTexture };
-			shader.fragmentShader = "uniform sampler2D uVesselMark;\n" + shader.fragmentShader.replace("#include <map_fragment>", `
-				#include <map_fragment>
-				vec3 instrumentPoint = uWorldToHull * vPortLight;
-				vec2 emblemUv = (instrumentPoint.xy - vec2(.688, 1.584)) / .10 + .5;
-				if (abs(instrumentPoint.z + 2.725) < .008 && all(greaterThan(emblemUv, vec2(0.))) && all(lessThan(emblemUv, vec2(1.)))) {
+			shader.fragmentShader = "uniform sampler2D uVesselMark;\n" + shader.fragmentShader.replace("#include <normal_fragment_maps>", `
+				#include <normal_fragment_maps>
+				vec3 platePoint = uWorldToHull * vPortLight;
+				const vec4 patchSite = ${patch};
+				vec2 emblemUv = (platePoint.xy - patchSite.xy) / patchSite.z + .5;
+				if (abs(platePoint.z - patchSite.w) < ${material.name === "Hull" ? ".45" : ".008"} &&
+					all(greaterThan(emblemUv, vec2(0.))) && all(lessThan(emblemUv, vec2(1.)))) {
 					float stamp = texture2D(uVesselMark, emblemUv).a;
-					diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .48 + vec3(.17, .182, .183), stamp * .83);
+					float pigment = .79 - .43 * wreckNoise(platePoint.xy * 86.);
+					diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .43 + vec3(.37, .355, .275), stamp * pigment);
 				}
 			`);
 		}
@@ -166,7 +210,7 @@ ${underIceLight}
 			shader.fragmentShader = cinematicMaterial(shader.fragmentShader, "(vPortLight+vec3(0.,-49.,-6.))", "y");
 		}
 	};
-	material.customProgramCacheKey = () => `${key}/port-light-v5/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(hullFill)}/${Number(Boolean(patina) && hullFill)}${stampTexture ? "/vessel-mark" : ""}`;
+	material.customProgramCacheKey = () => `${key}/port-light-v5/${Number(painted)}${Number(Boolean(water))}${Number(weathered)}${Number(Boolean(packedOcclusion))}${Number(hullFill)}/${Number(Boolean(patina) && hullFill)}${stampTexture ? "/vessel-mark-"+material.name : ""}${jacket ? "/oilskin" : ""}${journal ? "/log" : ""}${indicator ? "/relay" : ""}`;
 	material.needsUpdate = true;
 	return () => {
 		material.onBeforeCompile = originalCompile;
@@ -174,6 +218,26 @@ ${underIceLight}
 		material.aoMap = originalOcclusion;
 		material.needsUpdate = true;
 	};
+}
+
+function Pennant({ time }: { time: ShipClock }) {
+	const cloth = useMemo(makePennant, []);
+	const material = useMemo(() => {
+		const linen = new MeshStandardMaterial({ side: DoubleSide, roughness: .93, vertexColors: true });
+		linen.onBeforeCompile = shader => {
+			shader.uniforms.uFlow = time;
+			shader.vertexShader = "uniform float uFlow;\n"+shader.vertexShader.replace("#include <begin_vertex>", `
+				#include <begin_vertex>
+				float drop = 1.-uv.y;
+				float ripple = sin(uFlow*1.34-drop*4.8+uv.x*.92);
+				transformed.x += .048*drop*drop*sin(uFlow*.73-drop*2.7);
+				transformed.z += drop*(.043*ripple+.015*sin(2.43*uFlow-drop*8.6));
+			`);
+		};
+		return linen;
+	}, [time]);
+	useEffect(() => () => { cloth.dispose(); material.dispose(); }, [cloth, material]);
+	return <mesh position={[.015, -.552, .002]} geometry={cloth} material={material}/>;
 }
 
 const leadCurve = new CatmullRomCurve3([
@@ -188,11 +252,13 @@ function HangingLead({
 	anchor,
 	phase,
 	scale = 1,
+	flag = false,
 	time,
 }: {
 	anchor: [number, number, number];
 	phase: number;
 	scale?: number;
+	flag?: boolean;
 	time: ShipClock;
 }) {
 	const swivel = useRef<Group>(null);
@@ -213,10 +279,10 @@ function HangingLead({
 				<torusGeometry args={[0.022, 0.007, 6, 12]} />
 				<meshStandardMaterial color="#a89669" metalness={0.55} roughness={0.44} />
 			</mesh>
-			<mesh position={[0.015, -0.605, 0]} rotation={[0, 0.22, 0]}>
+			{flag ? <Pennant time={time}/> : <mesh position={[0.015, -0.605, 0]} rotation={[0, 0.22, 0]}>
 				<boxGeometry args={[0.048, 0.092, 0.012]} />
 				<meshStandardMaterial color="#bea577" metalness={0.38} roughness={0.53} />
-			</mesh>
+			</mesh>}
 		</group>
 	);
 }
@@ -225,7 +291,11 @@ function Model({ file, time, water, patina, mark }: { file: string; time: ShipCl
 	const { scene, animations } = useLoader(MeshoptModelLoader, file);
 	const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
 	useLayoutEffect(() => {
-		for (const clip of animations) mixer.clipAction(clip).play();
+		for (const [i, clip] of animations.entries()) {
+			const action = mixer.clipAction(clip);
+			if (clip.name.startsWith("Gauge")) action.timeScale = .87 + i * .29;
+			action.play();
+		}
 		return () => {
 			mixer.stopAllAction();
 			mixer.uncacheRoot(scene);
@@ -235,6 +305,8 @@ function Model({ file, time, water, patina, mark }: { file: string; time: ShipCl
 		if (!document.hidden) mixer.update(Math.min(delta, 0.08));
 	});
 	const gl = useThree((state) => state.gl);
+	const bolts = useRef<ReturnType<typeof nearbyFasteners>>(undefined);
+	useFrame(({ camera }) => bolts.current?.update(camera));
 	useLayoutEffect(() => {
 		const marker=file.endsWith("interior.glb")?"interiorReady":"vesselReady";
 		gl.domElement.dataset[marker]="true";
@@ -245,14 +317,17 @@ function Model({ file, time, water, patina, mark }: { file: string; time: ShipCl
 			item.castShadow = materials.every((material) => !material.transparent);
 			item.receiveShadow = item.castShadow;
 			for (const material of materials) {
-				if (material instanceof MeshStandardMaterial && (paintedSurfaces.has(material.name) || interiorWeathering.has(material.name) || (water && !material.transparent)))
+				if (material instanceof MeshStandardMaterial && (paintedSurfaces.has(material.name) || interiorWeathering.has(material.name) || material.name === "Indicator" || material.name === "Station log" || (water && !material.transparent)))
 					lit.add(material);
 			}
 		});
+		bolts.current = nearbyFasteners(scene);
 		const restore = [...lit].map((material) => projectWaterLight(material, time, water, patina, mark));
 		gl.shadowMap.needsUpdate = true;
 		return () => {
 			delete gl.domElement.dataset[marker];
+			bolts.current?.restore();
+			bolts.current = undefined;
 			for (const reset of restore) reset();
 			gl.shadowMap.needsUpdate = true;
 		};
@@ -270,7 +345,7 @@ function InteriorPipes() {
 	return <primitive object={scene} />;
 }
 
-function ShipFittings({ file, time, water, patina }: { file: string; time: ShipClock; water?: CinematicWater; patina?: Texture }) {
+function ShipFittings({ file, time, water, patina, mark }: { file: string; time: ShipClock; water?: CinematicWater; patina?: Texture; mark?: Texture }) {
 	const { scene } = useLoader(MeshoptModelLoader, file);
 	const { root, finishes } = useMemo(() => {
 		const root = scene.clone();
@@ -279,6 +354,7 @@ function ShipFittings({ file, time, water, patina }: { file: string; time: ShipC
 			const existing = finishes.get(source);
 			if (existing) return existing;
 			const material = source.clone();
+			if (source.name === "life_jacket") material.userData.oilskin = true;
 			material.name = source.name === "Trawler hull finish" ? "Hull" : water ? "Piping" : "Console enamel";
 			material.color.multiply(water ? new Color(.75, .88, .88) : new Color(.64, .78, .76));
 			material.roughness = Math.max(material.roughness, .64);
@@ -294,9 +370,9 @@ function ShipFittings({ file, time, water, patina }: { file: string; time: ShipC
 		return { root, finishes };
 	}, [scene, water]);
 	useLayoutEffect(() => {
-		const restore = [...finishes.values()].map(material => projectWaterLight(material, time, water, patina));
+		const restore = [...finishes.values()].map(material => projectWaterLight(material, time, water, patina, mark));
 		return () => restore.forEach(reset => reset());
-	}, [finishes, time, water, patina]);
+	}, [finishes, time, water, patina, mark]);
 	useEffect(() => () => finishes.forEach(material => material.dispose()), [finishes]);
 	return <primitive object={root} />;
 }
@@ -328,9 +404,9 @@ function MooringLine({time,position}:{time:ShipClock;position:number}) {
 	</mesh>;
 }
 
-type Props = { warming: boolean; position: number; bridge: boolean; time: ShipClock; cinematicWater: CinematicWater };
+type Props = { reduced?: boolean; warming: boolean; position: number; bridge: boolean; time: ShipClock; cinematicWater: CinematicWater };
 
-export default function Wreck({ position, bridge, time, warming, cinematicWater }: Props) {
+export default function Wreck({ reduced, position, bridge, time, warming, cinematicWater }: Props) {
 	const patina = useLoader(TextureLoader, wreckCorrosionPath);
 	const mark = useLoader(TextureLoader, vesselMarkPath);
 	useLayoutEffect(() => {
@@ -382,10 +458,10 @@ export default function Wreck({ position, bridge, time, warming, cinematicWater 
 	return (
 		<>
 			<group ref={ship} visible={visible} position={SHIP_ORIGIN} rotation={SHIP_ROTATION}>
-				<group visible={bridge && position > 5.85}><WindowWater time={time} /></group>
+				<group visible={bridge && position > 5.85}><Scope time={time} position={position} reduced={!!reduced}/><WindowWater time={time} /></group>
 				<MooringLine time={time} position={warming ? -1 : position} />
-					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} water={cinematicWater} patina={patina} />
-				<ShipFittings file={wreckHullPath} time={time} water={cinematicWater} patina={patina} />
+					<Model file={assetPath("/models/wreck-exterior.glb")} time={time} water={cinematicWater} patina={patina} mark={mark} />
+				<ShipFittings file={wreckHullPath} time={time} water={cinematicWater} patina={patina} mark={mark} />
 				<group visible={position > 3.9}>
 					<ShipFittings file={wreckMachineryPath} time={time} water={cinematicWater} />
 				</group>
@@ -395,7 +471,7 @@ export default function Wreck({ position, bridge, time, warming, cinematicWater 
 						<ShipFittings file={bridgeFittingsPath} time={time} />
 				</group>
 				<group visible={nearCabin}>
-						<HangingLead anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />
+						<HangingLead flag anchor={[-0.61, 2.53, 3.04]} phase={1.2} time={time} />
 						<HangingLead anchor={[0.85, 2.5, 1.27]} phase={2.8} scale={0.81} time={time} />
 						<HangingLead
 							anchor={[1.83, 2.55, -2.85]}

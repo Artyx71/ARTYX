@@ -208,7 +208,7 @@ export default function Experience() {
 			const progress = Math.max(0, window.scrollY / height);
 			nativeProgress.current = progress;
 			// В новой главе камера берёт точный скролл из ссылки, а HUD обновляется реже.
-			setPosition(progress >= expeditionEnd - .0015 ? expeditionEnd : progress > expeditionStart ? Math.round(progress * 24) / 24 : progress);
+			setPosition(progress >= expeditionEnd - .0015 ? expeditionEnd : progress > expeditionStart + 1 / 24 ? Math.round(progress * 24) / 24 : progress);
 		};
 		apply();
 		syncAnchor(true);
@@ -321,8 +321,7 @@ export default function Experience() {
 	function goToExpedition(second: number) {
 		const height = first.current?.offsetHeight || innerHeight;
 		scrollTo({ top: Math.ceil((expeditionStart + second * expeditionViewportRate) * height), behavior: "instant" });
-		const path = document.getElementById("expedition-navigation");
-		path?.focus({ preventScroll: true });
+		requestAnimationFrame(() => document.getElementById("expedition-navigation")?.focus({ preventScroll: true }));
 	}
 
 	function surface() {
@@ -510,12 +509,12 @@ export default function Experience() {
 							<a className="action" href="#exterior" onClick={(event) => takeBranch(event,"exterior")}>Продолжить снаружи</a>
 						</div>
 					)}
-					{id === "rift" && (
+					{id === "rift" && expedition === null && (
 						<div className="exit">
 							<a className="action" href="#hatch">К кораблю</a>
 							<button className="action" onClick={() => dialog.current?.showModal()}>Контакты</button>
 							<button className="action" onClick={surface}>Всплыть</button>
-							{expeditionAvailable && reducedMotion && <button className="action" onClick={() => goToExpedition(expeditionStops[0][0])}>Продолжить спуск</button>}
+							{expeditionAvailable && <button className="action" onClick={() => goToExpedition(1)}>Продолжить спуск</button>}
 						</div>
 					)}
 					{id === "terminal" && (
@@ -546,13 +545,13 @@ export default function Experience() {
 				</section>
 			))}
 			{expeditionAvailable && <div style={{ height: `calc(${expeditionTrackHeight}svh + 2px)` }} />}
-			{expeditionAvailable && !preparing && !desktopLocked && position >= expeditionStart - .2 && <div
+			{expeditionAvailable && !preparing && !desktopLocked && position > expeditionStart && <div
 				id="expedition-navigation" className={`expedition-navigation${reducedMotion ? " is-light" : ""}`} tabIndex={-1}>
 				{(() => {
 					const second = expedition ?? 0;
-					const next = second === 0 ? expeditionStops[0] : expeditionStops.find(([stop]) => stop > second + .3);
+					const next = second < .1 ? expeditionStops[0] : expeditionStops.find(([stop]) => stop > second + .3);
 					return <>
-						{reducedMotion && <p>{expeditionStops.findLast(([stop]) => stop <= second + .3)?.[1] ?? "Край разлома"}</p>}
+						{reducedMotion && <p>{expeditionStops.findLast(([stop]) => stop <= second + .05)?.[1] ?? "Край разлома"}</p>}
 						<button type="button" className="action" onClick={() => goToExpedition(next?.[0] ?? expeditionDuration)}>
 							{next?.[1] ?? "Рабочий стол"}
 						</button>

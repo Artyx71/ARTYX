@@ -59,7 +59,15 @@ vec3 sky(vec3 dir) {
   vec3 dusk=mix(vec3(.43,.54,.60),vec3(.89,.65,.45),opening);
   bank*=mix(vec3(.71,.82,.89),vec3(1.),smoothstep(.34,.79,dot(bank,vec3(.21,.72,.07))));
   bank+=vec3(.16,.064,.012)*opening*(1.-shadow*.65);
-  return coldHarbour(mix(dusk,max(bank,vec3(.075)),smoothstep(0.,.095,dir.y)),dir);
+  vec3 horizon=mix(dusk,max(bank,vec3(.075)),smoothstep(0.,.095,dir.y));
+  // Косые полосы дождя под западной грядой видны и в отражении.
+  float rainX=dir.x-.32*dir.y+.008*sin(time*.14);
+  float veil=(1.-smoothstep(.08,.31,abs(rainX+.41)))*(1.-smoothstep(.08,.29,dir.y));
+  if(veil>.001){
+    float rain=fbm(vec2(122.*rainX,dir.y*3.+time*.13));
+    horizon=mix(horizon,vec3(.205,.296,.355),veil*smoothstep(.015,.083,dir.y)*(.08+.18*rain));
+  }
+  return coldHarbour(horizon,dir);
 }
 vec3 seaMist(vec3 dir,float depth) {
   float trans=exp(-depth*.027);

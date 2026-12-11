@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { siteIcon } from "../../shared/site-icon";
 import "../style.css";
 
 export const metadata: Metadata = {
+	icons: { icon: siteIcon },
 	title: "ARTYX — Андрей Габараев",
 	description: "Интерактивное погружение в полярный океан и подтверждённые проекты Андрея Габараева.",
 };
