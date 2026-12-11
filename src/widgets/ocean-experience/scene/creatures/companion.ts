@@ -34,8 +34,8 @@ export function companionWhale(source: Object3D) {
 		update(seconds: number, position: number) {
 			// Эллипс целиком перед ледяной стеной. Животное разворачивается вдали от камеры.
 			const angle = seconds * .105 + 1.24;
-			mesh.position.set(-3.1 + 6.7 * Math.cos(angle), -14.6 + .67 * Math.sin(angle*2), -8.7 - 3.4 * Math.sin(angle));
-			mesh.rotation.set(.05*Math.cos(angle), Math.atan2(-3.4*Math.cos(angle),6.7*Math.sin(angle)), -.06*Math.cos(2*angle),"YXZ");
+			mesh.position.set(1.6 + 5.15 * Math.cos(angle), -14.6 + .67 * Math.sin(angle*2), -7.7 - 3.22 * Math.sin(angle));
+			mesh.rotation.set(.05*Math.cos(angle), Math.atan2(-3.22*Math.cos(angle),5.15*Math.sin(angle)), -.06*Math.cos(2*angle),"YXZ");
 			cycle.value = seconds*.93 + .25*Math.sin(seconds*.4);
 			mesh.visible = position > .45 && position < 3.3;
 		},
