@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { contacts, email } from "../../shared/contacts";
 import { chapters, isBridge, routeDepth, sceneIndex } from "./model/route";
-import { beaconTime, lastDeskPosition, returnDuration, surfaceCut, veilOpacity } from "./model/epilogue";
+import { beaconTime, beaconTurn, lastDeskPosition, returnDuration, surfaceCut, veilOpacity } from "./model/epilogue";
 import { Mix } from "./audio/Mix";
 import { prepareAudio } from "./audio/assets";
 import { assetPath } from "../../shared/asset";
@@ -94,6 +94,7 @@ export default function Experience() {
 	const desktopModeRef = useRef<DesktopMode>("world");
 	const desktopPlane = useRef<HTMLDivElement>(null);
 	const epilogue = useRef<number | null>(null);
+	const restoreTitle = useRef(false);
 	const veil = useRef<HTMLDivElement>(null);
 	const entryAnchor = useRef<string | null>(null);
 	const ascent = useRef<number | null>(null);
@@ -336,11 +337,12 @@ export default function Experience() {
 			finished = true;
 			cancelAnimationFrame(frame);
 			revealSea();
+			mix.current?.trackBeacon(1);
 			epilogue.current = null;
 			veil.current?.style.removeProperty("--eclipse");
+			restoreTitle.current = true;
 			desktopModeRef.current = "world";
 			setDesktopMode("world");
-			requestAnimationFrame(() => first.current?.querySelector("h1")?.focus({ preventScroll: true }));
 		}
 		function step(now: number) {
 			const seconds = (now - start) / 1000;
@@ -348,7 +350,10 @@ export default function Experience() {
 			if (cinematic) {
 				epilogue.current = seconds;
 				veil.current?.style.setProperty("--eclipse", String(veilOpacity(seconds)));
-				if (seconds >= surfaceCut) revealSea();
+				if (seconds >= surfaceCut) {
+					revealSea();
+					mix.current?.trackBeacon(beaconTurn(seconds));
+				}
 				if (!signalled && seconds >= beaconTime) {
 					signalled = true;
 					mix.current?.beacon();
@@ -373,6 +378,13 @@ export default function Experience() {
 			document.removeEventListener("visibilitychange", finish);
 		};
 	}, [desktopMode, desktopMotion, live, reducedMotion]);
+
+	// Сначала React снимает inert с поверхности. До этого браузер отклоняет focus().
+	useEffect(() => {
+		if (desktopMode !== "world" || !restoreTitle.current) return;
+		restoreTitle.current = false;
+		first.current?.querySelector("h1")?.focus({ preventScroll: true });
+	}, [desktopMode]);
 
 	function goToExpedition(second: number) {
 		const height = first.current?.offsetHeight || innerHeight;

@@ -2,7 +2,8 @@ import { Euler, Vector3 } from "three";
 import { cameraPose } from "../scene/camera/route";
 import { prepareAudio } from "./assets";
 import { ExpeditionAudio, type AudioPreferences } from "./expedition";
-import { buoyAnchor } from "../scene/buoy/pose";
+import { beaconAttack } from "../model/epilogue";
+import { buoyAnchor, returnCamera } from "../scene/buoy/pose";
 import { GainRamp } from "./GainRamp";
 import { expeditionTime } from "../model/expedition";
 import { expeditionCameraPose } from "../scene/camera/expedition";
@@ -215,7 +216,7 @@ export class Mix {
 			env.disconnect();
 		};
 	}
-	private tone(from: number, to: number, duration: number, volume: number, point: Point) {
+	private tone(from: number, to: number, duration: number, volume: number, point: Point, attack = duration * .18) {
 		const osc = this.ctx.createOscillator(),
 			env = this.ctx.createGain(),
 			space = this.ctx.createPanner(),
@@ -228,7 +229,7 @@ export class Mix {
 		osc.frequency.setValueAtTime(from, now);
 		osc.frequency.exponentialRampToValueAtTime(to, now + duration);
 		env.gain.setValueAtTime(0.0001, now);
-		env.gain.exponentialRampToValueAtTime(volume, now + duration * .18);
+		env.gain.exponentialRampToValueAtTime(volume, now + attack);
 		env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 		osc.connect(env).connect(space).connect(this.legacyEffects);
 		osc.start();
@@ -261,10 +262,7 @@ export class Mix {
 			this.eye,
 			this.forward,
 		);
-		this.forward.sub(this.eye).normalize();
-		const listener = this.ctx.listener;
-		listener.setPosition(this.eye.x, this.eye.y, this.eye.z);
-		listener.setOrientation(this.forward.x, this.forward.y, this.forward.z, 0, 1, 0);
+		this.orientListener();
 		const underwater = this.under ? position > 0.82 : position > 1.08;
 		if (this.enabled && underwater !== this.under && Math.abs(position - this.position) < 1.4)
 			this.rustle(0.95, 0.85, 5600);
@@ -340,6 +338,17 @@ export class Mix {
 	selectMusic(index: number) { this.expedition.select(index); }
 	seekMusic(seconds: number) { this.expedition.seek(seconds); }
 	click() { this.expedition.click(); }
+	private orientListener() {
+		this.forward.sub(this.eye).normalize();
+		const listener = this.ctx.listener;
+		listener.setPosition(this.eye.x, this.eye.y, this.eye.z);
+		listener.setOrientation(this.forward.x, this.forward.y, this.forward.z, 0, 1, 0);
+	}
+	trackBeacon(turn: number) {
+		if (!this.enabled || this.closed) return;
+		returnCamera(turn, innerWidth / innerHeight, this.eye, this.forward);
+		this.orientListener();
+	}
 	fadeDeparture() {
 		const now = this.ctx.currentTime;
 		this.master.gain.cancelScheduledValues(now);
@@ -351,8 +360,8 @@ export class Mix {
 	beacon() {
 		if (!this.enabled || this.closed || this.audioPreferences.muted) return;
 		const lamp = { x: buoyAnchor.x, y: 1.53, z: buoyAnchor.z };
-		this.tone(216, 212, 1.75, .083, lamp);
-		this.tone(544, 538, .85, .026, lamp);
+		this.tone(216, 212, 1.75, .118, lamp, beaconAttack);
+		this.tone(544, 538, .85, .038, lamp, beaconAttack);
 	}
 	private updateMaster(fade = .035) {
 		const { master, muted } = this.audioPreferences;
