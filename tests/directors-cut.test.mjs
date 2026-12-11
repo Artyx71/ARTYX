@@ -85,3 +85,16 @@ test("При слежении за основным горбачом второ�
 		source.material.dispose();
 	}
 });
+
+test("У монолитов боковой снос отсутствует и при остановке взгляд не уплывает", () => {
+	const operator = operatorMotion();
+	const position = 14.95;
+	operator.reset(position);
+	for (let i=0;i<120;i++) {
+		const eye = new Vector3(58,-218,-59);
+		const aim = new Vector3(51,-229,-89);
+		operator.frame(eye,aim,position,35,16/9,1/60,i/60);
+		assert.deepEqual(eye.toArray(),[58,-218,-59]);
+		assert.deepEqual(aim.toArray(),[51,-229,-89]);
+	}
+});

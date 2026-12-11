@@ -39,9 +39,10 @@ export function operatorMotion() {
 			const below = smooth(position, 3.97, 4.38) * (1 - smooth(position, 4.5, 4.94));
 			aim.x -= below * 3.5 * wide;
 			aim.y += below * 2.35;
-			eye.x += motion * .045 * Math.sin(time*.72);
-			aim.y += motion * (.064 * Math.sin(time*.87) + .125 * momentum);
-			aim.x += motion * .087 * Math.cos(time*.47);
+			// В тесном проходе камера остаётся на точной траектории даже при свободном обзоре.
+			eye.x += openSea * .045 * Math.sin(time*.72);
+			aim.y += openSea * .064 * Math.sin(time*.87) + motion * .125 * momentum;
+			aim.x += openSea * .087 * Math.cos(time*.47);
 			return -tracking * (1.7 + wide * 2.1) + 2.4 * below;
 		},
 	};
